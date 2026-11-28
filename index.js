@@ -36,6 +36,25 @@ const LEGACY_META_NAME = '.sidebar-studio-trash.json';
 const LEGACY_BUNDLE = 'dsh-sidebar-studio';
 /** Bundle names the keeper may be installed under; every self-protection check must recognize all of them. */
 const SELF_BUNDLES = new Set(['dsh-keeper', 'dsh-keeper-plugin', LEGACY_BUNDLE]);
+const PACKAGE_META = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const ENGINE_RANGE = typeof PACKAGE_META?.engines?.dsh === 'string' ? PACKAGE_META.engines.dsh : '';
+
+function detectHostVersion() {
+  const fromEnv = process.env.DSH_VERSION || process.env.DSH_DESKTOP_VERSION || '';
+  if (fromEnv && fromEnv.trim()) return fromEnv.trim();
+  try {
+    if (typeof process.resourcesPath === 'string' && process.resourcesPath) {
+      const manifestPath = path.join(process.resourcesPath, 'app.asar', 'dsh', 'package.json');
+      if (fs.existsSync(manifestPath)) {
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        if (typeof manifest?.version === 'string') return manifest.version;
+      }
+    }
+  } catch {
+    /* host version detection is best effort */
+  }
+  return '';
+}
 
 function isSelfEntryId(value) {
   return typeof value === 'string' && (value.indexOf('dsh-keeper') !== -1 || value.indexOf(LEGACY_BUNDLE) !== -1);
@@ -80,6 +99,7 @@ const DEFAULT_SETTINGS = {
   deleteMode: 'trash',
   confirmPurge: true,
   defaultExportFormat: 'md',
+  rowPreview: { enabled: true, delay: 400 },
   notifications: { ...NOTIFY_DEFAULTS },
 };
 
@@ -375,6 +395,7 @@ function readState() {
       deleteMode: settings.deleteMode === 'delete' ? 'delete' : 'trash',
       confirmPurge: settings.confirmPurge !== false,
       defaultExportFormat: normalizeExportFormat(settings.defaultExportFormat),
+      rowPreview: normalizeRowPreview(settings.rowPreview),
       notifications: normalizeNotificationSettings(settings.notifications),
     },
     updatedAt: typeof state.updatedAt === 'number' ? state.updatedAt : 0,
@@ -389,6 +410,7 @@ function writeState(state) {
       deleteMode: state.settings?.deleteMode === 'delete' ? 'delete' : 'trash',
       confirmPurge: state.settings?.confirmPurge !== false,
       defaultExportFormat: normalizeExportFormat(state.settings?.defaultExportFormat),
+      rowPreview: normalizeRowPreview(state.settings?.rowPreview),
       notifications: normalizeNotificationSettings(state.settings?.notifications),
     },
     updatedAt: Date.now(),
@@ -836,6 +858,8 @@ async function buildBootstrap(ctx) {
 
   return {
     version: PLUGIN_VERSION,
+    engineRange: ENGINE_RANGE,
+    dshVersion: detectHostVersion(),
     panelId: PANEL_ID,
     state,
     workspaces,
@@ -1521,6 +1545,14 @@ const EXPORT_MIME = {
 
 function normalizeExportFormat(value) {
   return EXPORT_FORMATS.includes(value) ? value : 'md';
+}
+
+const ROW_PREVIEW_DELAYS = [300, 400, 600, 800];
+
+function normalizeRowPreview(value) {
+  const raw = value && typeof value === 'object' ? value : {};
+  const delay = ROW_PREVIEW_DELAYS.includes(raw.delay) ? raw.delay : 400;
+  return { enabled: raw.enabled !== false, delay };
 }
 
 function contentTextOf(content) {
@@ -2858,6 +2890,12 @@ function createApi(ctx) {
       if (typeof patch.confirmPurge === 'boolean') state.settings.confirmPurge = patch.confirmPurge;
       if (EXPORT_FORMATS.includes(patch.defaultExportFormat)) {
         state.settings.defaultExportFormat = patch.defaultExportFormat;
+      }
+      if (patch.rowPreview && typeof patch.rowPreview === 'object') {
+        state.settings.rowPreview = normalizeRowPreview({
+          ...state.settings.rowPreview,
+          ...patch.rowPreview,
+        });
       }
       if (patch.notifications && typeof patch.notifications === 'object') {
         state.settings.notifications = normalizeNotificationSettings({

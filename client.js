@@ -238,6 +238,13 @@ const DICT = {
     archiveSessionHint: '归档后从列表隐藏，可在归档筛选里找回',
     unarchiveSessionHint: '取消归档，重新显示在会话列表',
     trashSessionHint: '先移入回收站，彻底删除前还可恢复',
+    rowPreviewFoot: '点击标题打开会话；右侧按钮可直接{actions}。',
+  rowPreviewEnabled: '会话行悬停预览',
+  rowPreviewEnabledHint: '悬停会话行时显示摘要卡片；关闭后不再弹出。',
+  rowPreviewDelay: '预览延迟',
+  rowPreviewDelayHint: '悬停多久后显示卡片，时间越短越灵敏。',
+  rowPreviewDelayValue: '{ms} 毫秒',
+    rowPreviewUpdated: '更新于 {time}',
     exportSessionHint: '选择格式后导出该会话',
     emptyTrash: '清空回收站',
     trashEmptied: '回收站已清空',
@@ -330,6 +337,7 @@ const DICT = {
     panelCopied: '已复制 id',
     panelBuiltin: '内置',
     panelOfficial: '官方',
+    panelPreset: '预设',
     panelThirdParty: '第三方',
     panelLocal: '本地插件',
     panelStateActive: '已启用',
@@ -339,7 +347,7 @@ const DICT = {
     panelStateUnaddressable: '不可寻址（由 DSH 内部管理）',
     panelPhasePending: '等待加载',
     panelPhaseLoading: '加载中',
-    panelPhaseActive: '已激活',
+    panelPhaseActive: '已启用',
     panelPhaseFailed: '加载失败',
     panelPhaseUnloading: '卸载中',
     panelPhaseNotLoaded: '未加载',
@@ -391,6 +399,7 @@ const DICT = {
   scopeConditional: '条件启用',
   scopeDefaultPreset: '默认',
   scopeFilterLabel: '按作用域筛选',
+  originAll: '全部来源',
   statusEnabled: '已启用',
   statusDisabled: '已禁用',
   enablePlugin: '启用',
@@ -407,7 +416,9 @@ const DICT = {
   actionFailed: '操作失败：{msg}',
     presetLean: '精简侧栏',
     presetAll: '全部显示',
-    resetPanels: '恢复默认',
+    resetPanels: '恢复侧栏入口显示',
+  resetPanelsHint: '仅恢复侧栏入口显示，不影响其他设置。',
+  resetPanelsAllShown: '所有侧栏入口都已显示。',
     conflictTitle: '入口名称冲突',
     conflictBody: '以下入口使用了相同名称，隐藏其中一个会同时隐藏同名的另一个：{names}',
     entryHidden: '「DSH 管家」入口当前已隐藏，你仍可从设置页恢复。',
@@ -456,9 +467,22 @@ const DICT = {
     resetSettingsDone: '已恢复默认设置',
     about: '关于',
     version: '版本 {v}',
-    dataDir: '数据目录',
-    trashDir: '回收站目录',
-    sessionsRoot: '会话日志目录',
+    dshVersion: '当前 DSH 版本',
+    compatibility: '兼容性',
+    compatRange: '兼容范围',
+    compatOk: '兼容',
+    compatBad: '需要 DSH {range}，当前 {version}',
+    compatUnknown: '未知',
+    compatUndeclared: '未声明',
+    compatReason: '原因',
+    compatReasonOk: '已声明兼容范围 {range}，当前 DSH 版本 {version} 在范围内。',
+    compatReasonMismatch: '兼容范围 {range}，当前 DSH 版本 {version} 不在范围内。',
+    compatReasonNoVersion: '无法读取当前 DSH 版本，无法判断兼容性。',
+    compatReasonNoRange: '未声明兼容范围（engines.dsh），无法判断兼容性。',
+    compatReasonUnparsable: '兼容范围或版本号无法解析，无法判断兼容性。',
+    compatHostHint: '随 DSH 安装提供，视为与当前 DSH 版本兼容。',
+    compatUndeclaredHint: '该插件未声明 engines.dsh，无法判断兼容性。',
+    compatPresetHint: '由 Agent 预设提供，未声明兼容范围。',
     settingsSaved: '设置已保存',
     exportDefaultFormat: '默认导出格式',
     exportDefaultFormatHint: '导出菜单打开时会预先选中这个格式。',
@@ -468,6 +492,7 @@ const DICT = {
     openDataDir: '打开数据目录',
     openDataDirHint: '在系统中打开插件数据与回收站所在目录。',
     openDataDirFailed: '无法打开数据目录。',
+  openDataDirDone: '已在系统中打开数据目录。',
     panelsSaved: '侧栏入口设置已保存',
     runningHint: '会话运行中，无法删除',
     emptyTrashDisabled: '回收站为空',
@@ -664,6 +689,13 @@ const DICT = {
     archiveSessionHint: 'Hide from the list; restore it from the archived filter',
     unarchiveSessionHint: 'Unarchive to show it in the session list again',
     trashSessionHint: 'Move to trash; still restorable before purging',
+    rowPreviewFoot: 'Click the title to open; the row buttons can {actions}.',
+  rowPreviewEnabled: 'Session row hover preview',
+  rowPreviewEnabledHint: 'Show a summary card while hovering a session row. Turn off to stop it.',
+  rowPreviewDelay: 'Preview delay',
+  rowPreviewDelayHint: 'How long to hover before the card appears; shorter is more responsive.',
+  rowPreviewDelayValue: '{ms} ms',
+    rowPreviewUpdated: 'Updated {time}',
     exportSessionHint: 'Choose a format and export this session',
     emptyTrash: 'Empty trash',
     trashEmptied: 'Trash emptied',
@@ -756,6 +788,7 @@ const DICT = {
     panelCopied: 'Panel id copied',
     panelBuiltin: 'Built-in',
     panelOfficial: 'Official',
+    panelPreset: 'Preset',
     panelThirdParty: 'Third-party',
     panelLocal: 'Local plugin',
     panelStateActive: 'Enabled',
@@ -817,6 +850,7 @@ const DICT = {
   scopeConditional: 'Conditional',
   scopeDefaultPreset: 'default',
   scopeFilterLabel: 'Filter by scope',
+  originAll: 'All origins',
   statusEnabled: 'Enabled',
   statusDisabled: 'Disabled',
   enablePlugin: 'Enable',
@@ -833,7 +867,9 @@ const DICT = {
   actionFailed: 'Action failed: {msg}',
     presetLean: 'Minimal sidebar',
     presetAll: 'Show all',
-    resetPanels: 'Reset',
+    resetPanels: 'Restore sidebar entries',
+  resetPanelsHint: 'Only restores sidebar entry visibility; other settings are unchanged.',
+  resetPanelsAllShown: 'All sidebar entries are already shown.',
     conflictTitle: 'Duplicate entry names',
     conflictBody: 'These entries share a name, so hiding one also hides the other: {names}',
     entryHidden: 'The DSH Keeper entry is hidden. You can restore it from Settings.',
@@ -882,9 +918,22 @@ const DICT = {
     resetSettingsDone: 'Defaults restored',
     about: 'About',
     version: 'Version {v}',
-    dataDir: 'Data directory',
-    trashDir: 'Trash directory',
-    sessionsRoot: 'Session log directory',
+    dshVersion: 'Current DSH version',
+    compatibility: 'Compatibility',
+    compatRange: 'Compatibility range',
+    compatOk: 'Compatible',
+    compatBad: 'Requires DSH {range}; running {version}',
+    compatUnknown: 'Unknown',
+    compatUndeclared: 'Not declared',
+    compatReason: 'Reason',
+    compatReasonOk: 'Declares {range}; running DSH {version} is within range.',
+    compatReasonMismatch: 'Declares {range}; running DSH {version} is outside the range.',
+    compatReasonNoVersion: 'Cannot read the running DSH version, so compatibility cannot be determined.',
+    compatReasonNoRange: 'No engines.dsh range is declared, so compatibility cannot be determined.',
+    compatReasonUnparsable: 'The range or version could not be parsed.',
+    compatHostHint: 'Shipped with DSH; treated as compatible with the running version.',
+    compatUndeclaredHint: 'This plugin does not declare engines.dsh, so compatibility cannot be determined.',
+    compatPresetHint: 'Provided by an Agent preset; no standalone compatibility range is declared.',
     settingsSaved: 'Settings saved',
   exportDefaultFormat: 'Default export format',
   exportDefaultFormatHint: 'The export dialog preselects this format.',
@@ -895,6 +944,7 @@ const DICT = {
   openDataDir: 'Open data directory',
   openDataDirHint: 'Open the folder that stores plugin data and the trash.',
   openDataDirFailed: 'Could not open the data directory.',
+  openDataDirDone: 'Opened the data folder.',
     panelsSaved: 'Sidebar entry settings saved',
     runningHint: 'The session is running; it cannot be deleted',
     emptyTrashDisabled: 'Trash is empty',
@@ -933,13 +983,15 @@ const CSS = `
 .ss-btn.quiet{background:var(--ss-surface);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)}
 .ss-btn.quiet:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
 .ss-btn.tiny{height:24px;padding:0 9px;font-size:11px;border-radius:6px}
+.ss-btn .ss-btnicon{vertical-align:-2.5px;margin-right:4px;flex:none}
 .ss-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .ss-tag.on{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent)}
 .ss-tag.loading{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent)}
 .ss-tag.failed{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 34%,transparent)}
-.ss-tag.off{color:var(--dsw-alias-label-secondary);opacity:.72}
+.ss-tag.warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent)}
+.ss-tag.off{color:color-mix(in srgb, var(--dsw-alias-label-secondary) 72%, transparent)}
 .ss-tag.disabled{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent)}
-.ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:var(--dsw-alias-label-secondary);background:var(--ss-surface);border-color:var(--dsw-alias-border-l2)}
+.ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:var(--dsw-alias-label-secondary);background:var(--ss-surface);border-color:var(--dsw-alias-border-l1)}
 .ss-scopefilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .ss-filterbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-right:8px}
 .ss-filterbar .ss-scopefilter{margin:0;flex:1;min-width:0}
@@ -993,6 +1045,17 @@ const CSS = `
 .ss-panelslist::-webkit-scrollbar-track{background:transparent}
 .ss-chip{appearance:none;display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1);background:var(--ss-surface);color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
 .ss-chip:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
+.ss-filterbar .ss-chip{background:transparent;border-color:transparent;color:var(--dsw-alias-label-secondary);font-weight:400}
+.ss-filterbar .ss-chip:hover:not(:disabled):not(.active){background:var(--ss-surface-hover);border-color:transparent;color:var(--dsw-alias-label-primary)}
+.ss-filterbar .ss-chip.active{background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-weight:500}
+.ss-filterbar .ss-chip.ss-expandall{background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-weight:400}
+.ss-filterbar .ss-chip.ss-expandall:hover:not(:disabled){background:color-mix(in srgb, var(--dsw-alias-label-primary) 15%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2)}
+.ss-filterbar .ss-chip.ss-expandall:active:not(:disabled){background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, var(--dsw-alias-bg-base))}
+.ss-toolbarwrap{flex:none;box-sizing:border-box;padding:0 40px 0 32px}
+.ss-toolbarcard{box-sizing:border-box;width:100%;max-width:968px;margin:12px auto;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--ss-surface)}
+.ss-toolbarcard .ss-searchrow{margin:0;padding-right:0}
+.ss-toolbarcard .ss-input{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:color-mix(in srgb, var(--dsw-alias-label-primary) 18%, var(--dsw-alias-bg-base));padding:7px 10px}
+.ss-toolbarcard .ss-filterbar{margin:12px 0 0;padding-right:0}
 .ss-chip:disabled{opacity:.5;cursor:not-allowed}
 .ss-tabs{display:flex;gap:2px;border-bottom:1px solid var(--dsw-alias-border-l1);margin-bottom:16px}
 .ss-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;color:var(--dsw-alias-label-secondary);padding:8px 12px;font-size:13px;font-family:inherit;cursor:pointer;transition:color .18s ease,border-color .18s ease}
@@ -1000,7 +1063,7 @@ const CSS = `
 .ss-tab.active{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
 .ss-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ss-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;min-width:220px;outline:none}
-.ss-input:focus,.ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--dsw-alias-border-l2));background-color:var(--dsw-alias-bg-layer-1);box-shadow:none;outline:none}
+.ss-input:focus,.ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--dsw-alias-border-l2));box-shadow:none;outline:none}
 .ss-searchrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px;padding-right:8px}
 .ss-searchrow .ss-input{flex:1;min-width:0}
 .ss-backtop{position:fixed;right:28px;bottom:28px;z-index:6;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 6px 18px rgba(0,0,0,.28));cursor:pointer;transition:background .15s ease,transform .1s ease}
@@ -1164,6 +1227,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-panellabel{font-size:12px;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-panelid{font-size:10px;color:var(--dsw-alias-label-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .ss-meta{font-size:10px;line-height:15px;color:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-panelinline{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;white-space:normal;overflow:visible}
 .ss-badge.ok{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 35%,transparent)}
 .ss-badge.error{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent)}
 .ss-badge.muted{color:var(--dsw-alias-label-secondary);opacity:.85}
@@ -1184,8 +1248,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-detail-anim.closing{pointer-events:none}
 .ss-detail-anim > *{min-width:0;min-height:0}
 @keyframes ss-detail-in{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
-.ss-detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.ss-detailgrid{display:grid;grid-template-columns:minmax(0,0.94fr) minmax(0,1.06fr);gap:6px 12px}
 .ss-detailrow{display:flex;gap:8px;font-size:11px;line-height:18px;min-width:0;align-items:center;min-height:18px}
+.ss-detailrow:last-child .ss-detailval{white-space:normal;overflow:visible;text-overflow:clip}
 .ss-detailkey{flex:none;min-width:64px;color:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary))}
 .ss-detailval{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}
 .ss-phase-pending{color:var(--dsw-alias-label-secondary)}
@@ -1200,8 +1265,17 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-detaildescrow{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
 .ss-detaildescrow .ss-detaildesc{margin-top:0;flex:1;min-width:0}
 .ss-detaildescrow .ss-btn{flex:none}
+.ss-detaildivider{border-top:1px solid var(--dsw-alias-border-l1);margin:10px 0 8px}
 .ss-detailactions{display:flex;gap:8px;margin-top:10px}
 .ss-detailvalnode{display:flex;align-items:center;gap:8px;min-width:0}
+.ss-compatval{display:inline-flex;align-items:center;min-width:0;white-space:normal}
+.ss-compattext{min-width:0;white-space:normal}
+.ss-compatlabel{font-weight:500}
+.ss-compatreason{color:var(--dsw-alias-label-primary);font-weight:400}
+.ss-compat-on{color:var(--dsw-alias-state-success-primary)}
+.ss-compat-failed{color:var(--dsw-alias-state-error-primary)}
+.ss-compat-warn{color:var(--dsw-alias-state-warn-primary)}
+.ss-compat-off{color:var(--dsw-alias-label-secondary)}
 .ss-idline{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .ss-idtext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-copyid{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-family:inherit;transition:background .15s ease,color .15s ease}
@@ -1209,6 +1283,12 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-copyid:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .ss-tip{display:inline-flex;align-items:safe center;gap:8px;position:fixed;z-index:100;width:max-content;box-sizing:border-box;max-width:min(50vw,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:3px 7px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-tooltip-bg,var(--dsw-alias-bg-overlay));color:var(--dsw-static-neutral-bluish-00,#fff);font-size:13px;line-height:20px;white-space:pre-line;overflow-wrap:break-word;pointer-events:none;animation:ss-tip-in .15s var(--ds-ease-in-out,ease)}
 @keyframes ss-tip-in{from{opacity:0}}
+.ss-rowpreview{position:fixed;z-index:100;width:max-content;max-width:min(460px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;visibility:hidden}
+.ss-rowpreview .ss-rp-title{font-weight:600;font-size:12.5px;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:break-word}
+.ss-rowpreview .ss-rp-path{color:var(--dsw-alias-label-secondary);font-size:11px;margin-bottom:6px;overflow-wrap:break-word}
+.ss-rowpreview .ss-rp-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--dsw-alias-label-secondary);font-size:11px}
+.ss-rowpreview .ss-rp-sep{height:1px;background:var(--dsw-alias-border-l1);margin:8px 0}
+.ss-rowpreview .ss-rp-foot{color:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary));font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-others{margin-top:18px}
 .ss-others-head{width:100%;display:flex;align-items:center;gap:6px;padding:6px 4px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer;border-radius:var(--dsw-radius-md)}
 .ss-others-head:hover{color:var(--dsw-alias-label-primary);background:var(--ss-surface-hover,var(--dsw-alias-interactive-bg-hover))}
@@ -1216,6 +1296,11 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-othercard{margin-top:4px}
 .ss-hint{font-size:11px;color:var(--dsw-alias-label-secondary);margin-top:8px;line-height:1.55}
 /* --- motion: short fades, within the host's own 150-200ms easing range --- */
+.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;pointer-events:none;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;transform:translate(-50%,-8px);transition:opacity .22s ease,transform .22s ease}
+.ss-actionnote.show{opacity:1;transform:translate(-50%,0)}
+.ss-actionnote.is-hiding{opacity:0;transform:translate(-50%,0);transition:opacity .4s ease}
+.ss-actionnote.is-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
+
 @keyframes ss-fade-in{from{opacity:0}to{opacity:1}}
 .ss-fade{animation:ss-fade-in .16s ease-out both}
     .ss-sessionssummary{display:flex;align-items:center;flex-wrap:wrap;gap:14px;min-height:32px;margin:2px 2px 12px;font-size:12px;color:var(--dsw-alias-label-secondary)}
@@ -1232,7 +1317,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 /* --- settings page: lives inside the host settings dialog, so the dialog's
    own surface, padding and type scale apply instead of our app-shell layout --- */
 .ss-settings{background:transparent;height:auto;overflow:visible;font-size:14px;line-height:22px;--ss-surface:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-layer-2))}
-.ss-settings .ss-page{max-width:none;margin:0;padding:0 0 24px;gap:0}
+.ss-settings .ss-page{max-width:none;margin:0;padding:0 0 24px;gap:0;animation:none}
 .ss-settings .ss-settingshead{margin:0 0 14px}
 .ss-settings .ss-title{font-size:18px;line-height:26px;font-weight:600;letter-spacing:0;margin:0}
 .ss-settings .ss-sub{font-size:13px;line-height:20px;margin-top:4px}
@@ -1240,6 +1325,13 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-settings .ss-field:first-of-type{padding-top:6px}
 .ss-settings .ss-fieldlabel{font-size:14px;line-height:22px}
 .ss-settings .ss-fieldlabel small{font-size:13px;line-height:20px;margin-top:2px;max-width:560px}
+.ss-previewmodule .ss-field{border-bottom:none}
+.ss-previewmodule .ss-field:first-of-type{padding-top:16px}
+.ss-previewmodule .ss-field:last-child{border-bottom:1px solid var(--dsw-alias-border-l1)}
+.ss-previewmodule .ss-field + .ss-field{padding-top:8px}
+.ss-previewmodule .ss-field + .ss-field .ss-fieldlabel{padding-left:0}
+.ss-previewmodule .ss-previewdelay{flex-direction:column;align-items:flex-start;gap:6px}
+.ss-previewmodule .ss-radiosrow{display:flex;flex-direction:row;flex-wrap:wrap;gap:16px;padding-top:2px}
 .ss-settings .ss-radio{font-size:14px;line-height:22px;gap:9px}
 .ss-settings .ss-radio input{width:15px;height:15px}
 .ss-settings .ss-card{background:transparent;border:0;border-radius:0;padding:4px 0 0;margin:6px 0 0}
@@ -1323,7 +1415,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-soundbtn:disabled{opacity:.45;cursor:default}
 .ss-soundbtn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);outline-offset:1px}
 .ss-settings .ss-mono{font-size:12px;line-height:18px}
-.ss-settings .ss-btn{height:32px;padding:0 14px;font-size:13px;border-radius:8px}
+.ss-settings .ss-btn{height:34px;padding:0 16px;font-size:13px;border-radius:10px;background:var(--ss-surface);border:1px solid transparent;color:var(--dsw-alias-label-primary);transition:background .12s ease,border-color .12s ease}
+.ss-settings .ss-btn:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1)}
+.ss-settings .ss-btn.ghost{background:var(--ss-surface);border-color:transparent;color:var(--dsw-alias-label-primary)}
 .ss-settings .ss-toolbar{gap:10px;padding-top:4px}
 .ss-settings .ss-hint{font-size:12px;line-height:18px;margin-top:10px}
 /* --- settings navigation icon. DSH 0.2.2 exposes the keyed slot
@@ -1433,6 +1527,327 @@ function fmtDate(value) {
     return new Date(time).toLocaleString();
   } catch {
     return String(time);
+  }
+}
+
+/* --------------------------------------------------------- semver helpers */
+
+function parseSemverText(value) {
+  const match = String(value ?? '')
+    .trim()
+    .match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
+  if (!match) return null;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    pre: match[4] ? match[4].split('.') : [],
+  };
+}
+
+function compareSemverText(left, right) {
+  for (const key of ['major', 'minor', 'patch']) {
+    if (left[key] !== right[key]) return left[key] < right[key] ? -1 : 1;
+  }
+  if (left.pre.length === 0 && right.pre.length === 0) return 0;
+  if (left.pre.length === 0) return 1;
+  if (right.pre.length === 0) return -1;
+  const length = Math.max(left.pre.length, right.pre.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = left.pre[index];
+    const b = right.pre[index];
+    if (a === undefined) return -1;
+    if (b === undefined) return 1;
+    const aNumber = /^\d+$/.test(a);
+    const bNumber = /^\d+$/.test(b);
+    if (aNumber && bNumber) {
+      const diff = Number(a) - Number(b);
+      if (diff !== 0) return diff < 0 ? -1 : 1;
+    } else if (aNumber !== bNumber) {
+      return aNumber ? -1 : 1;
+    } else if (a !== b) {
+      return a < b ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
+function semverSatisfiesText(version, range) {
+  const current = parseSemverText(version);
+  if (!current || !range) return null;
+  for (const alternative of String(range).split('||')) {
+    const parts = alternative.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) continue;
+    let matched = true;
+    for (const part of parts) {
+      const parsed = part.match(/^(>=|<=|>|<|=|\^|~)?(.+)$/);
+      if (!parsed) {
+        matched = false;
+        break;
+      }
+      const operator = parsed[1] ?? '=';
+      const target = parseSemverText(parsed[2]);
+      if (!target) {
+        matched = false;
+        break;
+      }
+      if (operator === '^' || operator === '~') {
+        const upper =
+          operator === '^'
+            ? target.major > 0
+              ? { major: target.major + 1, minor: 0, patch: 0, pre: [] }
+              : target.minor > 0
+                ? { major: 0, minor: target.minor + 1, patch: 0, pre: [] }
+                : { major: 0, minor: 0, patch: target.patch + 1, pre: [] }
+            : { major: target.major, minor: target.minor + 1, patch: 0, pre: [] };
+        if (compareSemverText(current, target) < 0 || compareSemverText(current, upper) >= 0) {
+          matched = false;
+          break;
+        }
+        continue;
+      }
+      const comparison = compareSemverText(current, target);
+      const passed =
+        operator === '>='
+          ? comparison >= 0
+          : operator === '>'
+            ? comparison > 0
+            : operator === '<='
+              ? comparison <= 0
+              : operator === '<'
+                ? comparison < 0
+                : comparison === 0;
+      if (!passed) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
+function detectClientDshVersion(boot) {
+  try {
+    const wire = globalThis.__DSH_BOOT__;
+    const releaseVersion = wire && wire.release && wire.release.version;
+    if (typeof releaseVersion === 'string' && releaseVersion) return releaseVersion;
+  } catch {
+    /* ignore */
+  }
+  if (boot && typeof boot.dshVersion === 'string' && boot.dshVersion) return boot.dshVersion;
+  return '';
+}
+
+function compatibilityState(boot) {
+  const version = detectClientDshVersion(boot);
+  const range = boot && typeof boot.engineRange === 'string' ? boot.engineRange : '';
+  let satisfied = null;
+  let reason = 'unknown';
+  if (!version) {
+    reason = 'missing-version';
+  } else if (!range) {
+    reason = 'missing-range';
+  } else {
+    const result = semverSatisfiesText(version, range);
+    if (result === true) {
+      satisfied = true;
+      reason = 'ok';
+    } else if (result === false) {
+      satisfied = false;
+      reason = 'mismatch';
+    } else {
+      reason = 'unparsable';
+    }
+  }
+  return { version, range, satisfied, reason };
+}
+
+function compatibilityLabel(boot, t) {
+  const { version, range, satisfied } = compatibilityState(boot);
+  if (satisfied === true) return t('compatOk');
+  if (satisfied === false) {
+    return t('compatBad').replace('{range}', range).replace('{version}', version);
+  }
+  return t('compatUnknown');
+}
+
+function compatibilityReasonLabel(boot, t) {
+  const state = compatibilityState(boot);
+  if (state.reason === 'ok') {
+    return t('compatReasonOk').replace('{range}', state.range).replace('{version}', state.version);
+  }
+  if (state.reason === 'mismatch') {
+    return t('compatReasonMismatch').replace('{range}', state.range).replace('{version}', state.version);
+  }
+  if (state.reason === 'missing-version') return t('compatReasonNoVersion');
+  if (state.reason === 'missing-range') return t('compatReasonNoRange');
+  return t('compatReasonUnparsable');
+}
+
+/* ------------------------------------------------ session row hover preview */
+
+const ROW_PREVIEW_DELAY = 400;
+let rowPreviewEl = null;
+let rowPreviewTimer = 0;
+let rowPreviewPointer = { x: 0, y: 0 };
+let rowPreviewRow = null;
+let rowPreviewSession = null;
+let rowPreviewGroup = '';
+
+function ensureRowPreviewEl() {
+  if (rowPreviewEl && typeof document !== 'undefined' && document.body && document.body.contains(rowPreviewEl)) return rowPreviewEl;
+  if (typeof document === 'undefined' || !document.body) return null;
+  const el = document.createElement('div');
+  el.className = 'ss-rowpreview';
+  el.setAttribute('role', 'tooltip');
+  el.style.visibility = 'hidden';
+  document.body.appendChild(el);
+  rowPreviewEl = el;
+  const hideOnViewport = () => hideRowPreview();
+  window.addEventListener('scroll', hideOnViewport, true);
+  window.addEventListener('resize', hideOnViewport);
+  return el;
+}
+
+function hideRowPreview() {
+  if (rowPreviewTimer) {
+    clearTimeout(rowPreviewTimer);
+    rowPreviewTimer = 0;
+  }
+  rowPreviewRow = null;
+  rowPreviewSession = null;
+  rowPreviewGroup = '';
+  if (rowPreviewEl) rowPreviewEl.style.visibility = 'hidden';
+}
+
+function rowPreviewActionsLeft(rowEl) {
+  try {
+    const actions = rowEl && rowEl.querySelector('.ss-rowactions');
+    if (actions) return actions.getBoundingClientRect().left - 8;
+  } catch {
+    /* ignore */
+  }
+  return typeof window !== 'undefined' ? window.innerWidth - 8 : 0;
+}
+
+function placeRowPreview(pointer) {
+  if (!rowPreviewEl) return;
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 0;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
+  const bw = rowPreviewEl.offsetWidth || 0;
+  const bh = rowPreviewEl.offsetHeight || 0;
+  const actionsLeft = rowPreviewActionsLeft(rowPreviewRow);
+  const rowRect =
+    rowPreviewRow && typeof rowPreviewRow.getBoundingClientRect === 'function'
+      ? rowPreviewRow.getBoundingClientRect()
+      : null;
+  /* 窄屏：按钮区左侧放不下整张卡片时，改为锚定在行的下方/上方，避免压住右侧按钮 */
+  if (rowRect && actionsLeft - 8 < bw + 8) {
+    let left = Math.max(8, Math.min(rowRect.left, Math.max(8, vw - bw - 8)));
+    let top = rowRect.bottom + 6;
+    if (top + bh > vh - 8) top = Math.max(8, rowRect.top - bh - 6);
+    top = Math.max(8, Math.min(top, Math.max(8, vh - bh - 8)));
+    rowPreviewEl.style.left = `${Math.round(left)}px`;
+    rowPreviewEl.style.top = `${Math.round(top)}px`;
+    rowPreviewEl.style.visibility = 'visible';
+    return;
+  }
+  let left = (pointer.x || 0) - bw / 2;
+  left = Math.min(left, actionsLeft - bw);
+  left = Math.max(8, Math.min(left, Math.max(8, vw - bw - 8)));
+  let top = (pointer.y || 0) - bh - 10;
+  if (top < 8) top = (pointer.y || 0) + 10;
+  top = Math.max(8, Math.min(top, Math.max(8, vh - bh - 8)));
+  rowPreviewEl.style.left = `${Math.round(left)}px`;
+  rowPreviewEl.style.top = `${Math.round(top)}px`;
+  rowPreviewEl.style.visibility = 'visible';
+}
+
+function fillRowPreview(session, t, groupTitle, actionsText) {
+  const el = ensureRowPreviewEl();
+  if (!el) return;
+  el.textContent = '';
+  const title = document.createElement('div');
+  title.className = 'ss-rp-title';
+  title.textContent = session.title || session.id || '';
+  el.appendChild(title);
+  const pathText = [groupTitle, session.workspacePath].filter(Boolean).join(' · ');
+  if (pathText) {
+    const path = document.createElement('div');
+    path.className = 'ss-rp-path';
+    path.textContent = pathText;
+    el.appendChild(path);
+  }
+  const line = document.createElement('div');
+  line.className = 'ss-rp-line';
+  const msgs = document.createElement('span');
+  msgs.textContent = t('messagesN').replace('{n}', String(session.messageCount ?? 0));
+  line.appendChild(msgs);
+  const size = document.createElement('span');
+  size.textContent = fmtBytes(session.sizeBytes);
+  line.appendChild(size);
+  if (session.updatedAt) {
+    const when = document.createElement('span');
+    when.textContent = t('rowPreviewUpdated').replace('{time}', fmtDate(session.updatedAt));
+    line.appendChild(when);
+  }
+  if (session.running) {
+    const badge = document.createElement('span');
+    badge.className = 'ss-badge running';
+    badge.textContent = t('running');
+    line.appendChild(badge);
+  }
+  if (session.archived) {
+    const badge = document.createElement('span');
+    badge.className = 'ss-badge archived';
+    badge.textContent = t('archived');
+    line.appendChild(badge);
+  }
+  if (session.blank) {
+    const badge = document.createElement('span');
+    badge.className = 'ss-badge blank';
+    badge.textContent = t('blank');
+    line.appendChild(badge);
+  }
+  el.appendChild(line);
+  const sep = document.createElement('div');
+  sep.className = 'ss-rp-sep';
+  el.appendChild(sep);
+  const foot = document.createElement('div');
+  foot.className = 'ss-rp-foot';
+  foot.textContent = t('rowPreviewFoot').replace(
+    '{actions}',
+    actionsText || [t('open'), t('archive'), t('deleteSession'), t('exportAction')].join(' / '),
+  );
+  el.appendChild(foot);
+}
+
+function scheduleRowPreview(event, session, t, groupTitle, actionsText, delay) {
+  if (!event || typeof document === 'undefined') return;
+  hideRowPreview();
+  if (!ensureRowPreviewEl()) return;
+  rowPreviewSession = session;
+  rowPreviewGroup = groupTitle || '';
+  rowPreviewPointer = { x: event.clientX, y: event.clientY };
+  rowPreviewRow = event.currentTarget && event.currentTarget.closest ? event.currentTarget.closest('.ss-row') : null;
+  const wait = Number.isFinite(delay) ? delay : ROW_PREVIEW_DELAY;
+  rowPreviewTimer = setTimeout(() => {
+    rowPreviewTimer = 0;
+    if (!rowPreviewSession || !rowPreviewRow || rowPreviewRow.isConnected === false) {
+      hideRowPreview();
+      return;
+    }
+    fillRowPreview(rowPreviewSession, t, rowPreviewGroup, actionsText);
+    placeRowPreview(rowPreviewPointer);
+  }, wait);
+}
+
+function moveRowPreview(event) {
+  if (!event) return;
+  rowPreviewPointer = { x: event.clientX, y: event.clientY };
+  if (rowPreviewEl && rowPreviewEl.style.visibility === 'visible' && rowPreviewRow) {
+    placeRowPreview(rowPreviewPointer);
   }
 }
 
@@ -1890,6 +2305,26 @@ function FolderIcon(props) {
 }
 
 /** Label with a leading icon, matching the quiet-rules rows. */
+function EyeIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z' }),
+    React.createElement('circle', { cx: '12', cy: '12', r: '2.6' }),
+  );
+}
+
 function KeyboardIcon(props) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -1913,6 +2348,29 @@ function KeyboardIcon(props) {
 
 function iconLabel(icon, text) {
   return React.createElement('span', { className: 'ss-fieldicon' }, icon, text);
+}
+
+function PackageMinusIcon(props) {
+  const size = Number(props?.size) || 14;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 3 4 7v10l8 4 8-4V7l-8-4Z' }),
+    React.createElement('path', { d: 'm4 7 8 4 8-4' }),
+    React.createElement('path', { d: 'M12 11v10' }),
+    React.createElement('path', { d: 'M8 13.5h8', strokeWidth: 2 }),
+  );
 }
 
 function GearIcon(props) {
@@ -3117,6 +3575,57 @@ function showDesktopNotification(title, body, tag, onClick) {
   } catch (error) {
     return false;
   }
+}
+
+let actionNoteEl = null;
+let actionNoteTimer = null;
+let actionNoteFadeTimer = null;
+function actionNoteAnchor(target) {
+  const root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
+  let base = root;
+  if (root) {
+    let node = root.parentElement;
+    while (node && node !== document.body) {
+      try {
+        const style = window.getComputedStyle(node);
+        if (/(auto|scroll)/.test(String(style.overflowY)) && node.scrollHeight > node.clientHeight + 2) {
+          base = node;
+          break;
+        }
+      } catch {
+        /* ignore */
+      }
+      node = node.parentElement;
+    }
+  }
+  const rect = base && typeof base.getBoundingClientRect === 'function' ? base.getBoundingClientRect() : null;
+  if (!rect || rect.width <= 0) return { left: window.innerWidth / 2, top: 16 };
+  return { left: rect.left + rect.width / 2, top: rect.top + 10 };
+}
+function showActionNote(target, text, error) {
+  if (typeof document === 'undefined') return;
+  if (!actionNoteEl) {
+    actionNoteEl = document.createElement('div');
+    actionNoteEl.className = 'ss-actionnote';
+    document.body.appendChild(actionNoteEl);
+  }
+  clearTimeout(actionNoteTimer);
+  clearTimeout(actionNoteFadeTimer);
+  actionNoteEl.textContent = String(text ?? '');
+  actionNoteEl.classList.toggle('is-error', error === true);
+  actionNoteEl.classList.remove('is-hiding');
+  const position = actionNoteAnchor(target);
+  actionNoteEl.style.left = `${position.left}px`;
+  actionNoteEl.style.top = `${position.top}px`;
+  void actionNoteEl.offsetWidth;
+  actionNoteEl.classList.add('show');
+  actionNoteTimer = setTimeout(() => {
+    if (!actionNoteEl) return;
+    actionNoteEl.classList.add('is-hiding');
+    actionNoteFadeTimer = setTimeout(() => {
+      if (actionNoteEl) actionNoteEl.classList.remove('show', 'is-hiding');
+    }, 420);
+  }, 3000);
 }
 
 function Toast(props) {
@@ -4411,6 +4920,7 @@ function MainPanel(props) {
   const [panelQuery, setPanelQuery] = React.useState('');
   const [scopeFilter, setScopeFilter] = React.useState('all');
   const [statusFilter, setStatusFilter] = React.useState('all');
+  const [originFilter, setOriginFilter] = React.useState('all');
   const [copiedId, setCopiedId] = React.useState(null);
   const [othersOpen, setOthersOpen] = React.useState(false);
   const [showBackTop, setShowBackTop] = React.useState(false);
@@ -4469,6 +4979,7 @@ function MainPanel(props) {
   const [notifyLog, setNotifyLog] = React.useState(() => readNotifyLog());
   const [notifyVisible, setNotifyVisible] = React.useState(30);
   const notifyLogRef = React.useRef(null);
+  const notifyActionsRef = React.useRef(null);
   const notifyLogLayoutRef = React.useRef({ firstId: null, scrollHeight: 0 });
   const notifyShown = Math.min(notifyVisible, notifyLog.length);
   const [notifyHint, setNotifyHint] = React.useState(null);
@@ -4505,6 +5016,45 @@ function MainPanel(props) {
     }
     notifyLogLayoutRef.current = { firstId, scrollHeight: el.scrollHeight };
   }, [notifyLog, notifyVisible]);
+
+  React.useEffect(() => {
+    const logEl = notifyLogRef.current;
+    const actionsEl = notifyActionsRef.current;
+    if (!logEl || !actionsEl) return undefined;
+    const sync = () => {
+      const row = logEl.querySelector('.ss-notifylogrow');
+      if (!row) {
+        actionsEl.style.paddingRight = '';
+        return;
+      }
+      const delta = actionsEl.getBoundingClientRect().right - row.getBoundingClientRect().right;
+      actionsEl.style.paddingRight = delta > 0 ? `${Math.round(delta)}px` : '';
+    };
+    sync();
+    const delays = [0, 60, 180, 400, 800].map((ms) => setTimeout(sync, ms));
+    const interval = setInterval(sync, 250);
+    const stopInterval = setTimeout(() => clearInterval(interval), 3000);
+    let frame = 0;
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      frame = window.requestAnimationFrame(sync);
+    }
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(sync);
+      observer.observe(logEl);
+    }
+    logEl.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    return () => {
+      delays.forEach((id) => clearTimeout(id));
+      clearInterval(interval);
+      clearTimeout(stopInterval);
+      if (frame) window.cancelAnimationFrame(frame);
+      if (observer) observer.disconnect();
+      logEl.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, [notifyLog, notifyVisible, tab]);
 
   React.useEffect(
     () => () => {
@@ -4896,6 +5446,8 @@ function MainPanel(props) {
 
   const settings = boot?.state?.settings ?? { deleteMode: 'trash', confirmPurge: true };
   const deleteMode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
+  const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
+  const rowPreviewEnabled = rowPreviewPref.enabled !== false;
 
   const sessions = React.useMemo(() => {
     const out = [];
@@ -5604,9 +6156,15 @@ function MainPanel(props) {
 
   const workspaceIds = (workspace) => (workspace.sessions ?? []).map((session) => session.id);
 
-  const renderSessionRow = (session) => {
+  const renderSessionRow = (session, groupTitle = '') => {
     const checked = selected.has(session.id);
     const isArchived = Boolean(session.archived);
+  const previewActions = [
+    t('open'),
+    isArchived ? t('unarchive') : t('archive'),
+    listDeleteLabel,
+    t('exportAction'),
+  ].join(' / ');
     return React.createElement(
       'div',
       { key: session.id, className: cx('ss-row', checked && 'selected') },
@@ -5619,36 +6177,27 @@ function MainPanel(props) {
       }),
       React.createElement(
         'div',
-        { className: 'ss-rowmain' },
+        {
+          className: 'ss-rowmain',
+          onMouseEnter: rowPreviewEnabled
+            ? (event) => scheduleRowPreview(event, session, t, groupTitle, previewActions, rowPreviewPref.delay)
+            : undefined,
+          onMouseMove: moveRowPreview,
+          onMouseLeave: hideRowPreview,
+        },
         React.createElement(
-          Tip,
+          'button',
           {
-            text: [
-              `${t('sessionTitleLabel')}${session.title || session.id}`,
-              session.workspacePath ? `${t('sessionPathLabel')}${session.workspacePath}` : null,
-              `${t('sessionActionLabel')}${t('openSessionHint')}`,
-            ]
-              .filter(Boolean)
-              .join('\n'),
+            type: 'button',
+            className: 'ss-rowtitle',
+            onClick: () => openSessionSafe(session.id),
           },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-rowtitle',
-              onClick: () => openSessionSafe(session.id),
-            },
-            session.title || session.id,
-          ),
+          session.title || session.id,
         ),
         React.createElement(
           'div',
           { className: 'ss-rowmeta' },
-          React.createElement(
-            Tip,
-            { text: fmtDate(session.updatedAt) },
-            React.createElement('span', null, fmtWhen(session.updatedAt)),
-          ),
+          React.createElement('span', null, fmtWhen(session.updatedAt)),
           React.createElement('span', null, t('messagesN').replace('{n}', String(session.messageCount ?? 0))),
           React.createElement('span', null, fmtBytes(session.sizeBytes)),
           session.running ? React.createElement('span', { className: 'ss-badge running' }, t('running')) : null,
@@ -6012,7 +6561,7 @@ function MainPanel(props) {
                       else if (event.currentTarget.style) event.currentTarget.style.height = '';
                     },
                   },
-                  group.sessions.map(renderSessionRow),
+                  group.sessions.map((session) => renderSessionRow(session, group.title)),
                 );
               })(),
             ),
@@ -6188,6 +6737,19 @@ function MainPanel(props) {
     return statusFilter === 'enabled' ? enabled : !enabled;
   };
 
+  const originKeyOf = (item) => {
+    if (!item) return 'builtin';
+    if (item.readOnlyReason === 'preset-managed') return 'preset';
+    if (isHostBundle(item)) return 'builtin';
+    if (item.official === true) return 'official';
+    if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return 'official';
+    if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return 'local';
+    if (Array.isArray(item.presets) && item.presets.length > 0) return 'preset';
+    return 'thirdparty';
+  };
+
+  const originMatches = (item) => originFilter === 'all' || originKeyOf(item) === originFilter;
+
   const scopeDetail = (item) => {
     const scopes = scopesOf(item);
     if (scopes.indexOf('global') !== -1 && scopes.indexOf('session') !== -1) return t('scopeAll');
@@ -6216,9 +6778,86 @@ function MainPanel(props) {
 
   const panelOrigin = (item) => {
     if (!item) return t('panelBuiltin');
+    // Rows an Agent preset contributes and the plugin manager does not own.
+    if (item.readOnlyReason === 'preset-managed') return t('panelPreset');
+    // Supplied by the DSH installation itself.
+    if (isHostBundle(item)) return t('panelBuiltin');
+    // Shipped optional bundles and the official on-demand catalog.
     if (item.official === true) return t('panelOfficial');
+    // Preset compositions reference DeepSeek scoped packages without bundle metadata.
+    if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return t('panelOfficial');
     if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return t('panelLocal');
+    if (Array.isArray(item.presets) && item.presets.length > 0) return t('panelPreset');
     return t('panelThirdParty');
+  };
+
+  // Bundles the installation itself ships (core tools, services and built-in
+  // panels) all carry the DSH version; that is their real version, so it stays
+  // under the name while the origin/compatibility chips live on the right.
+  const isHostBundle = (item) => Boolean(item && item.availability === 'installation');
+
+  const panelOriginTone = (item) => {
+    if (!item || isHostBundle(item)) return 'off';
+    if (item.readOnlyReason === 'preset-managed') return 'off';
+    if (item.official === true) return 'scope-global';
+    if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return 'scope-global';
+    if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return 'off';
+    return '';
+  };
+
+  const renderPanelMeta = (item) => {
+    if (!item || !item.version) return null;
+    return React.createElement('span', { className: 'ss-meta' }, 'v' + item.version);
+  };
+
+  const panelOriginChip = (item) =>
+    item ? React.createElement('span', { className: 'ss-tag ' + panelOriginTone(item) }, panelOrigin(item)) : null;
+
+  const compatInfo = (panelId, item) => {
+    const own = panelId === PANEL_ID || (item && item.bundle === 'dsh-keeper-plugin');
+    if (own) {
+      const state = compatibilityState(boot);
+      const tone = state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn';
+      return { text: compatibilityLabel(boot, t), reason: compatibilityReasonLabel(boot, t), tone, range: state.range || '' };
+    }
+    if (!item || isHostBundle(item)) {
+      return { text: t('compatOk'), reason: t('compatHostHint'), tone: 'on', range: '' };
+    }
+    const preset = item.readOnlyReason === 'preset-managed';
+    return {
+      text: t('compatUndeclared'),
+      reason: preset ? t('compatPresetHint') : t('compatUndeclaredHint'),
+      tone: 'off',
+      range: '',
+    };
+  };
+
+  const panelCompatChip = (panelId, item) => {
+    const info = compatInfo(panelId, item);
+    return React.createElement('span', { className: 'ss-tag ' + info.tone, title: info.reason }, info.text);
+  };
+
+  const compatDetailNode = (compat) => {
+    const reason = compat.reason ? String(compat.reason).replace(/[。.]$/u, '') : '';
+    return React.createElement(
+      'span',
+      { className: 'ss-compatval ss-compat-' + compat.tone },
+      React.createElement(
+        'span',
+        { className: 'ss-compattext' },
+        React.createElement('span', { className: 'ss-compatlabel' }, compat.text),
+        reason ? React.createElement('span', { className: 'ss-compatreason' }, '（' + reason + '）') : null,
+      ),
+    );
+  };
+
+  const renderPanelInlineMeta = (panelId, item) => {
+    const nodes = [];
+    const version = renderPanelMeta(item);
+    if (version) nodes.push(version);
+    const origin = panelOriginChip(item);
+    if (origin) nodes.push(origin);
+    return React.createElement('span', { className: 'ss-meta ss-panelinline' }, nodes);
   };
 
   const panelStatus = (item) => {
@@ -6490,6 +7129,8 @@ function MainPanel(props) {
   };
 
   const panelDetails = (panel, item) => {
+    const compat = compatInfo(panel.id, item);
+    const compatDetail = compatDetailNode(compat);
     const rows = [
       [t('panelPkgFull'), (item && item.moduleName) || panel.registrant || '—'],
       [t('panelEntryId'), copyIdNode(panel.id)],
@@ -6501,6 +7142,8 @@ function MainPanel(props) {
       [t('panelLoadState'), panelPhaseNode(item)],
       [t('panelReadOnly'), panelReadOnlyText(item)],
       [t('panelRemovable'), removableDetail(item)],
+      [t('compatRange'), compat.range || '—'],
+      [t('compatibility'), compatDetail],
     ];
     return React.createElement(
       'div',
@@ -6524,6 +7167,7 @@ function MainPanel(props) {
           ),
         ),
       ),
+      React.createElement('div', { className: 'ss-detaildivider' }),
       descriptionNode(item, panel.id),
       React.createElement(
         'div',
@@ -6546,6 +7190,8 @@ function MainPanel(props) {
   };
 
   const pluginDetails = (item) => {
+    const compat = compatInfo(null, item);
+    const compatDetail = compatDetailNode(compat);
     const rows = [
       [t('panelPkgFull'), (item && item.moduleName) || '—'],
       [t('panelEntryId'), copyIdNode(item && item.entryId)],
@@ -6557,6 +7203,8 @@ function MainPanel(props) {
       [t('panelLoadState'), panelPhaseNode(item)],
       [t('panelReadOnly'), panelReadOnlyText(item)],
       [t('panelRemovable'), removableDetail(item)],
+      [t('compatRange'), compat.range || '—'],
+      [t('compatibility'), compatDetail],
     ];
     return React.createElement(
       'div',
@@ -6580,6 +7228,7 @@ function MainPanel(props) {
           ),
         ),
       ),
+      React.createElement('div', { className: 'ss-detaildivider' }),
       descriptionNode(item, item && (item.key || item.moduleName)),
     );
   };
@@ -6643,7 +7292,7 @@ function MainPanel(props) {
     const displayName = (item && (item.bundle || item.moduleName)) || '';
     setConfirm({
       title: t('uninstallConfirmTitle'),
-      icon: EraserIcon,
+      icon: PackageMinusIcon,
       body: t('uninstallConfirmBody').replace('{name}', displayName),
       confirmLabel: t('uninstallConfirmAction'),
       danger: true,
@@ -6658,9 +7307,15 @@ function MainPanel(props) {
     });
   };
 
-  const managementControls = (item) => {
+  const managementControls = (item, panelId) => {
     const scope = scopeTag(item);
-    const nodes = [React.createElement('span', { key: 'scope', className: `ss-tag ${scope.tone}`, title: scope.title }, t(scope.key))];
+    const nodes = [
+      React.createElement('span', { key: 'scope', className: `ss-tag ${scope.tone}`, title: scope.title }, t(scope.key)),
+    ];
+    const compat = compatInfo(panelId, item);
+    nodes.push(
+      React.createElement('span', { key: 'compat', className: `ss-tag ${compat.tone}`, title: compat.reason }, compat.text),
+    );
     if (item && isSessionOnly(item)) {
       nodes.push(
         React.createElement(
@@ -6694,6 +7349,7 @@ function MainPanel(props) {
           React.createElement(
             'button',
             { key: 'uninstall', type: 'button', className: 'ss-btn tiny danger', disabled: busy, onClick: () => askUninstallPlugin(item) },
+            React.createElement(PackageMinusIcon, { size: 14, className: 'ss-btnicon' }),
             t('uninstallPlugin'),
           ),
         );
@@ -6709,7 +7365,7 @@ function MainPanel(props) {
   const renderPanelsTab = () => {
     const hiddenIds = hidden;
     const needle = panelQuery.trim().toLowerCase();
-    const filtering = Boolean(needle) || scopeFilter !== 'all' || statusFilter !== 'all';
+    const filtering = Boolean(needle) || scopeFilter !== 'all' || statusFilter !== 'all' || originFilter !== 'all';
     // 默认收起；搜索/筛选时临时展开，方便直接看到命中的条目。
     const othersExpanded = othersOpen || filtering;
     const searchText = (...values) =>
@@ -6759,7 +7415,7 @@ function MainPanel(props) {
     };
     const visiblePanels = panels.filter((panel) => {
       const item = findInventory(panel);
-      return panelMatches(panel) && scopeMatches(item) && statusMatches(item);
+      return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item);
     });
     const matchedPluginKeys = new Set();
     const registerKey = (value) => {
@@ -6810,7 +7466,7 @@ function MainPanel(props) {
       if (identities.some((identity) => livePanelKeys.has(identity) || seenOrphans.has(identity))) continue;
       const memory = identities.map((identity) => panelMemory.get(identity)).find(Boolean);
       if (!memory) continue;
-      if (!pluginMatches(item) || !scopeMatches(item) || !statusMatches(item)) continue;
+      if (!pluginMatches(item) || !scopeMatches(item) || !statusMatches(item) || !originMatches(item)) continue;
       for (const identity of identities) seenOrphans.add(identity);
       orphanPanels.push({ item, memory });
       registerKey(item.key);
@@ -6829,6 +7485,7 @@ function MainPanel(props) {
       if (!Boolean(normalizeName(item.moduleName || item.entryId)) || !pluginMatches(item)) return false;
       if (!scopeMatches(item)) return false;
       if (!statusMatches(item)) return false;
+      if (!originMatches(item)) return false;
       const identity = normalizeName(item.entryId || item.key || item.moduleName);
       if (!identity || seenOtherKeys.has(identity)) return false;
       seenOtherKeys.add(identity);
@@ -7058,7 +7715,6 @@ function MainPanel(props) {
         { className: 'ss-toolbar' },
         React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: presetLean }, t('presetLean')),
         React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: presetAll }, t('presetAll')),
-        React.createElement('button', { type: 'button', className: 'ss-btn ghost', disabled: busy, onClick: () => saveHidden(new Set()) }, t('resetPanels')),
         hiddenIds.has(PLUGINS_PANEL_ID)
           ? React.createElement(
               'button',
@@ -7067,7 +7723,14 @@ function MainPanel(props) {
             )
           : null,
       ),
+      ),
       React.createElement(
+        'div',
+        { className: 'ss-toolbarwrap' },
+        React.createElement(
+        'div',
+        { className: 'ss-toolbarcard' },
+        React.createElement(
         'div',
         { className: 'ss-searchrow' },
         React.createElement('input', {
@@ -7119,6 +7782,27 @@ function MainPanel(props) {
             t(key),
           ),
         ),
+        React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
+        [
+          ['all', 'originAll'],
+          ['builtin', 'panelBuiltin'],
+          ['official', 'panelOfficial'],
+          ['thirdparty', 'panelThirdParty'],
+          ['local', 'panelLocal'],
+          ['preset', 'panelPreset'],
+        ].map(([id, key]) =>
+          React.createElement(
+            'button',
+            {
+              key: 'origin-' + id,
+              type: 'button',
+              className: originFilter === id ? 'ss-chip active' : 'ss-chip',
+              'aria-pressed': originFilter === id ? 'true' : 'false',
+              onClick: () => setOriginFilter(id),
+            },
+            t(key),
+          ),
+        ),
         ),
         React.createElement(
           'button',
@@ -7131,6 +7815,7 @@ function MainPanel(props) {
           },
           t(anyDetailsExpanded ? 'collapseAllDetails' : 'expandAllDetails'),
         ),
+      ),
       ),
       ),
       React.createElement(
@@ -7159,9 +7844,6 @@ function MainPanel(props) {
                 : React.createElement('div', { className: 'ss-empty' }, t('loading'))
             : visiblePanels.map((panel) => {
               const item = findInventory(panel);
-              const meta = [];
-              if (item && item.version) meta.push('v' + item.version);
-              meta.push(panelOrigin(item));
               const expanded = expandedPanels.has(panel.id);
               const row = React.createElement(
                 'div',
@@ -7185,10 +7867,10 @@ function MainPanel(props) {
                       },
                     },
                     React.createElement('span', { className: 'ss-panellabel' }, panel.label || panel.id),
-                    React.createElement('span', { className: 'ss-meta' }, meta.join(' · ')),
+                    renderPanelInlineMeta(panel.id, item),
                   ),
                 ),
-                ...managementControls(item),
+                ...managementControls(item, panel.id),
                 React.createElement(Switch, {
                   checked: !hiddenIds.has(panel.id),
                   label: panel.label || panel.id,
@@ -7224,9 +7906,6 @@ function MainPanel(props) {
         orphanPanels.map(({ item, memory }) => {
           const rowKey = 'orphan:' + normalizeName(item.entryId || item.key || item.moduleName);
           const expanded = expandedPanels.has(rowKey);
-          const meta = [];
-          if (item.version) meta.push('v' + item.version);
-          meta.push(panelOrigin(item));
           const row = React.createElement(
             'div',
             { className: 'ss-panelrow' },
@@ -7253,10 +7932,10 @@ function MainPanel(props) {
                   },
                 },
                 React.createElement('span', { className: 'ss-panellabel' }, memory.label || pluginDisplayName(item)),
-                React.createElement('span', { className: 'ss-meta' }, meta.join(' · ')),
+                renderPanelInlineMeta(null, item),
               ),
             ),
-            ...managementControls(item),
+            ...managementControls(item, null),
             React.createElement(
               Tip,
               { text: expanded ? t('panelCollapse') : t('panelExpand') },
@@ -7302,9 +7981,6 @@ function MainPanel(props) {
                 React.createElement(ChevronDownIcon, { className: othersExpanded ? 'ss-expand-icon open' : 'ss-expand-icon' }),
               ),
               othersExpanded ? otherRows.map(({ item, stateKey }, index) => {
-                const meta = [];
-                if (item.version) meta.push('v' + item.version);
-                meta.push(panelOrigin(item));
                 const rowKey = stateKey;
                 const expanded = expandedPanels.has(rowKey);
                 const row = React.createElement(
@@ -7329,10 +8005,10 @@ function MainPanel(props) {
                         },
                       },
                       React.createElement('span', { className: 'ss-panellabel' }, pluginDisplayName(item)),
-                      React.createElement('span', { className: 'ss-meta' }, meta.join(' · ')),
+                      renderPanelInlineMeta(null, item),
                     ),
                   ),
-                  ...managementControls(item),
+                  ...managementControls(item, null),
                   React.createElement(
                     Tip,
                     { text: expanded ? t('panelCollapse') : t('panelExpand') },
@@ -7818,7 +8494,7 @@ function MainPanel(props) {
           ),
         React.createElement(
           'div',
-          { className: 'ss-notifyactions' },
+          { className: 'ss-notifyactions', ref: notifyActionsRef },
           React.createElement(
             'button',
             {
@@ -8320,7 +8996,9 @@ function SettingsPage(props) {
   const [busy, setBusy] = React.useState(false);
   const [toast, setToast] = React.useState(null);
   const [confirm, setConfirm] = React.useState(null);
-  const [reloadKey, setReloadKey] = React.useState(0);
+  const [settingsDraft, setSettingsDraft] = React.useState(null);
+  const [trashDraft, setTrashDraft] = React.useState(null);
+  const compat = compatibilityState(boot);
 
   React.useEffect(() => {
     let alive = true;
@@ -8339,7 +9017,7 @@ function SettingsPage(props) {
     return () => {
       alive = false;
     };
-  }, [reloadKey]);
+  }, []);
 
   React.useEffect(() => {
     if (!toast) return undefined;
@@ -8347,32 +9025,51 @@ function SettingsPage(props) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const settings = boot?.state?.settings ?? { deleteMode: 'trash', confirmPurge: true };
+  const settings = {
+    ...(boot?.state?.settings ?? { deleteMode: 'trash', confirmPurge: true }),
+    ...(settingsDraft ?? {}),
+  };
   const deleteMode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
+  const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
   const hidden = new Set(boot?.state?.hiddenPanels ?? []);
   const paths = boot?.paths ?? {};
   const version = boot?.version ?? '0.1.6';
-  const trash = Array.isArray(boot?.trash) ? boot.trash : [];
+  const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
-  const call = async (work, message) => {
-    setBusy(true);
+  const call = async (work, message, target) => {
     try {
-      await work();
-      if (message) setToast({ text: message });
-      setReloadKey((key) => key + 1);
+      const value = await work();
+      if (message) {
+        if (target) showActionNote(target, message, false);
+        else setToast({ text: message });
+      }
+      return value;
     } catch (callError) {
-      setToast({ text: callError?.message || String(callError) });
-    } finally {
-      setBusy(false);
+      const text = callError?.message || String(callError);
+      if (target) showActionNote(target, text, true);
+      else setToast({ text });
+      return null;
     }
   };
 
-  const saveSettings = (patch) =>
-    call(async () => {
+  const applyServerState = (value) => {
+    if (!value || !value.state) return;
+    setBoot((previous) => (previous ? { ...previous, state: value.state } : previous));
+  };
+
+  const saveSettings = async (patch) => {
+    const previous = settingsDraft;
+    // 先本地生效，避免受控开关/单选在接口返回前回弹造成闪烁；失败再回滚。
+    setSettingsDraft((current) => ({ ...(current ?? {}), ...patch }));
+    try {
       await bridge.api('saveSettings', { settings: patch });
       publishSettingsPatch(patch);
-    }, t('settingsSaved'));
+    } catch (callError) {
+      setSettingsDraft(previous);
+      setToast({ text: callError?.message || String(callError) });
+    }
+  };
 
   const setConfirmPurge = (value) => saveSettings({ confirmPurge: value });
 
@@ -8385,25 +9082,26 @@ function SettingsPage(props) {
   ];
   const setDefaultExportFormat = (format) => saveSettings({ defaultExportFormat: format });
 
-  const clearTranslations = () =>
+  const clearTranslations = (event) =>
     call(async () => {
       await bridge.api('clearTranslationCache', {});
-    }, t('translationCacheCleared'));
+    }, t('translationCacheCleared'), event && event.currentTarget);
 
-  const openDataDirectory = () =>
+  const openDataDirectory = (event) =>
     call(async () => {
       const value = await bridge.api('openWorkspacePath', { path: paths.dataDir });
       if (!value || value.opened !== true) throw new Error(t('openDataDirFailed'));
-    });
+    }, undefined, event && event.currentTarget);
 
   const setEntryVisible = (visible) =>
     call(async () => {
       const next = new Set(hidden);
       if (visible) next.delete(PANEL_ID);
       else next.add(PANEL_ID);
-      await bridge.api('setHiddenPanels', { hiddenPanels: [...next] });
+      const value = await bridge.api('setHiddenPanels', { hiddenPanels: [...next] });
       bridge.applyHide([...next], bridge.listPanels());
-    }, t('panelsSaved'));
+      applyServerState(value);
+    });
 
   const [qjKeys, setQjKeys] = React.useState(() => (typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : []));
   React.useEffect(() => {
@@ -8507,19 +9205,23 @@ function SettingsPage(props) {
     );
   };
 
-  const resetSettings = () =>
+  const resetSettings = (event) =>
     call(async () => {
-      await bridge.api('resetSettings', {});
-    }, t('resetSettingsDone'));
+      const value = await bridge.api('resetSettings', {});
+      setSettingsDraft(null);
+      applyServerState(value);
+    }, t('resetSettingsDone'), event && event.currentTarget);
 
-  const resetPanels = () =>
+  const resetPanels = (event) =>
     call(async () => {
-      await bridge.api('resetPanels', {});
+      const value = await bridge.api('resetPanels', {});
       bridge.applyHide([], bridge.listPanels());
-    }, t('panelsSaved'));
+      applyServerState(value);
+    }, t('panelsSaved'), event && event.currentTarget);
 
-  const emptyTrashNow = () => {
+  const emptyTrashNow = (event) => {
     if (busy || trash.length === 0) return;
+    const target = event && event.currentTarget;
     const size = trash.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
     const workspaceNames = [...new Set(trash.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean))];
     const details = [];
@@ -8537,17 +9239,18 @@ function SettingsPage(props) {
         const errors = result?.errors ?? [];
         if (errors.length > 0) {
           const done = (result?.done ?? []).length;
-          setToast({
-            text: t('purgePartial')
-              .replace('{ok}', String(done))
-              .replace('{fail}', String(errors.length)),
-          });
+          showActionNote(
+            target,
+            t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
+            true,
+          );
         } else {
-          setToast({ text: t('trashEmptied') });
+          showActionNote(target, t('trashEmptied'), false);
         }
-        setReloadKey((key) => key + 1);
+        const doneIds = new Set((result?.done ?? []).map((item) => item.sessionId));
+        setTrashDraft((current) => (current ?? trash).filter((entry) => !doneIds.has(entry.sessionId)));
       } catch (callError) {
-        setToast({ text: callError?.message || String(callError) });
+        showActionNote(target, callError?.message || String(callError), true);
       } finally {
         setBusy(false);
       }
@@ -8641,6 +9344,50 @@ function SettingsPage(props) {
                 disabled: busy,
                 onChange: (value) => setConfirmPurge(value),
               }),
+            ),
+            React.createElement(
+              'div',
+              { className: 'ss-previewmodule' },
+              field(
+                iconLabel(React.createElement(EyeIcon), t('rowPreviewEnabled')),
+                t('rowPreviewEnabledHint'),
+                React.createElement(Switch, {
+                  checked: rowPreviewPref.enabled !== false,
+                  label: t('rowPreviewEnabled'),
+                  disabled: busy,
+                  onChange: (value) => saveSettings({ rowPreview: { ...rowPreviewPref, enabled: value } }),
+                }),
+              ),
+              rowPreviewPref.enabled !== false
+                ? React.createElement(
+                    'div',
+                    { className: 'ss-field ss-previewdelay' },
+                    React.createElement(
+                      'div',
+                      { className: 'ss-fieldlabel' },
+                      t('rowPreviewDelay'),
+                      React.createElement('small', null, t('rowPreviewDelayHint')),
+                    ),
+                    React.createElement(
+                      'div',
+                      { className: 'ss-radios ss-radiosrow' },
+                      [300, 400, 600, 800].map((ms) =>
+                        React.createElement(
+                          'label',
+                          { className: 'ss-radio', key: ms },
+                          React.createElement('input', {
+                            type: 'radio',
+                            name: 'ss-row-preview-delay',
+                            checked: rowPreviewPref.delay === ms,
+                            disabled: busy,
+                            onChange: () => saveSettings({ rowPreview: { ...rowPreviewPref, delay: ms } }),
+                          }),
+                          t('rowPreviewDelayValue').replace('{ms}', String(ms)),
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
             ),
             field(
               iconLabel(React.createElement(KeyboardIcon), t('shortcutTitle')),
@@ -8771,19 +9518,35 @@ function SettingsPage(props) {
               'div',
               { className: 'ss-toolbar', style: { marginTop: 18 } },
               React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: resetSettings }, t('resetSettings')),
-              React.createElement('button', { type: 'button', className: 'ss-btn ghost', disabled: busy, onClick: resetPanels }, t('resetPanels')),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ss-btn',
+                  disabled: busy || hidden.size === 0,
+                  onClick: resetPanels,
+                  style: { marginLeft: 'auto' },
+                  title: t(hidden.size === 0 ? 'resetPanelsAllShown' : 'resetPanelsHint'),
+                },
+                t('resetPanels'),
+              ),
             ),
             React.createElement(
               'div',
               { className: 'ss-card', style: { marginTop: 20 } },
               React.createElement('h4', null, t('about')),
               React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 8 } }, t('version').replace('{v}', String(version))),
-              React.createElement('div', { className: 'ss-kpis' }, t('dataDir')),
-              React.createElement('div', { className: 'ss-mono' }, String(paths.dataDir ?? '')),
-              React.createElement('div', { className: 'ss-kpis', style: { marginTop: 6 } }, t('trashDir')),
-              React.createElement('div', { className: 'ss-mono' }, String(paths.trashDir ?? paths.dataDir ?? '')),
-              React.createElement('div', { className: 'ss-kpis', style: { marginTop: 6 } }, t('sessionsRoot')),
-              React.createElement('div', { className: 'ss-mono' }, String(paths.sessionsRoot ?? '')),
+              React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 4 } }, t('dshVersion')),
+              React.createElement('div', { className: 'ss-mono', style: { marginBottom: 8 } }, compat.version || '—'),
+              React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 4 } }, t('compatibility')),
+              React.createElement(
+                'div',
+                {
+                  className: 'ss-mono',
+                  style: compat.satisfied === false ? { color: 'var(--dsw-alias-state-error-primary)' } : undefined,
+                },
+                compatibilityLabel(boot, t),
+              ),
             ),
           ),
       confirm
