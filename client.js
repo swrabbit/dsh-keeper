@@ -83,7 +83,7 @@ const DICT = {
     quickJumpOpenTab: '打开{name}',
     quickJumpSettings: '打开 DSH 管家设置',
     quickJumpRefresh: '刷新数据',
-    quickJumpKeysHint: '可在 DSH 主程序设置 → DSH 管家 → 快捷键中修改',
+    quickJumpKeysHint: '可在「设置 → DSH 管家 → 快捷键」修改',
     quickJumpChipAll: '全部',
     quickJumpChipActions: '管家',
   quickJumpChipSettings: '设置',
@@ -107,7 +107,7 @@ const DICT = {
     shortcutEmptyText: '点击录制',
     shortcutSaveFailed: '快捷键保存失败：{message}',
     notifyTitle: '任务状态通知',
-    notifySubtitle: '设置任务提醒方式、静音规则，并查看本机通知历史。',
+    notifySubtitle: '设置任务提醒方式、静音规则，并查看通知历史。',
     notifyEnabled: '启用通知',
     notifyEnabledHint: '关闭后不再发送任何提醒。',
     notifyChannels: '提醒方式',
@@ -170,11 +170,25 @@ const DICT = {
     notifyUntitled: '未命名会话',
     notifyEmpty: '暂时没有新的提醒。',
     notifyCenter: '通知中心',
-    notifyCenterEmpty: '还没有通知记录。任务结束、失败或等待输入时会出现在这里。',
+    notifyCenterEmpty: '还没有通知。任务结束、失败或等待输入时会出现在这里。',
     notifyCenterHint: '记录只保存在本机；点击条目可打开对应会话。',
+    unreadDotAria: '有未读通知',
+    notifyRecordLabel: '记录通知历史',
+    notifyRecordHint: '关闭后不再记录新的提醒；已有记录保留，横幅与提示音不受影响。',
+    notifyRecordOffEmpty: '通知历史已关闭。',
+    notifyRetentionLabel: '保留时长',
+    notifyRetentionHint: '超过该时长的记录会自动清理，最多 500 条。',
+    notifyRetention7: '7 天',
+    notifyRetention30: '30 天',
+    notifyRetention90: '90 天',
+    notifyRetentionForever: '永久',
     notifyMarkAllRead: '全部标为已读',
     notifyClearHistory: '清空记录',
     notifyUnreadN: '{n} 条未读',
+    notifyLoadedN: '已加载 {n} 条',
+    notifyLoadedAll: '已全部加载',
+    notifyTotalN: '共 {n} 条记录',
+    notifyShowingRecentN: '显示最近 {n} 条',
     notifyMutedTag: '已静音',
     quietTitle: '静音规则',
     quietEnabled: '启用免打扰时段',
@@ -182,7 +196,7 @@ const DICT = {
     quietStart: '开始时间',
     quietEnd: '结束时间',
     muteDone: '静音「任务完成」提醒',
-    muteDoneHint: '只静音「任务完成」这一类提醒，通知中心仍会记录；「失败/异常打断」「等待操作」不受影响，照常提醒。适合长任务跑完不想被打断、但出问题仍要知道的场景。',
+    muteDoneHint: '只静音「任务完成」这一类提醒；「失败/异常打断」「等待操作」不受影响，照常提醒。适合长任务跑完不想被打断、但出问题仍要知道的场景。',
     muteWorkspaces: '按工作区静音',
     muteWorkspacesHint: '勾选的工作区里产生的提醒只写入通知中心，不弹横幅、不响提示音；未勾选的工作区不受影响。适合把某个工作区当作后台批量处理时使用。',
     noWorkspaces: '还没有工作区。',
@@ -240,7 +254,7 @@ const DICT = {
     messagesN: '{n} 条消息',
     workspaceGroup: '{n} 个会话',
     defaultWorkspace: '默认工作区',
-    total: '共 {n} 个会话 · {size}',
+    total: '共 {n} 个会话 · 占用 {size}',
     movedToTrash: '已移入回收站 {n} 项',
     archivedMsg: '已归档 {n} 项',
     restoredMsg: '已恢复 {n} 项',
@@ -256,6 +270,9 @@ const DICT = {
     confirmDeleteBody: '将永久删除 {n} 个会话（约 {size}），并清理其日志、缓存与索引。此操作不可撤销，删除后重启也不会恢复。',
     confirmTrashTitle: '移入回收站？',
     confirmTrashBody: '将把 {n} 个会话（约 {size}）移入回收站，可随时恢复。',
+    confirmClearNotifyTitle: '清空通知历史？',
+    confirmClearNotifyBody: '将清除当前保存的通知历史与已读状态，此操作不可撤销。',
+    confirmClearNotifyAction: '清空',
     deleteFailedTitle: '部分会话未删除',
     purgeFailedTitle: '部分会话未彻底删除',
     purgePartial: '已彻底删除 {ok} 个，{fail} 个失败',
@@ -491,7 +508,7 @@ const DICT = {
     quickJumpOpenTab: 'Open {name}',
     quickJumpSettings: 'Open DSH Keeper settings',
     quickJumpRefresh: 'Refresh data',
-    quickJumpKeysHint: 'Change it in DSH Settings → DSH Keeper → Shortcut.',
+    quickJumpKeysHint: 'Change it in Settings → DSH Keeper → Shortcut.',
     quickJumpChipAll: 'All',
     quickJumpChipActions: 'Keeper',
   quickJumpChipSettings: 'Settings',
@@ -515,7 +532,7 @@ const DICT = {
     shortcutEmptyText: 'Click to record',
     shortcutSaveFailed: 'Failed to save shortcut: {message}',
     notifyTitle: 'Task status notifications',
-    notifySubtitle: 'Set how task reminders arrive, tune quiet rules, and review local notification history.',
+    notifySubtitle: 'Set how task reminders arrive, tune quiet rules, and review notification history.',
     notifyEnabled: 'Enable notifications',
     notifyEnabledHint: 'Off stops all reminders.',
     notifyChannels: 'How to notify',
@@ -581,9 +598,23 @@ const DICT = {
     notifyCenter: 'Notification center',
     notifyCenterEmpty: 'No notifications yet. Task completions, failures and pending inputs will appear here.',
     notifyCenterHint: 'History stays on this machine; click an entry to open its session.',
+    unreadDotAria: 'Unread notifications',
+    notifyRecordLabel: 'Save notification history',
+    notifyRecordHint: 'When off, new reminders are not recorded and existing history is kept; banners and tones are unaffected.',
+    notifyRecordOffEmpty: 'Notification history is off.',
+    notifyRetentionLabel: 'Keep history',
+    notifyRetentionHint: 'Entries older than this are removed automatically; at most 500 are kept.',
+    notifyRetention7: '7 days',
+    notifyRetention30: '30 days',
+    notifyRetention90: '90 days',
+    notifyRetentionForever: 'Forever',
     notifyMarkAllRead: 'Mark all as read',
     notifyClearHistory: 'Clear history',
     notifyUnreadN: '{n} unread',
+    notifyLoadedN: 'Loaded {n} more',
+    notifyLoadedAll: 'All loaded',
+    notifyTotalN: '{n} records',
+    notifyShowingRecentN: 'Showing latest {n}',
     notifyMutedTag: 'Muted',
     quietTitle: 'Quiet rules',
     quietEnabled: 'Enable quiet hours',
@@ -591,7 +622,7 @@ const DICT = {
     quietStart: 'Start',
     quietEnd: 'End',
     muteDone: 'Mute task-completion reminders',
-    muteDoneHint: 'Mutes only "task completed" reminders; the Notification center still records them. Failures/interruptions and pending inputs still notify. Useful when you do not want to be interrupted by long runs but still need to know about problems.',
+    muteDoneHint: 'Mutes only "task completed" reminders; failures/interruptions and pending inputs still notify. Useful when you do not want to be interrupted by long runs but still need to know about problems.',
     muteWorkspaces: 'Mute by workspace',
     muteWorkspacesHint: 'Notifications from the selected workspaces go only to the Notification center, without banners or tones; other workspaces are unaffected. Useful when a workspace runs background batches.',
     noWorkspaces: 'No workspaces yet.',
@@ -649,7 +680,7 @@ const DICT = {
     messagesN: '{n} messages',
     workspaceGroup: '{n} sessions',
     defaultWorkspace: 'Default workspace',
-    total: '{n} sessions · {size}',
+    total: '{n} sessions · {size} used',
     movedToTrash: 'Moved {n} to trash',
     archivedMsg: 'Archived {n}',
     restoredMsg: 'Restored {n}',
@@ -665,6 +696,9 @@ const DICT = {
     confirmDeleteBody: 'This permanently deletes {n} sessions ({size}) and clears their transcript, caches and index. It cannot be undone and will not come back after a restart.',
     confirmTrashTitle: 'Move to trash?',
     confirmTrashBody: 'Move {n} sessions ({size}) to the trash? You can restore them later.',
+    confirmClearNotifyTitle: 'Clear notification history?',
+    confirmClearNotifyBody: 'This clears the notification history and read state saved on this device. It cannot be undone.',
+    confirmClearNotifyAction: 'Clear',
     deleteFailedTitle: 'Some sessions were not deleted',
     purgeFailedTitle: 'Some sessions were not purged',
     purgePartial: '{ok} purged, {fail} failed',
@@ -870,6 +904,11 @@ const DICT = {
 
 const CSS = `
 .ss-root{height:100%;overflow:auto;scrollbar-gutter:stable;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;--ss-surface:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));--ss-surface-hover:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base))}
+.ss-launcherwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ss-launcherdot{position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;pointer-events:none}
+.ss-launcherdot[data-state=done]{background:var(--dsw-alias-state-success-primary)}
+.ss-launcherdot[data-state=warning]{background:var(--dsw-alias-state-warn-primary)}
+.ss-launcherdot[data-state=error]{background:var(--dsw-alias-state-error-primary)}
 .ss-page{max-width:1040px;margin:0 auto;padding:26px 32px 72px}
 .ss-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
 .ss-headmain{display:flex;gap:12px;align-items:center;min-width:0}
@@ -922,9 +961,11 @@ const CSS = `
 .ss-tabscroll{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
 .ss-tabscroll::-webkit-scrollbar{width:5px}
 .ss-tabscroll::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
+.ss-tabscroll::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
 .ss-tabscroll::-webkit-scrollbar-track{background:transparent}
 .ss-root::-webkit-scrollbar{width:5px}
 .ss-root::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
+.ss-root::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
 .ss-root::-webkit-scrollbar-track{background:transparent}
 .ss-root::-webkit-scrollbar-button,
 .ss-tabscroll::-webkit-scrollbar-button,
@@ -948,6 +989,7 @@ const CSS = `
 .ss-panelslist>.ss-plugincard{box-sizing:border-box;width:100%;max-width:968px;margin-left:auto;margin-right:auto}
 .ss-panelslist::-webkit-scrollbar{width:5px}
 .ss-panelslist::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
+.ss-panelslist::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
 .ss-panelslist::-webkit-scrollbar-track{background:transparent}
 .ss-chip{appearance:none;display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1);background:var(--ss-surface);color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
 .ss-chip:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
@@ -1066,6 +1108,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-modalclose:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .ss-modalclose:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
 .ss-modal h3{margin:0 0 8px;font-size:15px;color:var(--dsw-alias-label-primary)}
+.ss-modal h3.ss-modaltitle-withicon{display:flex;align-items:center;gap:8px}
+.ss-modalicon-badge{flex:0 0 auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:inherit}
+.ss-modalicon-badge.danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);color:var(--dsw-alias-state-error-primary)}
 .ss-modal p{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.65;margin:0 0 18px}
 .ss-modalbody{display:flex;flex-direction:column;gap:4px;margin:-8px 0 18px;padding:10px 12px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6;word-break:break-word}
 .ss-previewtoggle{align-self:flex-start;margin-top:2px;padding:0;border:none;background:none;color:var(--dsw-alias-state-business-primary);font-family:inherit;font-size:12px;cursor:pointer}
@@ -1104,6 +1149,8 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-fieldicon svg{flex:none;opacity:.8}
 .ss-fieldlabel small{display:block;color:var(--dsw-alias-label-secondary);font-size:11px;margin-top:3px;max-width:520px;line-height:1.55}
 .ss-radios{display:flex;flex-direction:column;gap:6px;white-space:nowrap}
+.ss-fieldstack .ss-fieldlabel{width:100%}
+.ss-radios-inline{flex-direction:row;flex-wrap:wrap;gap:4px 18px;white-space:normal;margin-top:8px}
 .ss-radio{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--dsw-alias-label-primary);white-space:nowrap}
 .ss-radio input{accent-color:var(--dsw-alias-brand-primary);width:14px;height:14px;margin:0}
 .ss-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--dsw-alias-label-secondary);word-break:break-all}
@@ -1203,14 +1250,26 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-settings .ss-kpis{font-size:13px;line-height:22px;gap:10px}
 .ss-settings .ss-kpis b{font-weight:600}
 .ss-notifyactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-.ss-notifycard .ss-field:last-of-type{border-bottom:none}
+.ss-notifytotal{margin-left:auto;font-size:12px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.ss-notifywrap{position:relative;margin-top:10px}
+.ss-notifyhint{position:absolute;left:50%;bottom:10px;padding:5px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.12);transform:translateX(-50%);animation:ss-hint-in .16s ease-out,ss-hint-out .28s ease-in 1.32s forwards}
+@keyframes ss-hint-in{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes ss-hint-out{to{opacity:0}}
+.ss-notifycard .ss-field:last-of-type,.ss-notifycard .ss-fieldstack{border-bottom:none}
 .ss-notifycard .ss-hint{margin-top:8px}
 .ss-notifycard .ss-radios{padding:4px 0 2px}
 .ss-notifycard .ss-fieldlabel small{color:var(--dsw-alias-label-tertiary)}
 .ss-notifycard .ss-hint{color:var(--dsw-alias-label-tertiary)}
 .ss-notifyfooter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0 6px}
 .ss-notifyintro{margin:0 0 10px}
-.ss-notifylog{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:300px;overflow:auto}
+.ss-notifylog{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:300px;overflow:auto;padding-right:4px;scrollbar-gutter:stable}
+.ss-notifylog::-webkit-scrollbar{width:5px}
+.ss-notifylog::-webkit-scrollbar-track,.ss-notifylog::-webkit-scrollbar-track-piece{background:transparent}
+.ss-notifylog::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
+.ss-notifylog::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
+.ss-notifylog::-webkit-scrollbar-button,.ss-notifylog::-webkit-scrollbar-button:single-button,
+.ss-notifylog::-webkit-scrollbar-button:vertical:start:decrement,.ss-notifylog::-webkit-scrollbar-button:vertical:end:increment{display:none;width:0;height:0;background:transparent}
+.ss-notifylog::-webkit-scrollbar-corner{background:transparent}
 .ss-notifylogempty{margin-top:10px;opacity:.6}
 .ss-notifylogrow{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;font:inherit;box-sizing:border-box}
 .ss-notifylogrow:hover{background:var(--dsw-alias-bg-layer-1)}
@@ -1282,6 +1341,11 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-qj-chip.on{border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-state-business-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent)}
 .ss-qj-loading{padding:8px;text-align:center;font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .ss-qj-list{flex:1;min-height:0;overflow:auto;padding:1px 8px 8px;scrollbar-gutter:stable}
+.ss-qj-list::-webkit-scrollbar{width:5px}
+.ss-qj-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
+.ss-qj-list::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
+.ss-qj-list::-webkit-scrollbar-track{background:transparent}
+.ss-qj-list::-webkit-scrollbar-button,.ss-qj-list::-webkit-scrollbar-button:single-button{display:none;width:0;height:0;background:transparent}
 .ss-qj-item{display:flex;gap:12px;align-items:center;width:100%;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
 .ss-qj-item:hover,.ss-qj-item.active{background:var(--dsw-alias-bg-layer-2)}
 .ss-qj-item:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}
@@ -1397,6 +1461,41 @@ function PanelIcon(props) {
       fill: 'currentColor',
       stroke: 'none',
     }),
+  );
+}
+
+/**
+ * Sidebar launcher: the panel mark plus a small unread dot. `sidebar.panellist`
+ * has no badge channel, so the dot is drawn inside our own icon component.
+ */
+function SidebarLauncher(props) {
+  const size = Number(props?.size) || 16;
+  const t = props?.t;
+  const [marker, setMarker] = React.useState(() => notifyMarker(readNotifyLog()));
+  React.useEffect(() => {
+    const sync = () => setMarker(notifyMarker(readNotifyLog()));
+    sync();
+    window.addEventListener('dsh-keeper:notify-log', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('dsh-keeper:notify-log', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  const label = typeof t === 'function' ? t('unreadDotAria') : 'Unread notifications';
+  return React.createElement(
+    'span',
+    { className: 'ss-launcherwrap', style: { width: size, height: size } },
+    React.createElement(PanelIcon, { size, active: Boolean(props?.active) }),
+    marker.count > 0
+      ? React.createElement('span', {
+          className: 'ss-launcherdot',
+          'data-state': marker.state,
+          role: 'status',
+          'aria-label': label,
+          title: label,
+        })
+      : null,
   );
 }
 
@@ -1743,6 +1842,29 @@ function EraserIcon(props) {
     React.createElement('path', { d: 'M5 19.5h14' }),
     React.createElement('path', { d: 'M7 18l-3-3a1.5 1.5 0 0 1 0-2.1l8-8a1.5 1.5 0 0 1 2.1 0l4 4a1.5 1.5 0 0 1 0 2.1l-7 7z' }),
     React.createElement('path', { d: 'M9.5 6.5l8 8' }),
+  );
+}
+
+/** Partial-failure and error results. */
+function AlertIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 3.5 21 20H3z' }),
+    React.createElement('path', { d: 'M12 9.5v4.5' }),
+    React.createElement('path', { d: 'M12 17.4v.1' }),
   );
 }
 
@@ -2310,7 +2432,7 @@ function publishSettingsPatch(patch) {
 }
 
 function ConfirmDialog(props) {
-  const { t, title, body, details, preview, confirmLabel, danger, onCancel, onConfirm } = props;
+  const { t, title, body, details, preview, confirmLabel, danger, icon, iconDanger, onCancel, onConfirm } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
   React.useEffect(() => {
@@ -2338,7 +2460,18 @@ function ConfirmDialog(props) {
     React.createElement(
       'div',
       { className: 'ss-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      React.createElement('h3', null, title),
+      React.createElement(
+        'h3',
+        { className: icon ? 'ss-modaltitle-withicon' : undefined },
+        icon
+          ? React.createElement(
+              'span',
+              { className: cx('ss-modalicon-badge', (danger || iconDanger) && 'danger') },
+              React.createElement(icon, { size: 16 }),
+            )
+          : null,
+        title,
+      ),
       React.createElement('p', null, body),
       (Array.isArray(details) && details.length > 0) ||
       (preview && Array.isArray(preview.items) && preview.items.length > 0)
@@ -2580,6 +2713,10 @@ function normalizeNotifySettings(value) {
     mutedWorkspaces: Array.isArray(raw.mutedWorkspaces)
       ? raw.mutedWorkspaces.filter((id) => typeof id === 'string' && id).slice(0, 100)
       : [],
+    // History is stored in this browser, but the switch and retention live in
+    // the shared notification settings so every browser behaves the same.
+    recordEnabled: raw.recordEnabled !== false,
+    historyDays: [0, 7, 30, 90].includes(Number(raw.historyDays)) ? Number(raw.historyDays) : 30,
     openOnClick: raw.openOnClick !== false,
   };
 }
@@ -2593,7 +2730,7 @@ function notifySettingsAreDefault(value) {
 // Local history for the notification center. Bounded and stored in the webview
 // localStorage so it survives page reloads without touching the host state.
 const NOTIFY_LOG_KEY = 'dsh-keeper:notify-log';
-const NOTIFY_LOG_LIMIT = 200;
+const NOTIFY_LOG_LIMIT = 500;
 
 function readNotifyLog() {
   try {
@@ -2616,10 +2753,65 @@ function publishNotifyLog(list) {
   }
 }
 
-function appendNotifyLog(entry) {
-  const list = readNotifyLog();
-  list.unshift(entry);
-  publishNotifyLog(list.slice(0, NOTIFY_LOG_LIMIT));
+function notifyRetentionCutoff(days) {
+  const value = Number(days);
+  return Number.isFinite(value) && value > 0 ? Date.now() - value * 86400000 : 0;
+}
+
+function pruneNotifyLogEntries(list, days) {
+  const cutoff = notifyRetentionCutoff(days);
+  const kept = [];
+  let changed = false;
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== 'object') {
+      changed = true;
+      continue;
+    }
+    const at = Number(item.at);
+    if (cutoff > 0 && Number.isFinite(at) && at > 0 && at < cutoff) {
+      changed = true;
+      continue;
+    }
+    kept.push(item);
+  }
+  return { list: kept, changed };
+}
+
+/** Applies the retention window; read state is handled by the notifier. */
+function sweepNotifyLog(days) {
+  const current = readNotifyLog();
+  const { list, changed } = pruneNotifyLogEntries(current, days);
+  if (!changed) return current;
+  const next = list.slice(0, NOTIFY_LOG_LIMIT);
+  publishNotifyLog(next);
+  return next;
+}
+
+/**
+ * Merge instead of blind prepend: every window polls the host on its own, so
+ * the same notification can be written twice, and a stale full-array write
+ * must not drop entries another window added. Merge preserves a read flag set
+ * by any window.
+ */
+function appendNotifyLog(entry, days) {
+  const id = String((entry && entry.id) || '');
+  const current = readNotifyLog();
+  const existingAt = id ? current.findIndex((item) => item && String(item.id) === id) : -1;
+  let next;
+  if (existingAt >= 0) {
+    const previous = current[existingAt];
+    next = current.slice();
+    next[existingAt] = {
+      ...previous,
+      ...entry,
+      read: previous.read === true || entry.read === true,
+      muted: previous.muted === true || entry.muted === true,
+    };
+  } else {
+    next = [entry, ...current];
+  }
+  const { list: kept } = pruneNotifyLogEntries(next, days);
+  publishNotifyLog(kept.slice(0, NOTIFY_LOG_LIMIT));
 }
 
 function markNotifyLogRead(ids) {
@@ -2637,6 +2829,22 @@ function clearNotifyLog() {
 
 function notifyUnreadCount(list) {
   return (Array.isArray(list) ? list : []).filter((item) => item && item.read !== true).length;
+}
+
+/**
+ * Sidebar marker state follows the DSH state-dot palette: a failed/interrupted
+ * task turns it red, a pending question amber, and plain completions green.
+ */
+function notifyMarker(list) {
+  const unread = (Array.isArray(list) ? list : []).filter((item) => item && item.read !== true);
+  if (unread.length === 0) return { count: 0, state: 'done' };
+  if (unread.some((item) => item.kind === 'error' || item.kind === 'stopped')) {
+    return { count: unread.length, state: 'error' };
+  }
+  if (unread.some((item) => item.kind === 'ask')) {
+    return { count: unread.length, state: 'warning' };
+  }
+  return { count: unread.length, state: 'done' };
 }
 
 function notifyClockMinutes(value) {
@@ -3025,7 +3233,99 @@ function notifyDebug(bridge, message, data) {
   }
 }
 
-function startNotifier(bridge, t) {
+/* --------------------------------------------- notification attention rules */
+
+/**
+ * The log tracks attention, not just events. A record is written as read only
+ * when it is a completion event raised while this window is focused, in the
+ * foreground, showing the conversation (not the Keeper panel) and on the
+ * session that conversation displays. Everything else starts unread; whenever
+ * a window has that session on screen it marks the session's unread records
+ * read on the next poll, so background arrivals clear when the user returns.
+ */
+
+function notifySessionRows(ctx) {
+  try {
+    const sessions = ctx && ctx.sessions;
+    const snapshot =
+      sessions && sessions.list && typeof sessions.list.getSnapshot === 'function'
+        ? sessions.list.getSnapshot()
+        : null;
+    return snapshot && snapshot.byId ? Object.values(snapshot.byId) : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+/** Session currently displayed by the main-view conversation, if any. */
+function notifyActiveSessionId(ctx) {
+  const row = notifySessionRows(ctx).find(
+    (item) => item && item.retainedBy && (item.retainedBy.mainView ?? 0) > 0,
+  );
+  return row && row.id ? String(row.id) : '';
+}
+
+/** Focus/foreground/panel state plus the session the conversation shows. */
+function notifyAttentionState(ctx) {
+  let focused = false;
+  let visible = false;
+  try {
+    if (typeof document !== 'undefined') {
+      focused = typeof document.hasFocus === 'function' && document.hasFocus();
+      visible = document.visibilityState !== 'hidden';
+    }
+  } catch (error) {
+    focused = false;
+    visible = false;
+  }
+  let conversation = true;
+  try {
+    const layout = ctx && ctx.layout;
+    const info =
+      layout && layout.panelInfo && typeof layout.panelInfo.getSnapshot === 'function'
+        ? layout.panelInfo.getSnapshot()
+        : null;
+    // `activePanelId === null` means the main view is showing the conversation;
+    // any open panel (including DSH Keeper) covers it.
+    if (info && info.activePanelId != null) conversation = false;
+  } catch (error) {
+    conversation = true;
+  }
+  return { focused, visible, conversation, sessionId: notifyActiveSessionId(ctx) };
+}
+
+function notifyAttentionHere(state, sessionId) {
+  return Boolean(
+    state &&
+      state.focused &&
+      state.visible &&
+      state.conversation &&
+      state.sessionId &&
+      String(sessionId || '') === state.sessionId,
+  );
+}
+
+/** Blank sessions have no conversation content, so they never get a record. */
+function notifySessionBlank(ctx, sessionId) {
+  if (!sessionId) return false;
+  const row = notifySessionRows(ctx).find((item) => item && String(item.id) === sessionId);
+  return Boolean(row && row.blank === true);
+}
+
+/** Marks every unread record of the session on screen as read. */
+function markAttentionSessionRead(ctx, sessionId) {
+  if (!sessionId) return;
+  const ids = readNotifyLog()
+    .filter(
+      (item) =>
+        item && item.read !== true && String(item.sessionId || '') === String(sessionId),
+    )
+    .map((item) => String(item.id));
+  if (ids.length === 0) return;
+  markNotifyLogRead(ids);
+}
+
+function startNotifier(bridge, t, ctx) {
   if (notifierStarted) return () => {};
   notifierStarted = true;
   let alive = true;
@@ -3121,8 +3421,11 @@ function startNotifier(bridge, t) {
       }
       seen = true;
       const settings = normalizeNotifySettings(value.settings);
-      const focused =
-        typeof document !== 'undefined' && typeof document.hasFocus === 'function' && document.hasFocus();
+      // Apply the retention window on every poll; `sweepNotifyLog` only writes
+      // when something actually changed.
+      sweepNotifyLog(settings.historyDays);
+      const attention = notifyAttentionState(ctx);
+      const focused = attention.focused;
       if (items.length > 0) {
         notifyDebug(bridge, 'poll-items', {
           count: items.length,
@@ -3139,24 +3442,36 @@ function startNotifier(bridge, t) {
       for (const item of items) {
         if (!item || !item.id) continue;
         if (Number(item.id) > Number(newest)) newest = String(item.id);
-        // The notification center records every event; the mute rules below only
-        // decide whether this one also raises a banner or a tone.
+        // The record switch only controls the history; the mute rules below only
+        // decide whether this one also raises a banner or a tone. Read state is
+        // decided by the attention rule above.
         const recordKey = String(item.id);
         const muted = notifyItemMuted(item, settings);
         if (!loggedIds.has(recordKey)) {
           loggedIds.add(recordKey);
-          appendNotifyLog({
-            id: recordKey,
-            kind: String(item.kind || ''),
-            sessionId: String(item.sessionId || ''),
-            workspaceId: String(item.workspaceId || ''),
-            title: truncateNotifyText(item.title, 80),
-            workspace: truncateNotifyText(item.workspace, 60),
-            summary: truncateNotifyText(item.summary, 140),
-            at: Number(item.at) || Date.now(),
-            muted,
-            read: false,
-          });
+          const recordSessionId = String(item.sessionId || '');
+          if (
+            settings.recordEnabled !== false &&
+            !notifySessionBlank(ctx, recordSessionId)
+          ) {
+            appendNotifyLog(
+              {
+                id: recordKey,
+                kind: String(item.kind || ''),
+                sessionId: recordSessionId,
+                workspaceId: String(item.workspaceId || ''),
+                title: truncateNotifyText(item.title, 80),
+                workspace: truncateNotifyText(item.workspace, 60),
+                summary: truncateNotifyText(item.summary, 140),
+                at: Number(item.at) || Date.now(),
+                muted,
+                // Only a completion that the user actually watched counts as
+                // read; anything arriving in the background stays unread.
+                read: item.kind === 'done' && notifyAttentionHere(attention, recordSessionId),
+              },
+              settings.historyDays,
+            );
+          }
         }
         if (muted) continue;
         if (!settings.enabled) continue;
@@ -3225,6 +3540,9 @@ function startNotifier(bridge, t) {
         });
         if (!delivered && settings.inApp && !focused) showInApp(title + (body ? '：' + body : ''));
         if (settings.sound !== 'none') void playNotificationSound(bridge, kind, settings);
+      }
+      if (attention.focused && attention.visible && attention.conversation && attention.sessionId) {
+        markAttentionSessionRead(ctx, attention.sessionId);
       }
       if (newest !== cursor) {
         cursor = newest;
@@ -3373,6 +3691,7 @@ function createQuickJump(bridge, t) {
   let limit = 12;
   let loadingTimer = null;
   let chipsEl = null;
+  let confirmOpen = false;
   const PAGE = 12;
   const STEP = 10;
   const MRU_KEY = 'dsh-keeper:qj-mru';
@@ -3541,6 +3860,87 @@ function createQuickJump(bridge, t) {
     }
   }
 
+  function bellIconNode(size) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const d of [
+      'M18 8.6a6 6 0 0 0-12 0c0 3.4-.7 5.5-1.4 6.6a1 1 0 0 0 .9 1.5h13a1 1 0 0 0 .9-1.5c-.7-1.1-1.4-3.2-1.4-6.6Z',
+      'M10.3 21a2 2 0 0 0 3.4 0',
+    ]) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  function askClearNotifyHistory() {
+    if (confirmOpen) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'ss-overlay';
+    overlay.style.zIndex = '1350';
+    overlay.setAttribute('role', 'presentation');
+    const modal = document.createElement('div');
+    modal.className = 'ss-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', t('confirmClearNotifyTitle'));
+    const heading = document.createElement('h3');
+    heading.className = 'ss-modaltitle-withicon';
+    const badge = document.createElement('span');
+    badge.className = 'ss-modalicon-badge';
+    badge.append(bellIconNode(16));
+    heading.append(badge, document.createTextNode(t('confirmClearNotifyTitle')));
+    const body = document.createElement('p');
+    body.textContent = t('confirmClearNotifyBody');
+    const foot = document.createElement('div');
+    foot.className = 'ss-modalfoot';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'ss-btn';
+    cancel.textContent = t('cancel');
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.className = 'ss-btn primary';
+    confirm.textContent = t('confirmClearNotifyAction');
+    const dismiss = () => {
+      confirmOpen = false;
+      document.removeEventListener('keydown', onConfirmKey, true);
+      overlay.remove();
+      if (input && typeof input.focus === 'function') input.focus();
+    };
+    const onConfirmKey = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    };
+    overlay.addEventListener('mousedown', (event) => {
+      if (event.target === overlay) dismiss();
+    });
+    cancel.addEventListener('click', dismiss);
+    confirm.addEventListener('click', () => {
+      dismiss();
+      clearNotifyLog();
+      notify(t('quickJumpHistoryCleared'));
+    });
+    foot.append(cancel, confirm);
+    modal.append(heading, body, foot);
+    overlay.append(modal);
+    document.body.append(overlay);
+    confirmOpen = true;
+    document.addEventListener('keydown', onConfirmKey, true);
+    cancel.focus();
+  }
+
   function copySessionId(sessionId) {
     const id = String(sessionId ?? '');
     if (!id) return;
@@ -3606,7 +4006,7 @@ function createQuickJump(bridge, t) {
         },
       },
       { kind: 'action', id: 'notify:read', label: t('quickJumpMarkRead'), run: () => { markNotifyLogRead(); notify(t('quickJumpMarkedRead')); } },
-      { kind: 'action', id: 'notify:clear', label: t('quickJumpClearHistory'), run: () => { clearNotifyLog(); notify(t('quickJumpHistoryCleared')); } },
+      { kind: 'action', id: 'notify:clear', label: t('quickJumpClearHistory'), run: () => askClearNotifyHistory() },
       { kind: 'action', id: 'data:open', label: t('quickJumpOpenDataDir'), run: () => { void openDataDirectory(); } },
       { kind: 'action', id: 'refresh', label: t('quickJumpRefresh'), run: () => { void reload(true); } },
     ];
@@ -3780,7 +4180,7 @@ function createQuickJump(bridge, t) {
   }
 
   function onKeyDown(event) {
-    if (!root) return;
+    if (!root || confirmOpen) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -3972,7 +4372,7 @@ function createQuickJump(bridge, t) {
 }
 
 function MainPanel(props) {
-  const { t, bridge } = props;
+  const { t, bridge, getSessions } = props;
   // Paint the last snapshot immediately (stale-while-revalidate) instead of an
   // empty page: bootstrap decodes every session log on the host's first call.
   const [boot, setBoot] = React.useState(() => readBootstrapCache());
@@ -4067,6 +4467,14 @@ function MainPanel(props) {
   const pendingSoundGroupRef = React.useRef('normal');
   const notifySaveTimerRef = React.useRef(null);
   const [notifyLog, setNotifyLog] = React.useState(() => readNotifyLog());
+  const [notifyVisible, setNotifyVisible] = React.useState(30);
+  const notifyLogRef = React.useRef(null);
+  const notifyLogLayoutRef = React.useRef({ firstId: null, scrollHeight: 0 });
+  const notifyShown = Math.min(notifyVisible, notifyLog.length);
+  const [notifyHint, setNotifyHint] = React.useState(null);
+  const notifyHintTimerRef = React.useRef(null);
+  const notifyHintKeyRef = React.useRef(0);
+  const notifyLoadAtRef = React.useRef(0);
 
   React.useEffect(() => {
     const onLog = (event) => {
@@ -4083,6 +4491,55 @@ function MainPanel(props) {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  React.useEffect(() => {
+    const el = notifyLogRef.current;
+    const prev = notifyLogLayoutRef.current;
+    const firstId = notifyLog.length > 0 ? notifyLog[0].id : null;
+    if (!el) {
+      notifyLogLayoutRef.current = { firstId, scrollHeight: 0 };
+      return;
+    }
+    if (prev.firstId !== null && prev.scrollHeight > 0 && firstId !== prev.firstId && el.scrollTop > 0) {
+      el.scrollTop += el.scrollHeight - prev.scrollHeight;
+    }
+    notifyLogLayoutRef.current = { firstId, scrollHeight: el.scrollHeight };
+  }, [notifyLog, notifyVisible]);
+
+  React.useEffect(
+    () => () => {
+      if (notifyHintTimerRef.current) clearTimeout(notifyHintTimerRef.current);
+    },
+    [],
+  );
+
+  const showNotifyHint = (text) => {
+    if (notifyHintTimerRef.current) clearTimeout(notifyHintTimerRef.current);
+    notifyHintKeyRef.current += 1;
+    setNotifyHint({ text, key: notifyHintKeyRef.current });
+    notifyHintTimerRef.current = setTimeout(() => {
+      notifyHintTimerRef.current = null;
+      setNotifyHint(null);
+    }, 1600);
+  };
+
+  const loadMoreNotify = () => {
+    if (notifyShown >= notifyLog.length) return;
+    const now = Date.now();
+    if (now - notifyLoadAtRef.current < 250) return;
+    notifyLoadAtRef.current = now;
+    const next = Math.min(notifyShown + 30, notifyLog.length);
+    setNotifyVisible(next);
+    showNotifyHint(
+      next >= notifyLog.length ? t('notifyLoadedAll') : t('notifyLoadedN').replace('{n}', String(next - notifyShown)),
+    );
+  };
+
+  const handleNotifyScroll = (event) => {
+    const el = event.currentTarget;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) loadMoreNotify();
+  };
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
@@ -4124,52 +4581,246 @@ function MainPanel(props) {
     writeUiPrefs({ sessionStatusFilter });
   }, [sessionStatusFilter]);
 
+  // Live sync: the DSH client already owns the session catalog, so re-running
+  // the full bootstrap every 8 seconds is unnecessary. Subscribe to the
+  // catalog, patch running/title immediately, and ask the host for the
+  // expensive per-session details (size, message count) only for rows that
+  // changed. A slow reconcile keeps this correct if an event is ever missed,
+  // and deployments without the catalog keep the old visible poll.
   React.useEffect(() => {
     let alive = true;
-    let timer = null;
+    let pollTimer = null;
+    let loadTimer = null;
+    let detailTimer = null;
+    let unsubscribe = null;
+    let live = false;
+    let latestSnapshot = null;
+    const detailAt = new Map();
+    const detailQueue = new Set();
+
     const load = async () => {
       try {
         const value = await loadBootstrap(bridge, { force: true });
         if (!alive) return;
         const json = JSON.stringify(value);
-        // Only re-render when the snapshot actually changed: the 8s poll must
-        // not re-paint an idle page.
+        // Only re-render when the snapshot actually changed: an idle page must
+        // not repaint on every reconcile tick.
         if (json !== bootJsonRef.current) {
           bootJsonRef.current = json;
           setBoot(value);
           setHidden(new Set(value?.state?.hiddenPanels ?? []));
         }
         setLoadError(null);
+        return value;
       } catch (error) {
         if (alive) setLoadError(error?.message || String(error));
+        return null;
       }
     };
-    const start = () => {
-      if (timer) return;
+
+    const readCatalog = () => {
+      try {
+        const sessions = typeof getSessions === 'function' ? getSessions() : null;
+        const list = sessions && sessions.list;
+        if (!list || typeof list.getSnapshot !== 'function' || typeof list.subscribe !== 'function') return null;
+        return list;
+      } catch (error) {
+        return null;
+      }
+    };
+
+    const applyCatalog = (snapshot) => {
+      if (!snapshot || !snapshot.byId) return;
+      setBoot((prev) => {
+        if (!prev) return prev;
+        let changed = false;
+        const workspaces = (prev.workspaces || []).map((workspace) => {
+          let sessionsChanged = false;
+          const sessions = (workspace.sessions || []).map((session) => {
+            const summary = snapshot.byId[session.id];
+            if (!summary) return session;
+            const running = Boolean(summary.running);
+            const title = typeof summary.title === 'string' && summary.title ? summary.title : session.title;
+            if (running === session.running && title === session.title) return session;
+            sessionsChanged = true;
+            changed = true;
+            return { ...session, running, title };
+          });
+          return sessionsChanged ? { ...workspace, sessions } : workspace;
+        });
+        return changed ? { ...prev, workspaces } : prev;
+      });
+    };
+
+    const applyDetails = (rows) => {
+      if (!Array.isArray(rows) || rows.length === 0) return;
+      const byId = new Map();
+      for (const row of rows) {
+        if (row && typeof row.id === 'string') byId.set(row.id, row);
+      }
+      if (byId.size === 0) return;
+      setBoot((prev) => {
+        if (!prev) return prev;
+        let changed = false;
+        const workspaces = (prev.workspaces || []).map((workspace) => {
+          let sessionsChanged = false;
+          const sessions = (workspace.sessions || []).map((session) => {
+            const detail = byId.get(session.id);
+            if (!detail) return session;
+            const summary = latestSnapshot && latestSnapshot.byId ? latestSnapshot.byId[session.id] : null;
+            sessionsChanged = true;
+            changed = true;
+            return {
+              ...session,
+              ...detail,
+              running: summary ? Boolean(summary.running) : Boolean(detail.running),
+            };
+          });
+          return sessionsChanged ? { ...workspace, sessions } : workspace;
+        });
+        if (!changed) return prev;
+        const next = { ...prev, workspaces };
+        bootJsonRef.current = JSON.stringify(next);
+        return next;
+      });
+    };
+
+    const flushDetails = () => {
+      detailTimer = null;
+      const ids = [...detailQueue];
+      detailQueue.clear();
+      if (!alive || ids.length === 0) return;
+      void (async () => {
+        try {
+          const value = await bridge.api('sessionDetails', { sessionIds: ids });
+          if (!alive) return;
+          applyDetails(value?.sessions ?? []);
+          const now = Date.now();
+          for (const id of ids) detailAt.set(id, now);
+        } catch (error) {
+          // Detail refresh is best effort; the reconcile pass retries later.
+        }
+      })();
+    };
+
+    const queueDetail = (id, running) => {
+      const now = Date.now();
+      const last = detailAt.get(id) || 0;
+      // Running sessions change constantly; 15s is enough to keep their size
+      // and message count fresh without re-reading a growing log per event.
+      if (now - last < (running ? 15000 : 2000)) return;
+      detailAt.set(id, now);
+      detailQueue.add(id);
+      if (!detailTimer) detailTimer = setTimeout(flushDetails, 700);
+    };
+
+    const scheduleLoad = () => {
+      if (loadTimer) return;
+      loadTimer = setTimeout(() => {
+        loadTimer = null;
+        void load();
+      }, 1200);
+    };
+
+    const handleCatalog = () => {
+      if (!alive) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const list = readCatalog();
+      if (!list) return;
+      const snapshot = list.getSnapshot();
+      const previous = latestSnapshot;
+      latestSnapshot = snapshot;
+      if (!snapshot || !Array.isArray(snapshot.ids) || !snapshot.byId) return;
+      if (!previous || !Array.isArray(previous.ids) || !previous.byId) {
+        scheduleLoad();
+        return;
+      }
+      const previousIds = new Set(previous.ids);
+      const ids = new Set(snapshot.ids);
+      let structural = ids.size !== previousIds.size;
+      if (!structural) {
+        for (const id of ids) {
+          if (!previousIds.has(id)) {
+            structural = true;
+            break;
+          }
+        }
+      }
+      // Added/removed sessions need the bootstrap (workspace and trash data);
+      // in-place changes are patched from the catalog directly.
+      if (structural) {
+        scheduleLoad();
+        return;
+      }
+      let rowChanged = false;
+      for (const id of ids) {
+        const before = previous.byId[id];
+        const now = snapshot.byId[id];
+        if (!now) continue;
+        if (!before || before.running !== now.running) {
+          rowChanged = true;
+          queueDetail(id, Boolean(now.running));
+        } else if (before.updatedAt !== now.updatedAt || before.title !== now.title) {
+          queueDetail(id, Boolean(now.running));
+        }
+      }
+      if (rowChanged) applyCatalog(snapshot);
+    };
+
+    const startPolling = (interval) => {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!live && tryLive()) startPolling(300000);
+        void load();
+      }, interval);
+    };
+
+    const tryLive = () => {
+      const list = readCatalog();
+      if (!list) return false;
+      try {
+        latestSnapshot = list.getSnapshot();
+        unsubscribe = list.subscribe(handleCatalog);
+      } catch (error) {
+        unsubscribe = null;
+        return false;
+      }
+      live = true;
+      return true;
+    };
+
+    // With a live catalog the fallback poll only reconciles rare drift; without
+    // it the plugin keeps the old visible-only poll.
+    if (tryLive()) startPolling(300000);
+    else startPolling(60000);
+    void load();
+
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!live) tryLive();
+      const list = readCatalog();
+      if (list) latestSnapshot = list.getSnapshot();
       void load();
-      timer = setInterval(load, 8000);
     };
-    const stop = () => {
-      if (timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-    };
-    // Poll only while the window is visible: a background tab does not need a
-    // refresh every 8 seconds, and coming back triggers an immediate reload.
-    const sync = () => {
-      if (typeof document !== 'undefined' && document.hidden) stop();
-      else start();
-    };
-    sync();
     if (typeof document !== 'undefined' && document.addEventListener) {
-      document.addEventListener('visibilitychange', sync);
+      document.addEventListener('visibilitychange', onVisibility);
     }
+
     return () => {
       alive = false;
-      stop();
+      if (unsubscribe) {
+        try {
+          unsubscribe();
+        } catch (error) {
+          /* dispose is best effort */
+        }
+      }
+      if (pollTimer) clearInterval(pollTimer);
+      if (loadTimer) clearTimeout(loadTimer);
+      if (detailTimer) clearTimeout(detailTimer);
       if (typeof document !== 'undefined' && document.removeEventListener) {
-        document.removeEventListener('visibilitychange', sync);
+        document.removeEventListener('visibilitychange', onVisibility);
       }
     };
   }, [reloadKey]);
@@ -4418,6 +5069,7 @@ function MainPanel(props) {
             }
             setOutcome({
               title: t('deleteFailedTitle'),
+              icon: AlertIcon,
               body: t('deletePartial')
                 .replace('{ok}', String(done.length))
                 .replace('{fail}', String(errors.length)),
@@ -4438,6 +5090,7 @@ function MainPanel(props) {
       }
       setConfirm({
         title: t('confirmTrashTitle'),
+        icon: TrashIcon,
         body: t('confirmTrashBody')
           .replace('{n}', String(rows.length || ids.length))
           .replace('{size}', fmtBytes(size)),
@@ -4461,6 +5114,7 @@ function MainPanel(props) {
         if (errors.length > 0) {
           setOutcome({
             title: t('deleteFailedTitle'),
+            icon: AlertIcon,
             body: t('deletePartial')
               .replace('{ok}', String(done.length))
               .replace('{fail}', String(errors.length)),
@@ -4477,6 +5131,7 @@ function MainPanel(props) {
     }
     setConfirm({
       title: t('confirmDeleteTitle'),
+      icon: TrashIcon,
       body: t('confirmDeleteBody')
         .replace('{n}', String(rows.length || ids.length))
         .replace('{size}', fmtBytes(size)),
@@ -4582,6 +5237,7 @@ function MainPanel(props) {
         if (errors.length > 0) {
           setOutcome({
             title: t('purgeFailedTitle'),
+            icon: AlertIcon,
             body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
             details: describeSessionErrors(errors, nameById),
           });
@@ -4595,6 +5251,7 @@ function MainPanel(props) {
     }
     setConfirm({
       title: t('confirmPurgeTitle'),
+      icon: TrashIcon,
       body: t('confirmPurgeBody').replace('{n}', String(rows.length)).replace('{size}', fmtBytes(size)),
       details,
       preview,
@@ -4628,6 +5285,7 @@ function MainPanel(props) {
         if (errors.length > 0) {
           setOutcome({
             title: t('purgeFailedTitle'),
+            icon: AlertIcon,
             body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
             details: describeSessionErrors(errors, nameById),
           });
@@ -4641,6 +5299,7 @@ function MainPanel(props) {
     }
     setConfirm({
       title: t('confirmEmptyTitle'),
+      icon: TrashIcon,
       body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize)),
       details,
       preview,
@@ -4661,6 +5320,7 @@ function MainPanel(props) {
       if (errors.length > 0) {
         setOutcome({
           title: t('deleteFailedTitle'),
+          icon: AlertIcon,
           body: t('cleanPartial').replace('{ok}', String(done.length)).replace('{fail}', String(errors.length)),
           details: describeSessionErrors(errors, nameById),
         });
@@ -4699,6 +5359,7 @@ function MainPanel(props) {
     }
     setConfirm({
       title: t('cleanBlankConfirmTitle'),
+      icon: TrashIcon,
       body: t('cleanBlankConfirmBody')
         .replace('{n}', String(blankSessions.length))
         .replace('{size}', fmtBytes(size)),
@@ -5246,10 +5907,11 @@ function MainPanel(props) {
           : React.createElement(
               React.Fragment,
               null,
-              React.createElement('span', null, React.createElement('b', null, String(sessions.length)), ' ', t('tabSessions')),
-              React.createElement('span', null, fmtBytes(totalSize)),
+              t('total')
+                .replace('{n}', String(sessions.length))
+                .replace('{size}', fmtBytes(totalSize)),
               blankSessions.length > 0
-                ? React.createElement('span', null, t('blank') + ' ' + String(blankSessions.length))
+                ? React.createElement('span', null, '· ' + t('blank') + ' ' + String(blankSessions.length))
                 : null,
             ),
       ),
@@ -5362,12 +6024,12 @@ function MainPanel(props) {
     React.createElement(
       'div',
       null,
-      React.createElement(
-        'div',
-        { className: 'ss-toolbar' },
-        React.createElement('span', { className: 'ss-kpis' }, React.createElement('b', null, String(trash.length)), ' ', t('tabTrash'), ' · ', fmtBytes(trashSize)),
-        trash.length > 0
-          ? React.createElement(
+      trash.length > 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-toolbar' },
+            React.createElement('span', { className: 'ss-kpis' }, t('total').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize))),
+            React.createElement(
               'button',
               {
                 type: 'button',
@@ -5383,20 +6045,20 @@ function MainPanel(props) {
                 },
               },
               trash.every((entry) => selected.has(entry.sessionId)) ? t('clearAll') : t('selectAll'),
-            )
-          : null,
-        React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'ss-btn danger',
-            disabled: busy || trash.length === 0,
-            onClick: emptyTrash,
-            style: { marginLeft: 'auto' },
-          },
-          t('emptyTrash'),
-        ),
-      ),
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-btn danger',
+                disabled: busy,
+                onClick: emptyTrash,
+                style: { marginLeft: 'auto' },
+              },
+              t('emptyTrash'),
+            ),
+          )
+        : null,
       React.createElement('div', { className: 'ss-hint', style: { marginBottom: 12 } }, t('trashHint')),
       trash.length === 0
         ? React.createElement(
@@ -5981,6 +6643,7 @@ function MainPanel(props) {
     const displayName = (item && (item.bundle || item.moduleName)) || '';
     setConfirm({
       title: t('uninstallConfirmTitle'),
+      icon: EraserIcon,
       body: t('uninstallConfirmBody').replace('{name}', displayName),
       confirmLabel: t('uninstallConfirmAction'),
       danger: true,
@@ -7039,12 +7702,70 @@ function MainPanel(props) {
             : null,
         ),
         React.createElement('div', { className: 'ss-hint' }, t('notifyCenterHint')),
+        row(
+          t('notifyRecordLabel'),
+          t('notifyRecordHint'),
+          React.createElement(Switch, {
+            checked: notifySettings.recordEnabled !== false,
+            label: t('notifyRecordLabel'),
+            disabled: notifyBusy,
+            onChange: (value) => updateNotify({ recordEnabled: value }),
+          }),
+        ),
+        React.createElement(
+          'div',
+          { className: 'ss-field ss-fieldstack' },
+          React.createElement(
+            'div',
+            { className: 'ss-fieldlabel' },
+            t('notifyRetentionLabel'),
+            React.createElement('small', null, t('notifyRetentionHint')),
+            React.createElement(
+              'div',
+              {
+                className: 'ss-radios ss-radios-inline',
+                role: 'radiogroup',
+                'aria-label': t('notifyRetentionLabel'),
+              },
+              [
+                { days: 7, label: t('notifyRetention7') },
+                { days: 30, label: t('notifyRetention30') },
+                { days: 90, label: t('notifyRetention90') },
+                { days: 0, label: t('notifyRetentionForever') },
+              ].map((option) =>
+                React.createElement(
+                  'label',
+                  { className: 'ss-radio', key: option.days },
+                  React.createElement('input', {
+                    type: 'radio',
+                    name: 'ss-notify-retention',
+                    checked: Number(notifySettings.historyDays) === option.days,
+                    disabled: notifyBusy,
+                    onChange: () => {
+                      updateNotify({ historyDays: option.days });
+                      sweepNotifyLog(option.days);
+                      setNotifyLog(readNotifyLog());
+                    },
+                  }),
+                  option.label,
+                ),
+              ),
+            ),
+          ),
+        ),
         notifyLog.length === 0
-          ? React.createElement('div', { className: 'ss-hint ss-notifylogempty' }, t('notifyCenterEmpty'))
+          ? React.createElement(
+              'div',
+              { className: 'ss-hint ss-notifylogempty' },
+              t(notifySettings.recordEnabled === false ? 'notifyRecordOffEmpty' : 'notifyCenterEmpty'),
+            )
           : React.createElement(
               'div',
-              { className: 'ss-notifylog' },
-              notifyLog.slice(0, 30).map((item) =>
+              { className: 'ss-notifywrap' },
+              React.createElement(
+                'div',
+                { className: 'ss-notifylog', ref: notifyLogRef, onScroll: handleNotifyScroll },
+                notifyLog.slice(0, notifyShown).map((item) =>
                 React.createElement(
                   'button',
                   {
@@ -7082,6 +7803,19 @@ function MainPanel(props) {
                 ),
               ),
             ),
+            notifyHint
+              ? React.createElement(
+                  'div',
+                  {
+                    key: notifyHint.key,
+                    className: 'ss-notifyhint',
+                    role: 'status',
+                    'aria-live': 'polite',
+                  },
+                  notifyHint.text,
+                )
+              : null,
+          ),
         React.createElement(
           'div',
           { className: 'ss-notifyactions' },
@@ -7105,12 +7839,32 @@ function MainPanel(props) {
               className: 'ss-btn quiet',
               disabled: notifyLog.length === 0,
               onClick: () => {
-                clearNotifyLog();
-                setNotifyLog(readNotifyLog());
+                setConfirm({
+                  title: t('confirmClearNotifyTitle'),
+                  icon: BellIcon,
+                  body: t('confirmClearNotifyBody'),
+                  confirmLabel: t('confirmClearNotifyAction'),
+                  onConfirm: () => {
+                    setConfirm(null);
+                    clearNotifyLog();
+                    setNotifyVisible(30);
+                    setNotifyLog(readNotifyLog());
+                  },
+                });
               },
             },
             t('notifyClearHistory'),
           ),
+          notifyLog.length > 0
+            ? React.createElement(
+                'span',
+                { className: 'ss-notifytotal' },
+                t('notifyTotalN').replace('{n}', String(notifyLog.length)),
+                notifyShown < notifyLog.length
+                  ? ' · ' + t('notifyShowingRecentN').replace('{n}', String(notifyShown))
+                  : '',
+              )
+            : null,
         ),
       ),
       React.createElement(
@@ -7497,6 +8251,8 @@ function MainPanel(props) {
           details: confirm.details ?? null,
           preview: confirm.preview ?? null,
           danger: confirm.danger === true,
+          icon: confirm.icon ?? null,
+          confirmLabel: confirm.confirmLabel,
           onCancel: () => setConfirm(null),
           onConfirm: confirm.onConfirm,
         })
@@ -7507,6 +8263,8 @@ function MainPanel(props) {
           title: outcome.title,
           body: outcome.body,
           details: outcome.details ?? null,
+          icon: outcome.icon ?? null,
+          iconDanger: true,
           confirmLabel: t('close'),
           onCancel: () => setOutcome(null),
           onConfirm: () => setOutcome(null),
@@ -7800,6 +8558,7 @@ function SettingsPage(props) {
     }
     setConfirm({
       title: t('confirmEmptyTitle'),
+      icon: TrashIcon,
       body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(size)),
       details,
       preview,
@@ -8035,6 +8794,7 @@ function SettingsPage(props) {
             details: confirm.details,
             preview: confirm.preview,
             danger: confirm.danger === true,
+            icon: confirm.icon ?? null,
             confirmLabel: confirm.confirmLabel,
             onCancel: () => setConfirm(null),
             onConfirm: confirm.onConfirm,
@@ -8765,7 +9525,11 @@ let pendingTabSwitch = null;
           label: () => t('panelName'),
           locale: NS,
         },
-        (owner) => React.createElement(PanelIcon, { size: owner?.size ?? 16, active: Boolean(owner?.active) }),
+        (owner) => React.createElement(SidebarLauncher, {
+          size: owner?.size ?? 16,
+          active: Boolean(owner?.active),
+          t,
+        }),
       ),
     'dsh-keeper: panel launcher',
   );
@@ -8777,7 +9541,7 @@ let pendingTabSwitch = null;
           name: 'main',
           key: PANEL_ID,
           locale: NS,
-          inject: () => ({ t, bridge }),
+          inject: () => ({ t, bridge, getSessions: () => ctx.sessions }),
         },
         MainPanel,
       ),
@@ -8833,7 +9597,7 @@ let pendingTabSwitch = null;
   }, 'dsh-keeper: hidden panel state');
 
   // Runs for the whole app session, not only while the plugin page is mounted.
-  ctx.effect(() => startNotifier(bridge, t), 'dsh-keeper: notification notifier');
+  ctx.effect(() => startNotifier(bridge, t, ctx), 'dsh-keeper: notification notifier');
 }
 
 window.__ModuleLoader__.load({

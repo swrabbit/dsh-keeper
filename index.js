@@ -69,6 +69,11 @@ const NOTIFY_DEFAULTS = {
   muteDone: false,
   // Workspace ids whose notifications are held back (history unaffected).
   mutedWorkspaces: [],
+  // Notification-center history is stored per browser, but this setting lives
+  // with the other notification options so every browser follows the same rule.
+  // 0 = keep forever; otherwise entries older than N days are pruned.
+  recordEnabled: true,
+  historyDays: 30,
 };
 
 const DEFAULT_SETTINGS = {
@@ -141,6 +146,8 @@ function normalizeNotificationSettings(value) {
     mutedWorkspaces: Array.isArray(raw.mutedWorkspaces)
       ? raw.mutedWorkspaces.filter((id) => typeof id === 'string' && id).slice(0, 100)
       : [],
+    recordEnabled: raw.recordEnabled !== false,
+    historyDays: [0, 7, 30, 90].includes(Number(raw.historyDays)) ? Number(raw.historyDays) : 30,
     openOnClick: raw.openOnClick !== false,
   };
 }
@@ -837,6 +844,82 @@ async function buildBootstrap(ctx) {
     exportFormats: EXPORT_FORMATS,
     paths: { sessionsRoot: sessionsRoot(), dataDir: dataDir(), trashDir: trashRoot() },
   };
+}
+
+/**
+ * Refresh display metadata for a small set of sessions. The client already
+ * owns the session catalog (membership, running, title), so only the fields
+ * that need storage access are computed here: `stat()` reads the header and
+ * revision without decoding the log, and `sessionInfo` reuses its per-session
+ * cache for quiet sessions. This keeps live refresh at roughly one header read
+ * per changed session instead of a full bootstrap scan.
+ */
+async function sessionDetails(ctx, payload) {
+  const rawIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
+  const ids = [];
+  const seen = new Set();
+  for (const rawId of rawIds) {
+    let id;
+    try {
+      id = assertSessionId(rawId);
+    } catch {
+      continue;
+    }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= 200) break;
+  }
+  if (ids.length === 0) return { sessions: [] };
+
+  let registry;
+  try {
+    registry = readRegistryState();
+  } catch {
+    registry = { archived: new Set(), pinned: new Set() };
+  }
+
+  const snapshots = new Map();
+  const dirMap = new Map();
+  const missing = [];
+  for (const id of ids) {
+    let snapshot = null;
+    try {
+      snapshot = await ctx.sessionPersistence.stat(id);
+    } catch {
+      snapshot = null;
+    }
+    if (!snapshot) {
+      missing.push(id);
+      continue;
+    }
+    snapshots.set(id, snapshot);
+    const logPath = snapshot?.location?.kind === 'jsonl' && typeof snapshot.location.path === 'string'
+      ? snapshot.location.path
+      : '';
+    if (logPath) dirMap.set(id, { id, dir: path.dirname(logPath) });
+  }
+  if (missing.length > 0) {
+    const missingIds = new Set(missing);
+    try {
+      for (const entry of listSessionDirs()) {
+        if (missingIds.has(entry.id) && !dirMap.has(entry.id)) dirMap.set(entry.id, entry);
+      }
+    } catch {
+      /* directory scan is best effort */
+    }
+  }
+
+  const sessions = [];
+  for (const id of ids) {
+    try {
+      const info = await sessionInfo(ctx, id, snapshots.get(id), dirMap, new Set(), registry);
+      sessions.push(info);
+    } catch {
+      /* unreadable sessions keep their last known row on the client */
+    }
+  }
+  return { sessions };
 }
 
 /** Whether this deployment can hand a workspace folder to the native desktop. */
@@ -2700,6 +2783,7 @@ function clearNotificationSound(payload) {
 function createApi(ctx) {
   return {
     bootstrap: () => buildBootstrap(ctx),
+    sessionDetails: (payload) => sessionDetails(ctx, payload),
     deleteSessions: (payload) => deleteSessions(ctx, payload),
     deleteSessionsPermanently: (payload) => deleteSessionsPermanently(ctx, payload),
     restoreSessions: (payload) => restoreSessions(ctx, payload),
@@ -2861,4 +2945,4 @@ export function apply(ctx) {
 
 /** Exported for tests and for the host package metadata. */
 export const plugin = { name, NS, PANEL_ID, version: PLUGIN_VERSION };
-export { sessionInfo as _sessionInfo };
+export { sessionInfo as _sessionInfo, sessionDetails as _sessionDetails };
