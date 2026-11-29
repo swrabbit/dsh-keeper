@@ -998,7 +998,7 @@ const CSS = `
 .ss-expandall{flex:none}
 .ss-filterdivider{flex:none;width:1px;height:18px;margin:0 2px;background:var(--dsw-alias-border-l2)}
 .ss-chip.active{background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-weight:600}
-.ss-card.ss-plugincard{padding:0 14px;border:0}
+.ss-card.ss-plugincard{padding:0 14px;border:1px solid var(--dsw-alias-border-l1);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
 .ss-card.ss-plugincard.ss-plugincard-collapsed{padding-bottom:16px}
 .ss-card.ss-plugincard>.ss-sectiontitle:first-child{margin-top:10px}
 .ss-band{height:8px;margin:12px -14px 10px;background:var(--ss-surface);border-radius:6px}
@@ -1051,11 +1051,11 @@ const CSS = `
 .ss-filterbar .ss-chip.ss-expandall{background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-weight:400}
 .ss-filterbar .ss-chip.ss-expandall:hover:not(:disabled){background:color-mix(in srgb, var(--dsw-alias-label-primary) 15%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2)}
 .ss-filterbar .ss-chip.ss-expandall:active:not(:disabled){background:color-mix(in srgb, var(--dsw-alias-label-primary) 12%, var(--dsw-alias-bg-base))}
-.ss-toolbarwrap{flex:none;box-sizing:border-box;padding:0 40px 0 32px}
-.ss-toolbarcard{box-sizing:border-box;width:100%;max-width:968px;margin:12px auto;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--ss-surface)}
-.ss-toolbarcard .ss-searchrow{margin:0;padding-right:0}
-.ss-toolbarcard .ss-input{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:color-mix(in srgb, var(--dsw-alias-label-primary) 18%, var(--dsw-alias-bg-base));padding:7px 10px}
-.ss-toolbarcard .ss-filterbar{margin:12px 0 0;padding-right:0}
+.ss-plugintoolbar{position:sticky;top:0;z-index:2;box-sizing:border-box;width:100%;max-width:968px;margin:0 auto;background:var(--dsw-alias-bg-base)}
+.ss-plugintoolbarcard{box-sizing:border-box;width:100%;padding:12px 14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:10px 10px 0 0}
+.ss-plugintoolbar .ss-searchrow{margin:0;padding-right:0}
+.ss-plugintoolbar .ss-input{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2);padding:7px 10px}
+.ss-plugintoolbar .ss-filterbar{margin:12px 0 0;padding-right:0}
 .ss-chip:disabled{opacity:.5;cursor:not-allowed}
 .ss-tabs{display:flex;gap:2px;border-bottom:1px solid var(--dsw-alias-border-l1);margin-bottom:16px}
 .ss-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;color:var(--dsw-alias-label-secondary);padding:8px 12px;font-size:13px;font-family:inherit;cursor:pointer;transition:color .18s ease,border-color .18s ease}
@@ -1063,7 +1063,7 @@ const CSS = `
 .ss-tab.active{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
 .ss-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ss-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;min-width:220px;outline:none}
-.ss-input:focus,.ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--dsw-alias-border-l2));box-shadow:none;outline:none}
+.ss-input:focus,.ss-input:focus-visible,.ss-plugintoolbar .ss-input:focus,.ss-plugintoolbar .ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
 .ss-searchrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px;padding-right:8px}
 .ss-searchrow .ss-input{flex:1;min-width:0}
 .ss-backtop{position:fixed;right:28px;bottom:28px;z-index:6;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 6px 18px rgba(0,0,0,.28));cursor:pointer;transition:background .15s ease,transform .1s ease}
@@ -1296,9 +1296,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-othercard{margin-top:4px}
 .ss-hint{font-size:11px;color:var(--dsw-alias-label-secondary);margin-top:8px;line-height:1.55}
 /* --- motion: short fades, within the host's own 150-200ms easing range --- */
-.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;pointer-events:none;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;transform:translate(-50%,-8px);transition:opacity .22s ease,transform .22s ease}
-.ss-actionnote.show{opacity:1;transform:translate(-50%,0)}
-.ss-actionnote.is-hiding{opacity:0;transform:translate(-50%,0);transition:opacity .4s ease}
+.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;pointer-events:none;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translate(-50%,-20px);transition:transform .32s cubic-bezier(.2,0,0,1)}
+.ss-actionnote.show{transform:translate(-50%,0)}
+.ss-actionnote.is-hiding{opacity:0;transform:translate(-50%,-20px);transition:opacity .4s ease,transform .4s cubic-bezier(.4,0,.8,1)}
 .ss-actionnote.is-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 
 @keyframes ss-fade-in{from{opacity:0}to{opacity:1}}
@@ -1426,15 +1426,15 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 /* --- quick jump palette (session-wide Ctrl+Alt+K) --- */
 .ss-qj-overlay{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:12vh 24px 24px}
 .ss-qj-panel{width:min(620px,100%);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
-.ss-qj-head{padding:12px 16px 12px;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-qj-head{padding:12px 16px 16px;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ss-qj-input{margin:0 12px 8px;padding:8px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;box-sizing:border-box}
-.ss-qj-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}
-.ss-qj-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
-.ss-qj-chip{font-size:11px;line-height:18px;padding:1px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
-.ss-qj-chip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
-.ss-qj-chip.on{border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-state-business-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent)}
+.ss-qj-input:focus,.ss-qj-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
+.ss-qj-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.ss-qj-chip{font-size:11px;line-height:18px;padding:1px 9px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font-weight:400;cursor:pointer}
+.ss-qj-chip:hover{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,var(--dsw-alias-bg-base))}
+.ss-qj-chip.on{border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,var(--dsw-alias-bg-base));font-weight:500}
 .ss-qj-loading{padding:8px;text-align:center;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.ss-qj-list{flex:1;min-height:0;overflow:auto;padding:1px 8px 8px;scrollbar-gutter:stable}
+.ss-qj-list{flex:1;min-height:0;overflow:auto;padding:4px 8px 8px;scrollbar-gutter:stable}
 .ss-qj-list::-webkit-scrollbar{width:5px}
 .ss-qj-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
 .ss-qj-list::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-border-l3)}
@@ -3583,6 +3583,11 @@ let actionNoteFadeTimer = null;
 function actionNoteAnchor(target) {
   const root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
   let base = root;
+  // 插件页没有 .ss-settings 包裹层：以插件主页面根容器（.ss-root.ss-main）为锚点，
+  // 即侧边栏右侧、标题栏下方的可视页面区域；入场从该区域顶边开始下移。
+  if (!base && typeof document !== 'undefined') {
+    base = document.querySelector('.ss-main') || document.querySelector('.ss-page.ss-page-main') || document.querySelector('.ss-page') || null;
+  }
   if (root) {
     let node = root.parentElement;
     while (node && node !== document.body) {
@@ -3600,7 +3605,9 @@ function actionNoteAnchor(target) {
   }
   const rect = base && typeof base.getBoundingClientRect === 'function' ? base.getBoundingClientRect() : null;
   if (!rect || rect.width <= 0) return { left: window.innerWidth / 2, top: 16 };
-  return { left: rect.left + rect.width / 2, top: rect.top + 10 };
+  // 设置页以设置面板正中为锚点；插件页以 .ss-main 可视区域正中为锚点，
+  // 垂直先下移 20px，配合 transform -20px 让入场起点正好落在页面顶边。
+  return { left: rect.left + rect.width / 2, top: rect.top + 20 };
 }
 function showActionNote(target, text, error) {
   if (typeof document === 'undefined') return;
@@ -3611,6 +3618,7 @@ function showActionNote(target, text, error) {
   }
   clearTimeout(actionNoteTimer);
   clearTimeout(actionNoteFadeTimer);
+  actionNoteEl.style.display = '';
   actionNoteEl.textContent = String(text ?? '');
   actionNoteEl.classList.toggle('is-error', error === true);
   actionNoteEl.classList.remove('is-hiding');
@@ -3623,7 +3631,10 @@ function showActionNote(target, text, error) {
     if (!actionNoteEl) return;
     actionNoteEl.classList.add('is-hiding');
     actionNoteFadeTimer = setTimeout(() => {
-      if (actionNoteEl) actionNoteEl.classList.remove('show', 'is-hiding');
+      if (!actionNoteEl) return;
+      actionNoteEl.classList.remove('show', 'is-hiding');
+      // 上移回到页面顶边后直接消失，不做淡出。
+      actionNoteEl.style.display = 'none';
     }, 420);
   }, 3000);
 }
@@ -5564,9 +5575,9 @@ function MainPanel(props) {
       const value = await bridge.api('setHiddenPanels', { hiddenPanels: [...next] });
       setBoot((prev) => (prev ? { ...prev, state: { ...prev.state, hiddenPanels: [...next] } } : prev));
       if (value?.state) setHidden(new Set(value.state.hiddenPanels ?? []));
-      setToast({ text: t('panelsSaved') });
+      showActionNote(null, t('panelsSaved'));
     } catch (error) {
-      setToast({ text: error?.message || String(error) });
+      showActionNote(null, error?.message || String(error), true);
       refresh();
     }
   };
@@ -5579,6 +5590,21 @@ function MainPanel(props) {
       refresh();
     } catch (error) {
       setToast({ text: error?.message || String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 插件页的操作反馈统一走顶部居中的 operation note（与设置页一致）：
+  // 顶部正中缓慢下移、停留 3 秒、再淡出，而不是窗口底部的 toast。
+  const runNote = async (work) => {
+    setBusy(true);
+    try {
+      const text = await work();
+      if (text) showActionNote(null, text);
+      refresh();
+    } catch (error) {
+      showActionNote(null, error?.message || String(error), true);
     } finally {
       setBusy(false);
     }
@@ -6810,8 +6836,10 @@ function MainPanel(props) {
     return React.createElement('span', { className: 'ss-meta' }, 'v' + item.version);
   };
 
+  // 列表与详情必须使用同一套来源判定：无 item 的宿主内置行也要显示「内置」，
+  // 不能因为拿不到 inventory 行就把来源徽标整个省略。
   const panelOriginChip = (item) =>
-    item ? React.createElement('span', { className: 'ss-tag ' + panelOriginTone(item) }, panelOrigin(item)) : null;
+    React.createElement('span', { className: 'ss-tag ' + panelOriginTone(item) }, panelOrigin(item));
 
   const compatInfo = (panelId, item) => {
     const own = panelId === PANEL_ID || (item && item.bundle === 'dsh-keeper-plugin');
@@ -7276,7 +7304,7 @@ function MainPanel(props) {
   const togglePluginEnabled = (item) => {
     if (!canTogglePlugin(item)) return;
     const nextEnabled = item.enabled !== true;
-    void run(async () => {
+    void runNote(async () => {
       if (item.disabledByProfile === true) {
         await bridge.api('enablePluginOverride', { patchId: item.patchId || item.entryId });
         return t('actionRestart');
@@ -7298,7 +7326,7 @@ function MainPanel(props) {
       danger: true,
       onConfirm: async () => {
         setConfirm(null);
-        await run(async () => {
+        await runNote(async () => {
           const result = await bridge.api('uninstallPlugin', { bundle: item.bundle, confirm: true });
           if (result && result.application === 'restart-required') return t('actionRestart');
           return t('uninstalledMsg').replace('{name}', displayName);
@@ -7326,8 +7354,12 @@ function MainPanel(props) {
       );
       return nodes;
     }
-    const tag = pluginTag(item);
-    nodes.push(React.createElement('span', { key: 'tag', className: `ss-tag ${tag.tone}`, title: tag.title }, t(tag.key)));
+    // 没有 inventory 行的宿主内置面板：来源已在名称下方显示「内置」，
+    // 右侧不再重复状态标签，只保留作用域、兼容性与不可卸载。
+    if (item) {
+      const tag = pluginTag(item);
+      nodes.push(React.createElement('span', { key: 'tag', className: `ss-tag ${tag.tone}`, title: tag.title }, t(tag.key)));
+    }
     if (item) {
       const toggleable = canTogglePlugin(item);
       nodes.push(
@@ -7726,101 +7758,101 @@ function MainPanel(props) {
       ),
       React.createElement(
         'div',
-        { className: 'ss-toolbarwrap' },
-        React.createElement(
-        'div',
-        { className: 'ss-toolbarcard' },
-        React.createElement(
-        'div',
-        { className: 'ss-searchrow' },
-        React.createElement('input', {
-          className: 'ss-input',
-          type: 'search',
-          value: panelQuery,
-          placeholder: t('panelsSearchPlaceholder'),
-          'aria-label': t('panelsSearchPlaceholder'),
-          onChange: (event) => setPanelQuery(event.target.value),
-        }),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-filterbar' },
-        React.createElement(
-        'div',
-        { className: 'ss-scopefilter', role: 'group', 'aria-label': t('scopeFilterLabel') },
-        [
-          ['all', 'scopeAll'],
-          ['global', 'scopeGlobal'],
-          ['session', 'scopeSession'],
-        ].map(([id, key]) =>
-          React.createElement(
-            'button',
-            {
-              key: id,
-              type: 'button',
-              className: scopeFilter === id ? 'ss-chip active' : 'ss-chip',
-              'aria-pressed': scopeFilter === id ? 'true' : 'false',
-              onClick: () => setScopeFilter(id),
-            },
-            t(key),
-          ),
-        ),
-        React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
-        [
-          ['enabled', 'statusEnabled'],
-          ['disabled', 'statusDisabled'],
-        ].map(([id, key]) =>
-          React.createElement(
-            'button',
-            {
-              key: id,
-              type: 'button',
-              className: statusFilter === id ? 'ss-chip active' : 'ss-chip',
-              'aria-pressed': statusFilter === id ? 'true' : 'false',
-              onClick: () => setStatusFilter((current) => (current === id ? 'all' : id)),
-            },
-            t(key),
-          ),
-        ),
-        React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
-        [
-          ['all', 'originAll'],
-          ['builtin', 'panelBuiltin'],
-          ['official', 'panelOfficial'],
-          ['thirdparty', 'panelThirdParty'],
-          ['local', 'panelLocal'],
-          ['preset', 'panelPreset'],
-        ].map(([id, key]) =>
-          React.createElement(
-            'button',
-            {
-              key: 'origin-' + id,
-              type: 'button',
-              className: originFilter === id ? 'ss-chip active' : 'ss-chip',
-              'aria-pressed': originFilter === id ? 'true' : 'false',
-              onClick: () => setOriginFilter(id),
-            },
-            t(key),
-          ),
-        ),
-        ),
-        React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'ss-chip ss-expandall',
-            disabled: detailKeys.length === 0,
-            'aria-pressed': anyDetailsExpanded ? 'true' : 'false',
-            onClick: toggleAllDetails,
-          },
-          t(anyDetailsExpanded ? 'collapseAllDetails' : 'expandAllDetails'),
-        ),
-      ),
-      ),
-      ),
-      React.createElement(
-        'div',
         { className: 'ss-panelslist', ref: panelsListRef, onScroll: handleRootScroll },
+        React.createElement(
+          'div',
+          { className: 'ss-plugintoolbar' },
+          React.createElement(
+            'div',
+            { className: 'ss-plugintoolbarcard' },
+          React.createElement(
+            'div',
+            { className: 'ss-searchrow' },
+            React.createElement('input', {
+              className: 'ss-input',
+              type: 'search',
+              value: panelQuery,
+              placeholder: t('panelsSearchPlaceholder'),
+              'aria-label': t('panelsSearchPlaceholder'),
+              onChange: (event) => setPanelQuery(event.target.value),
+            }),
+          ),
+          React.createElement(
+            'div',
+            { className: 'ss-filterbar' },
+            React.createElement(
+              'div',
+              { className: 'ss-scopefilter', role: 'group', 'aria-label': t('scopeFilterLabel') },
+              [
+                ['all', 'scopeAll'],
+                ['global', 'scopeGlobal'],
+                ['session', 'scopeSession'],
+              ].map(([id, key]) =>
+                React.createElement(
+                  'button',
+                  {
+                    key: id,
+                    type: 'button',
+                    className: scopeFilter === id ? 'ss-chip active' : 'ss-chip',
+                    'aria-pressed': scopeFilter === id ? 'true' : 'false',
+                    onClick: () => setScopeFilter(id),
+                  },
+                  t(key),
+                ),
+              ),
+              React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
+              [
+                ['enabled', 'statusEnabled'],
+                ['disabled', 'statusDisabled'],
+              ].map(([id, key]) =>
+                React.createElement(
+                  'button',
+                  {
+                    key: id,
+                    type: 'button',
+                    className: statusFilter === id ? 'ss-chip active' : 'ss-chip',
+                    'aria-pressed': statusFilter === id ? 'true' : 'false',
+                    onClick: () => setStatusFilter((current) => (current === id ? 'all' : id)),
+                  },
+                  t(key),
+                ),
+              ),
+              React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
+              [
+                ['all', 'originAll'],
+                ['builtin', 'panelBuiltin'],
+                ['official', 'panelOfficial'],
+                ['thirdparty', 'panelThirdParty'],
+                ['local', 'panelLocal'],
+                ['preset', 'panelPreset'],
+              ].map(([id, key]) =>
+                React.createElement(
+                  'button',
+                  {
+                    key: 'origin-' + id,
+                    type: 'button',
+                    className: originFilter === id ? 'ss-chip active' : 'ss-chip',
+                    'aria-pressed': originFilter === id ? 'true' : 'false',
+                    onClick: () => setOriginFilter(id),
+                  },
+                  t(key),
+                ),
+              ),
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-chip ss-expandall',
+                disabled: detailKeys.length === 0,
+                'aria-pressed': anyDetailsExpanded ? 'true' : 'false',
+                onClick: toggleAllDetails,
+              },
+              t(anyDetailsExpanded ? 'collapseAllDetails' : 'expandAllDetails'),
+            ),
+          ),
+          ),
+        ),
         React.createElement(
         'div',
         { className: cx('ss-card ss-plugincard', !othersExpanded && otherPlugins.length > 0 && 'ss-plugincard-collapsed') },
@@ -9033,7 +9065,7 @@ function SettingsPage(props) {
   const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
   const hidden = new Set(boot?.state?.hiddenPanels ?? []);
   const paths = boot?.paths ?? {};
-  const version = boot?.version ?? '0.1.6';
+  const version = boot?.version ?? '0.1.7';
   const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
@@ -9119,6 +9151,11 @@ function SettingsPage(props) {
     setRecordingShortcut(false);
     if (typeof bridge?.setShortcutRecording === 'function') void bridge.setShortcutRecording(false);
   };
+  // 快捷键保存/清除/重置与「恢复默认设置」「清除翻译缓存」使用同一套顶部提示。
+  const settingsNotice = (text, error) => {
+    const root = typeof document === 'undefined' ? null : document.querySelector('.ss-settings');
+    showActionNote(root, text, error === true);
+  };
   React.useEffect(() => {
     if (!recordingShortcut) return undefined;
     if (typeof bridge?.setShortcutRecording === 'function') void bridge.setShortcutRecording(true);
@@ -9159,11 +9196,11 @@ function SettingsPage(props) {
           stopShortcutRecording();
           setShortcutCleared(false);
           refreshShortcutKeys();
-          setToast({ text: t('shortcutSaved') });
+          settingsNotice(t('shortcutSaved'));
         },
         (error) => {
           stopShortcutRecording();
-          setToast({ text: t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)) });
+          settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true);
         },
       );
     };
@@ -9186,9 +9223,9 @@ function SettingsPage(props) {
       () => {
         setShortcutCleared(true);
         refreshShortcutKeys();
-        setToast({ text: t('shortcutCleared') });
+        settingsNotice(t('shortcutCleared'));
       },
-      (error) => setToast({ text: t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)) }),
+      (error) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true),
     );
   };
   const resetShortcutDefault = () => {
@@ -9199,9 +9236,9 @@ function SettingsPage(props) {
         setShortcutCleared(false);
         refreshShortcutKeys();
         setTimeout(refreshShortcutKeys, 120);
-        setToast({ text: t('shortcutResetDone') });
+        settingsNotice(t('shortcutResetDone'));
       },
-      (error) => setToast({ text: t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)) }),
+      (error) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true),
     );
   };
 

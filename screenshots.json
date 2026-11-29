@@ -1,6 +1,10 @@
 [
-  "docs/screenshots/01-overview.png",
+  "docs/screenshots/01-sessions.png",
   "docs/screenshots/02-notifications.png",
   "docs/screenshots/03-plugins.png",
-  "docs/screenshots/04-trash.png"
+  "docs/screenshots/04-trash.png",
+  "docs/screenshots/05-notify-tasks.png",
+  "docs/screenshots/06-notify-quiet.png",
+  "docs/screenshots/07-plugins-other.png",
+  "docs/screenshots/08-plugin-detail.png"
 ]
