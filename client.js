@@ -111,7 +111,7 @@ const DICT = {
     notifyEnabled: '启用通知',
     notifyEnabledHint: '关闭后不再发送任何提醒。',
     notifyChannels: '提醒方式',
-    notifyChannelsHint: '打开后允许在任务完成或失败时接收通知，请在 Windows 的系统设置 > 通知中开启通知，以便及时收到提醒。',
+    notifyChannelsHint: '「横幅」即系统通知，需先在上方授权；开启后任务完成或失败时会弹出提醒。',
     notifyChannelBanner: '横幅',
     notifyChannelSound: '声音',
     notifySoundHint: '打开后，不论 DSH 在前台或后台，你都会收到声音提示。',
@@ -121,17 +121,40 @@ const DICT = {
     notifySoundPlay: '播放声音',
     notifySoundPick: '自定义声音（mp3 / wav / ogg）',
     notifySoundClear: '恢复默认声音',
-    notifySoundSaved: '自定义提示音已保存。',
+    notifySoundSaved: '自定义提示音已保存',
     notifySoundSaveFailed: '保存提示音失败',
-    notifySoundResetDone: '已恢复默认提示音。',
-    notifySoundTooLarge: '音频文件不能超过 2 MB。',
-    notifyPermission: '系统通知权限',
-    notifyPermissionDefault: '尚未授权',
-    notifyPermissionGranted: '已授权',
-    notifyPermissionDenied: '已被拒绝（可在系统设置中恢复）',
-    notifyPermissionUnsupported: '当前环境不支持系统通知',
+    notifySoundResetDone: '已恢复默认提示音',
+    notifySoundTooLarge: '音频文件不能超过 2 MB',
+    notifyDesktopTitle: '桌面通知',
+    notifyStatusGranted: '已授权',
+    notifyStatusGrantedText: '可以接收系统通知',
+    notifyStatusDefault: '尚未授权',
+    notifyStatusDefaultText: '授权后可以接收系统通知',
+    notifyStatusDenied: '已被拒绝',
+    notifyStatusDeniedText: '通知权限已关闭，请手动开启',
+    notifyStatusUnsupported: '不支持',
+    notifyStatusUnsupportedText: '当前环境无法使用系统通知',
+    notifyRecheck: '重新检测',
+    notifyHelp: '如何开启',
+    notifyHelpTitle: '开启系统通知',
+    notifyHelpWinStep1: '打开「设置 → 系统 → 通知」',
+    notifyHelpWinStep2: '找到 DeepSeek Harness，打开「通知」',
+    notifyHelpWinStep3: '检查「勿扰」或「专注助手」是否拦截',
+    notifyHelpMacStep1: '打开「系统设置 → 通知」',
+    notifyHelpMacStep2: '找到 DeepSeek Harness，允许通知',
+    notifyHelpMacStep3: '检查「专注模式」是否拦截',
+    notifyHelpWebStep1: '点击地址栏左侧的站点图标',
+    notifyHelpWebStep2: '把「通知」改为「允许」',
+    notifyHelpWebStep3: '回到本页，点「重新检测」',
+    notifyHelpCopyPath: '复制设置路径',
+    notifyHelpCopied: '已复制。按 Win+R 粘贴后回车，即可打开通知设置',
+    notifyRecheckDefault: '仍未授权，请点「授权系统通知」',
+    notifyRecheckDenied: '通知权限仍关闭，请点「如何开启」在系统设置中允许',
+    notifyRecheckHelp: '仍未授权，请按上述步骤开启后重试',
     notifyRequestPermission: '授权系统通知',
-    notifyTest: '发送测试通知',
+    notifyTestShort: '发送测试',
+    notifyTestSent: '测试通知已发送，声音已播放；无横幅请检查系统通知设置',
+    notifyTestFailed: '测试通知未能触发，请检查系统通知权限',
     notifyTestTitle: 'DSH 管家测试通知',
     notifyTestBody: '通知与声音工作正常。',
     notifyDone: '任务完成',
@@ -147,8 +170,8 @@ const DICT = {
     notifyUndone: '已撤销，通知设置恢复到重置前的状态。',
     notifySaveFailed: '保存通知设置失败',
     notifyHostStale: '通知服务未就绪：请完全退出并重启 DSH 桌面端后刷新。',
-    notifyPermissionGrantedToast: '已获得系统通知权限。',
-    notifyPermissionDeniedToast: '系统通知权限被拒绝，可在系统设置中开启。',
+    notifyPermissionGrantedToast: '已获得系统通知权限',
+    notifyPermissionDeniedToast: '系统通知权限被拒绝，可在系统设置中开启',
     notifyDoneTitle: '会话任务完成',
     notifyErrorTitle: '会话任务失败',
     notifyStoppedTitle: '会话任务已停止',
@@ -467,7 +490,6 @@ const DICT = {
     resetSettingsDone: '已恢复默认设置',
     about: '关于',
     version: '版本 {v}',
-    dshVersion: '当前 DSH 版本',
     compatibility: '兼容性',
     compatRange: '兼容范围',
     compatOk: '兼容',
@@ -562,7 +584,7 @@ const DICT = {
     notifyEnabledHint: 'Off stops all reminders.',
     notifyChannels: 'How to notify',
     notifyChannelsHint:
-      'On lets you receive notifications when a task finishes or fails. Enable notifications in Windows Settings > Notifications so they arrive in time.',
+      'Banner means system notifications and needs the permission above; when on, a notification appears when a task finishes or fails.',
     notifyChannelBanner: 'Banner',
     notifyChannelSound: 'Sound',
     notifySoundHint: 'When on, sound plays whether DSH is in the foreground or background.',
@@ -572,17 +594,40 @@ const DICT = {
     notifySoundPlay: 'Play sound',
     notifySoundPick: 'Custom sound (mp3 / wav / ogg)',
     notifySoundClear: 'Reset to default sound',
-    notifySoundSaved: 'Custom sound saved.',
+    notifySoundSaved: 'Custom sound saved',
     notifySoundSaveFailed: 'Could not save the sound',
-    notifySoundResetDone: 'Default sound restored.',
-    notifySoundTooLarge: 'The audio file must be 2 MB or smaller.',
-    notifyPermission: 'System notification permission',
-    notifyPermissionDefault: 'Not granted yet',
-    notifyPermissionGranted: 'Granted',
-    notifyPermissionDenied: 'Denied (restore it in system settings)',
-    notifyPermissionUnsupported: 'System notifications are not available here',
+    notifySoundResetDone: 'Default sound restored',
+    notifySoundTooLarge: 'The audio file must be 2 MB or smaller',
+    notifyDesktopTitle: 'Desktop notifications',
+    notifyStatusGranted: 'Granted',
+    notifyStatusGrantedText: 'Can receive system notifications',
+    notifyStatusDefault: 'Not granted yet',
+    notifyStatusDefaultText: 'Grant permission to receive system notifications',
+    notifyStatusDenied: 'Denied',
+    notifyStatusDeniedText: 'Notifications are turned off; enable them manually',
+    notifyStatusUnsupported: 'Unsupported',
+    notifyStatusUnsupportedText: 'System notifications are unavailable here',
+    notifyRecheck: 'Check again',
+    notifyHelp: 'How to enable',
+    notifyHelpTitle: 'Enable system notifications',
+    notifyHelpWinStep1: 'Open Settings → System → Notifications',
+    notifyHelpWinStep2: 'Find DeepSeek Harness and turn Notifications on',
+    notifyHelpWinStep3: 'Check whether Do not disturb or Focus assist blocks it',
+    notifyHelpMacStep1: 'Open System Settings → Notifications',
+    notifyHelpMacStep2: 'Find DeepSeek Harness and allow notifications',
+    notifyHelpMacStep3: 'Check whether a Focus mode blocks it',
+    notifyHelpWebStep1: 'Click the site icon at the left of the address bar',
+    notifyHelpWebStep2: 'Change Notifications to Allow',
+    notifyHelpWebStep3: 'Return to this page and click Check again',
+    notifyHelpCopyPath: 'Copy settings path',
+    notifyHelpCopied: 'Copied. Press Win+R, paste, and press Enter to open notification settings',
+    notifyRecheckDefault: 'Not granted yet. Click “Grant system notifications”',
+    notifyRecheckDenied: 'Notifications are still blocked. Click “How to enable” and allow them in system settings',
+    notifyRecheckHelp: 'Not granted yet. Follow the steps above, then try again',
     notifyRequestPermission: 'Grant system notifications',
-    notifyTest: 'Send test notification',
+    notifyTestShort: 'Send test',
+    notifyTestSent: 'Test notification sent; sound played. No banner? Check system notification settings',
+    notifyTestFailed: 'Test notification failed to trigger. Check system notification permission',
     notifyTestTitle: 'DSH Keeper test notification',
     notifyTestBody: 'Notifications and sound are working.',
     notifyDone: 'Task finished',
@@ -598,8 +643,8 @@ const DICT = {
     notifyUndone: 'Undone — notification settings are back to their previous values.',
     notifySaveFailed: 'Could not save notification settings',
     notifyHostStale: 'Notification service is not ready: fully quit and restart the DSH desktop app, then refresh.',
-    notifyPermissionGrantedToast: 'System notification permission granted.',
-    notifyPermissionDeniedToast: 'System notification permission was denied. Enable it in system settings.',
+    notifyPermissionGrantedToast: 'System notification permission granted',
+    notifyPermissionDeniedToast: 'System notification permission was denied. Enable it in system settings',
     notifyDoneTitle: 'Session task finished',
     notifyErrorTitle: 'Session task failed',
     notifyStoppedTitle: 'Session task stopped',
@@ -918,7 +963,6 @@ const DICT = {
     resetSettingsDone: 'Defaults restored',
     about: 'About',
     version: 'Version {v}',
-    dshVersion: 'Current DSH version',
     compatibility: 'Compatibility',
     compatRange: 'Compatibility range',
     compatOk: 'Compatible',
@@ -955,7 +999,8 @@ const DICT = {
 const CSS = `
 .ss-root{height:100%;overflow:auto;scrollbar-gutter:stable;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;--ss-surface:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));--ss-surface-hover:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base))}
 .ss-launcherwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.ss-launcherdot{position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;pointer-events:none}
+.ss-dot{display:block;flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;pointer-events:none;box-sizing:border-box}
+.ss-launcherdot{position:absolute;top:-1px;right:-1px}
 .ss-launcherdot[data-state=done]{background:var(--dsw-alias-state-success-primary)}
 .ss-launcherdot[data-state=warning]{background:var(--dsw-alias-state-warn-primary)}
 .ss-launcherdot[data-state=error]{background:var(--dsw-alias-state-error-primary)}
@@ -1095,10 +1140,33 @@ const CSS = `
 .ss-cardhint{font-size:11px;line-height:1.55;color:var(--dsw-alias-label-secondary);margin:-4px 0 10px}
 .ss-kpis{display:flex;gap:18px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);font-size:12px}
 .ss-kpis b{color:var(--dsw-alias-label-primary);font-weight:600}
-.ss-permission{font-weight:400}
-.ss-permission.granted{color:var(--dsw-alias-state-success-primary)}
-.ss-permission.denied{color:var(--dsw-alias-state-error-primary)}
-.ss-permission.unsupported{color:var(--dsw-alias-label-tertiary)}
+.ss-permstrip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:6px 0 12px;border-bottom:1px solid var(--dsw-alias-border-l1);margin-bottom:4px}
+.ss-permstrip.off{opacity:.55}
+.ss-permdot{background:var(--dsw-alias-label-tertiary);margin-right:-4px}
+.ss-permdot.granted{background:var(--dsw-alias-state-success-primary)}
+.ss-permdot.default{background:var(--dsw-alias-state-warn-primary)}
+.ss-permdot.denied{background:var(--dsw-alias-state-error-primary)}
+.ss-permdot.unsupported{background:var(--dsw-alias-label-tertiary)}
+.ss-permstate{flex:none;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-permstate.granted{color:var(--dsw-alias-state-success-primary)}
+.ss-permstate.default{color:var(--dsw-alias-state-warn-primary)}
+.ss-permstate.denied{color:var(--dsw-alias-state-error-primary)}
+.ss-permstate.unsupported{color:var(--dsw-alias-label-tertiary)}
+.ss-permtext{flex:1;min-width:120px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);margin-left:4px}
+.ss-permactions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ss-helpcard{position:fixed;z-index:1280;width:300px;max-width:calc(100vw - 16px);padding:12px 14px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;box-shadow:var(--dsw-elevation-prominent,0 10px 30px rgba(0,0,0,.35));color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.55;--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,var(--dsw-alias-bg-layer-2));animation:ss-help-in .14s ease-out}
+.ss-helpcard h5{margin:0 0 8px;padding-right:22px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-helpclose{position:absolute;top:6px;right:6px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;transition:background .12s ease,color .12s ease}
+.ss-helpclose:hover{background:var(--ss-surface-hover);color:var(--dsw-alias-label-primary)}
+.ss-helpclose:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.ss-helpsteps{display:flex;flex-direction:column;gap:6px}
+.ss-helpstep{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-secondary)}
+.ss-helpnum{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-top:1px;box-sizing:border-box;border-radius:50%;corner-shape:round;line-height:1;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:10px;font-variant-numeric:tabular-nums}
+.ss-helpactions{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.ss-helptail{position:absolute;bottom:-6px;left:50%;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:rotate(45deg)}
+.ss-helpcard.below .ss-helptail{bottom:auto;top:-6px;transform:rotate(225deg)}
+@keyframes ss-help-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion: reduce){.ss-helpcard{animation:none}}
 .ss-group{margin-bottom:18px}
 .ss-grouphead{display:flex;align-items:center;gap:8px;padding:6px 2px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .ss-groupcollapse{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-family:inherit;transition:background .15s ease,color .15s ease}
@@ -1195,7 +1263,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-filenamekey{flex:none;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .ss-filenameval{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-primary)}
 .ss-modalfoot .ss-modalfootstart{margin-right:auto}
-.ss-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:14px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);color:var(--dsw-alias-label-primary);max-width:min(560px,90vw)}
+.ss-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:14px;background:var(--dsw-alias-toast-bg);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);color:var(--dsw-alias-label-primary);max-width:min(560px,90vw)}
 .ss-undoaction{display:inline-flex;align-items:center;gap:8px;flex:none;padding-left:10px;border-left:1px solid var(--dsw-alias-border-l2)}
 .ss-undobtn{appearance:none;border:0;background:transparent;color:#007AFF;font-family:inherit;font-size:12px;font-weight:400;line-height:20px;padding:2px 4px;border-radius:6px;cursor:pointer}
 .ss-undobtn:hover{background:transparent;color:#007AFF}
@@ -1296,10 +1364,14 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-othercard{margin-top:4px}
 .ss-hint{font-size:11px;color:var(--dsw-alias-label-secondary);margin-top:8px;line-height:1.55}
 /* --- motion: short fades, within the host's own 150-200ms easing range --- */
-.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;pointer-events:none;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translate(-50%,-20px);transition:transform .32s cubic-bezier(.2,0,0,1)}
+.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;height:46px;padding:0 14px;pointer-events:none;border-radius:10px;border:1px solid transparent;background:var(--dsw-alias-toast-bg);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translate(-50%,-20px);transition:transform .32s cubic-bezier(.2,0,0,1),top .18s ease}
+.ss-actionnote-icon{display:inline-flex;flex:none;width:14px;height:14px;align-items:center;justify-content:center;color:var(--dsw-alias-state-success-primary)}
+.ss-actionnote-icon svg{display:block}
+.ss-actionnote-text{display:inline-block}
 .ss-actionnote.show{transform:translate(-50%,0)}
 .ss-actionnote.is-hiding{opacity:0;transform:translate(-50%,-20px);transition:opacity .4s ease,transform .4s cubic-bezier(.4,0,.8,1)}
-.ss-actionnote.is-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
+.ss-actionnote[data-tone=warning] .ss-actionnote-icon{color:var(--dsw-alias-state-warn-primary)}
+.ss-actionnote[data-tone=error] .ss-actionnote-icon{color:var(--dsw-alias-state-error-primary)}
 
 @keyframes ss-fade-in{from{opacity:0}to{opacity:1}}
 .ss-fade{animation:ss-fade-in .16s ease-out both}
@@ -1415,8 +1487,8 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-soundbtn:disabled{opacity:.45;cursor:default}
 .ss-soundbtn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);outline-offset:1px}
 .ss-settings .ss-mono{font-size:12px;line-height:18px}
-.ss-settings .ss-btn{height:34px;padding:0 16px;font-size:13px;border-radius:10px;background:var(--ss-surface);border:1px solid transparent;color:var(--dsw-alias-label-primary);transition:background .12s ease,border-color .12s ease}
-.ss-settings .ss-btn:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1)}
+.ss-settings .ss-btn,.ss-helpcard .ss-btn{height:34px;padding:0 16px;font-size:13px;border-radius:10px;background:var(--ss-surface);border:1px solid transparent;color:var(--dsw-alias-label-primary);transition:background .12s ease,border-color .12s ease}
+.ss-settings .ss-btn:hover:not(:disabled),.ss-helpcard .ss-btn:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l1)}
 .ss-settings .ss-btn.ghost{background:var(--ss-surface);border-color:transparent;color:var(--dsw-alias-label-primary)}
 .ss-settings .ss-toolbar{gap:10px;padding-top:4px}
 .ss-settings .ss-hint{font-size:12px;line-height:18px;margin-top:10px}
@@ -1904,7 +1976,7 @@ function SidebarLauncher(props) {
     React.createElement(PanelIcon, { size, active: Boolean(props?.active) }),
     marker.count > 0
       ? React.createElement('span', {
-          className: 'ss-launcherdot',
+          className: 'ss-dot ss-launcherdot',
           'data-state': marker.state,
           role: 'status',
           'aria-label': label,
@@ -3577,9 +3649,13 @@ function showDesktopNotification(title, body, tag, onClick) {
   }
 }
 
-let actionNoteEl = null;
-let actionNoteTimer = null;
-let actionNoteFadeTimer = null;
+const ACTION_NOTE_MAX = 3;
+const ACTION_NOTE_HEIGHT = 46;
+const ACTION_NOTE_GAP = 8;
+let actionNotes = [];
+const ACTION_NOTE_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7 5.5-5.6"/></svg>';
+const ACTION_NOTE_WARNING = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.4"/><path d="M12 16.4v.1"/></svg>';
+const ACTION_NOTE_ERROR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6"/><path d="M14.8 9.2l-5.6 5.6"/></svg>';
 function actionNoteAnchor(target) {
   const root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
   let base = root;
@@ -3609,34 +3685,76 @@ function actionNoteAnchor(target) {
   // 垂直先下移 20px，配合 transform -20px 让入场起点正好落在页面顶边。
   return { left: rect.left + rect.width / 2, top: rect.top + 20 };
 }
-function showActionNote(target, text, error) {
-  if (typeof document === 'undefined') return;
-  if (!actionNoteEl) {
-    actionNoteEl = document.createElement('div');
-    actionNoteEl.className = 'ss-actionnote';
-    document.body.appendChild(actionNoteEl);
+function actionNoteBottomLimit() {
+  if (typeof window === 'undefined' || !Number.isFinite(window.innerHeight)) return Infinity;
+  return Math.max(16, window.innerHeight - ACTION_NOTE_HEIGHT - 16);
+}
+function layoutActionNotes() {
+  if (!actionNotes.length) return;
+  const baseTop = Math.min(...actionNotes.map((item) => item.anchorTop));
+  const bottomLimit = actionNoteBottomLimit();
+  actionNotes.forEach((item, index) => {
+    const top = Math.min(baseTop + index * (ACTION_NOTE_HEIGHT + ACTION_NOTE_GAP), bottomLimit);
+    item.el.style.top = `${top}px`;
+  });
+}
+function disposeActionNote(item) {
+  if (!item) return;
+  clearTimeout(item.timer);
+  clearTimeout(item.fadeTimer);
+  if (item.el && item.el.parentNode) item.el.remove();
+  actionNotes = actionNotes.filter((entry) => entry !== item);
+}
+function hideActionNote(item) {
+  if (!item || item.hidden) return;
+  item.hidden = true;
+  clearTimeout(item.timer);
+  clearTimeout(item.fadeTimer);
+  item.el.classList.add('is-hiding');
+  item.fadeTimer = setTimeout(() => {
+    disposeActionNote(item);
+    layoutActionNotes();
+  }, 420);
+}
+function showActionNote(target, text, tone) {
+  if (typeof document === 'undefined' || !document.body) return;
+  const level = tone === true ? 'error' : tone === 'warning' || tone === 'error' ? tone : 'success';
+  const message = String(text ?? '');
+  const duplicate = actionNotes.find((item) => !item.hidden && item.text === message && item.tone === level);
+  if (duplicate) {
+    clearTimeout(duplicate.timer);
+    clearTimeout(duplicate.fadeTimer);
+    duplicate.el.classList.remove('is-hiding');
+    duplicate.timer = setTimeout(() => hideActionNote(duplicate), 3000);
+    return;
   }
-  clearTimeout(actionNoteTimer);
-  clearTimeout(actionNoteFadeTimer);
-  actionNoteEl.style.display = '';
-  actionNoteEl.textContent = String(text ?? '');
-  actionNoteEl.classList.toggle('is-error', error === true);
-  actionNoteEl.classList.remove('is-hiding');
+  while (actionNotes.length >= ACTION_NOTE_MAX) disposeActionNote(actionNotes[0]);
   const position = actionNoteAnchor(target);
-  actionNoteEl.style.left = `${position.left}px`;
-  actionNoteEl.style.top = `${position.top}px`;
-  void actionNoteEl.offsetWidth;
-  actionNoteEl.classList.add('show');
-  actionNoteTimer = setTimeout(() => {
-    if (!actionNoteEl) return;
-    actionNoteEl.classList.add('is-hiding');
-    actionNoteFadeTimer = setTimeout(() => {
-      if (!actionNoteEl) return;
-      actionNoteEl.classList.remove('show', 'is-hiding');
-      // 上移回到页面顶边后直接消失，不做淡出。
-      actionNoteEl.style.display = 'none';
-    }, 420);
-  }, 3000);
+  const baseTop = actionNotes.length ? Math.min(position.top, ...actionNotes.map((item) => item.anchorTop)) : position.top;
+  const bottomLimit = actionNoteBottomLimit();
+  const top = Math.min(baseTop + actionNotes.length * (ACTION_NOTE_HEIGHT + ACTION_NOTE_GAP), bottomLimit);
+  const el = document.createElement('div');
+  el.className = 'ss-actionnote';
+  const icon = document.createElement('span');
+  icon.className = 'ss-actionnote-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = level === 'error' ? ACTION_NOTE_ERROR : level === 'warning' ? ACTION_NOTE_WARNING : ACTION_NOTE_CHECK;
+  const textEl = document.createElement('span');
+  textEl.className = 'ss-actionnote-text';
+  textEl.textContent = message;
+  el.appendChild(icon);
+  el.appendChild(textEl);
+  el.dataset.tone = level;
+  el.setAttribute('role', level === 'error' ? 'alert' : 'status');
+  el.style.left = `${position.left}px`;
+  el.style.top = `${top}px`;
+  document.body.appendChild(el);
+  const item = { el, text: message, tone: level, anchorTop: position.top, timer: null, fadeTimer: null, hidden: false };
+  actionNotes.push(item);
+  layoutActionNotes();
+  void el.offsetWidth;
+  el.classList.add('show');
+  item.timer = setTimeout(() => hideActionNote(item), 3000);
 }
 
 function Toast(props) {
@@ -4891,6 +5009,157 @@ function createQuickJump(bridge, t) {
   return { open, close, toggle };
 }
 
+function notifyHelpPlatform() {
+  try {
+    const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+    const electron =
+      /electron/i.test(ua) ||
+      (typeof process !== 'undefined' && process.versions && process.versions.electron);
+    if (electron) return /mac/i.test(ua) ? 'mac' : 'win';
+  } catch (error) {
+    /* fall through to web */
+  }
+  return 'web';
+}
+
+function copyPlainText(text) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(
+        () => true,
+        () => false,
+      );
+    }
+  } catch (error) {
+    /* fall through to the legacy path */
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', 'readonly');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return Promise.resolve(ok === true);
+  } catch (error) {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Anchored help popover used by the notification permission strip. It is built
+ * with plain DOM on purpose: the plugin bundle has no react-dom, and the card
+ * must escape the panel's overflow clipping (position: fixed on body).
+ */
+function openNotifyHelpCard(options) {
+  const { anchor, title, steps, actions, closeLabel, onClose } = options;
+  const root = document.createElement('div');
+  root.className = 'ss-helpcard';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', title);
+  const heading = document.createElement('h5');
+  heading.textContent = title;
+  root.appendChild(heading);
+  const list = document.createElement('div');
+  list.className = 'ss-helpsteps';
+  steps.forEach((step, index) => {
+    const item = document.createElement('div');
+    item.className = 'ss-helpstep';
+    const num = document.createElement('span');
+    num.className = 'ss-helpnum';
+    num.textContent = String(index + 1);
+    const text = document.createElement('span');
+    text.textContent = step;
+    item.appendChild(num);
+    item.appendChild(text);
+    list.appendChild(item);
+  });
+  root.appendChild(list);
+  const tail = document.createElement('span');
+  tail.className = 'ss-helptail';
+  root.appendChild(tail);
+  const foot = document.createElement('div');
+  foot.className = 'ss-helpactions';
+  actions.forEach((action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ss-btn' + (action.primary ? '' : ' quiet');
+    button.textContent = action.label;
+    button.addEventListener('click', () => action.onClick());
+    foot.appendChild(button);
+  });
+  root.appendChild(foot);
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'ss-helpclose';
+  closeButton.setAttribute('aria-label', closeLabel || title);
+  closeButton.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+  closeButton.addEventListener('click', () => close(true));
+  root.appendChild(closeButton);
+  document.body.appendChild(root);
+
+  let disposed = false;
+  const place = () => {
+    if (disposed || !document.body.contains(anchor) || !document.body.contains(root)) return;
+    const gap = 8;
+    const margin = 8;
+    const rect = anchor.getBoundingClientRect();
+    const width = root.offsetWidth || 300;
+    const height = root.offsetHeight || 160;
+    const centerX = rect.left + rect.width / 2;
+    const left = Math.max(margin, Math.min(centerX - width / 2, window.innerWidth - width - margin));
+    const above = rect.top - gap - height >= margin;
+    const top = above ? rect.top - gap - height : rect.bottom + gap;
+    root.style.left = `${Math.round(left)}px`;
+    root.style.top = `${Math.round(top)}px`;
+    root.classList.toggle('below', !above);
+    const tailX = Math.max(14, Math.min(centerX - left - 5, width - 24));
+    tail.style.left = `${Math.round(tailX)}px`;
+  };
+  place();
+
+  const onResize = () => place();
+  const onScroll = () => place();
+  const onPointer = (event) => {
+    if (disposed) return;
+    if (root.contains(event.target) || anchor.contains(event.target)) return;
+    close(true);
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close(true);
+    }
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('scroll', onScroll, true);
+  document.addEventListener('pointerdown', onPointer, true);
+  document.addEventListener('keydown', onKey, true);
+
+  function close(notify) {
+    if (disposed) return;
+    disposed = true;
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('scroll', onScroll, true);
+    document.removeEventListener('pointerdown', onPointer, true);
+    document.removeEventListener('keydown', onKey, true);
+    root.remove();
+    try {
+      anchor.focus();
+    } catch (error) {
+      /* ignore */
+    }
+    if (notify === true && typeof onClose === 'function') onClose();
+  }
+
+  const first = foot.querySelector('button');
+  if (first) first.focus();
+  return { close, reposition: place };
+}
+
 function MainPanel(props) {
   const { t, bridge, getSessions } = props;
   // Paint the last snapshot immediately (stale-while-revalidate) instead of an
@@ -4983,6 +5252,8 @@ function MainPanel(props) {
   const [exportFormat, setExportFormat] = React.useState('md');
   const toastTimer = React.useRef(null);
   const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission());
+  const [notifyHelpOpen, setNotifyHelpOpen] = React.useState(false);
+  const notifyHelpAnchorRef = React.useRef(null);
   const [notifyBusy, setNotifyBusy] = React.useState(false);
   const notifyFileRef = React.useRef(null);
   const pendingSoundGroupRef = React.useRef('normal');
@@ -5013,6 +5284,76 @@ function MainPanel(props) {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  // The permission is granted outside the app (OS settings / site settings), so
+  // re-read it whenever the window regains focus or the tab becomes visible.
+  React.useEffect(() => {
+    const refresh = () => setNotifyPermission(notificationPermission());
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (notifyHelpOpen && notifyPermission !== 'denied') setNotifyHelpOpen(false);
+  }, [notifyHelpOpen, notifyPermission]);
+
+  React.useEffect(() => {
+    if (!notifyHelpOpen) return undefined;
+    const anchor = notifyHelpAnchorRef.current;
+    if (!anchor) {
+      setNotifyHelpOpen(false);
+      return undefined;
+    }
+    const platform = notifyHelpPlatform();
+    const steps =
+      platform === 'win'
+        ? [t('notifyHelpWinStep1'), t('notifyHelpWinStep2'), t('notifyHelpWinStep3')]
+        : platform === 'mac'
+          ? [t('notifyHelpMacStep1'), t('notifyHelpMacStep2'), t('notifyHelpMacStep3')]
+          : [t('notifyHelpWebStep1'), t('notifyHelpWebStep2'), t('notifyHelpWebStep3')];
+    const actions = [];
+    if (platform === 'win') {
+      actions.push({
+        label: t('notifyHelpCopyPath'),
+        onClick: () => {
+          copyPlainText('ms-settings:notifications').then((ok) => {
+            if (ok) notifyNote(anchor, t('notifyHelpCopied'));
+          });
+        },
+      });
+    }
+    actions.push({
+      label: t('notifyRecheck'),
+      primary: true,
+      onClick: () => {
+        const next = notificationPermission();
+        setNotifyPermission(next);
+        if (next === 'granted') {
+          notifyNote(anchor, t('notifyPermissionGrantedToast'), 'success');
+          help.close();
+          setNotifyHelpOpen(false);
+        } else {
+          notifyNote(anchor, t('notifyRecheckHelp'), 'warning');
+        }
+      },
+    });
+    const help = openNotifyHelpCard({
+      anchor,
+      title: t('notifyHelpTitle'),
+      steps,
+      actions,
+      closeLabel: t('close'),
+      onClose: () => setNotifyHelpOpen(false),
+    });
+    return () => help.close();
+  }, [notifyHelpOpen]);
 
   React.useEffect(() => {
     const el = notifyLogRef.current;
@@ -8124,23 +8465,44 @@ function MainPanel(props) {
     }
   };
 
-  const grantNotifications = async () => {
+  // Status feedback on the notification page uses the shared top-center note
+  // (same as the plugin page's 全部显示 / save actions), not the bottom toast.
+  const notifyNote = (target, text, tone) => {
+    if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
+    else setToast({ text });
+  };
+
+  const grantNotifications = async (event) => {
     setNotifyBusy(true);
     try {
       const permission = await requestNotificationPermission();
       setNotifyPermission(permission);
-      if (permission === 'granted') setToast({ text: t('notifyPermissionGrantedToast') });
-      else if (permission === 'denied') setToast({ text: t('notifyPermissionDeniedToast') });
+      if (permission === 'granted') notifyNote(event && event.currentTarget, t('notifyPermissionGrantedToast'), 'success');
+      else if (permission === 'denied') notifyNote(event && event.currentTarget, t('notifyPermissionDeniedToast'), 'warning');
     } finally {
       setNotifyBusy(false);
     }
   };
 
-  const sendTestNotification = () => {
+  const recheckNotifications = (event) => {
+    const next = notificationPermission();
+    setNotifyPermission(next);
+    const text = next === 'granted'
+      ? t('notifyPermissionGrantedToast')
+      : next === 'denied' ? t('notifyRecheckDenied') : t('notifyRecheckDefault');
+    notifyNote(event && event.currentTarget, text, next === 'granted' ? 'success' : 'warning');
+    return next;
+  };
+
+  const sendTestNotification = (event) => {
     const title = t('notifyTestTitle');
     const body = t('notifyTestBody');
     const delivered = showDesktopNotification(title, body, 'dsh-keeper-test', () => notifyOpenSession(''));
-    if (!delivered) setToast({ text: title + '：' + body });
+    notifyNote(
+      event && event.currentTarget,
+      delivered ? t('notifyTestSent') : t('notifyTestFailed'),
+      delivered ? 'warning' : 'error',
+    );
     // The test button is a preview: it always pops the notification and plays the
     // tone, even while every reminder channel is switched off.
     void playNotificationSound(bridge, 'done', { ...notifySettings, enabled: true, system: true, sound: 'system' });
@@ -8161,7 +8523,7 @@ function MainPanel(props) {
   const uploadNotifySound = async (group, file) => {
     if (!file) return;
     if (typeof file.size === 'number' && file.size > 2 * 1024 * 1024) {
-      setToast({ text: t('notifySoundTooLarge') });
+      notifyNote(null, t('notifySoundTooLarge'), true);
       return;
     }
     setNotifyBusy(true);
@@ -8173,7 +8535,7 @@ function MainPanel(props) {
         [group]: { name: result && result.name ? result.name : file.name },
       };
       await updateNotify({ sounds: nextSounds });
-      setToast({ text: t('notifySoundSaved') });
+      notifyNote(null, t('notifySoundSaved'));
       void playNotificationSound(bridge, group === 'interrupt' ? 'error' : 'done', {
         ...notifySettings,
         sounds: nextSounds,
@@ -8193,7 +8555,7 @@ function MainPanel(props) {
       await bridge.api('clearNotificationSound', { kind: group });
       const nextSounds = { ...notifySettings.sounds, [group]: { name: '' } };
       await updateNotify({ sounds: nextSounds });
-      setToast({ text: t('notifySoundResetDone') });
+      notifyNote(null, t('notifySoundResetDone'));
     } catch (error) {
       setToast({
         text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)),
@@ -8205,14 +8567,22 @@ function MainPanel(props) {
 
   const renderNotifyTab = () => {
     const permission = notifyPermission;
+    const permissionLabel =
+      permission === 'granted'
+        ? t('notifyStatusGranted')
+        : permission === 'denied'
+          ? t('notifyStatusDenied')
+          : permission === 'unsupported'
+            ? t('notifyStatusUnsupported')
+            : t('notifyStatusDefault');
     const permissionText =
       permission === 'granted'
-        ? t('notifyPermissionGranted')
+        ? t('notifyStatusGrantedText')
         : permission === 'denied'
-          ? t('notifyPermissionDenied')
+          ? t('notifyStatusDeniedText')
           : permission === 'unsupported'
-            ? t('notifyPermissionUnsupported')
-            : t('notifyPermissionDefault');
+            ? t('notifyStatusUnsupportedText')
+            : t('notifyStatusDefaultText');
     const soundOn = notifySettings.sound !== 'none';
     // The 提醒事件 card is gone: task-state events are always reminded, so the
     // only remaining state is whether any channel (banner / sound) is on.
@@ -8578,36 +8948,54 @@ function MainPanel(props) {
       React.createElement(
         'div',
         { className: 'ss-card ss-notifycard' },
-        React.createElement('h4', null, t('notifyPermission')),
+        React.createElement('h4', null, t('notifyDesktopTitle')),
         React.createElement(
           'div',
-          { className: 'ss-kpis ss-permissionstate' },
-          React.createElement('span', { className: `ss-permission ${permission}` }, permissionText),
-        ),
-        React.createElement(
-          'div',
-          { className: 'ss-notifyactions' },
+          {
+            className: 'ss-permstrip' + (notifySettings.enabled ? '' : ' off'),
+            role: 'status',
+          },
+          React.createElement('span', { className: `ss-dot ss-permdot ${permission}` }),
+          React.createElement('span', { className: `ss-permstate ${permission}` }, permissionLabel),
+          React.createElement('span', { className: 'ss-permtext' }, permissionText),
           React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-btn',
-              disabled: notifyBusy || permission === 'granted' || permission === 'unsupported',
-              onClick: grantNotifications,
-            },
-            t('notifyRequestPermission'),
-          ),
-          React.createElement(
-            'button',
-            { type: 'button', className: 'ss-btn quiet', onClick: sendTestNotification },
-            t('notifyTest'),
+            'div',
+            { className: 'ss-permactions' },
+            React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn quiet', disabled: notifyBusy, onClick: recheckNotifications },
+              t('notifyRecheck'),
+            ),
+            permission === 'granted'
+              ? React.createElement(
+                  'button',
+                  { type: 'button', className: 'ss-btn quiet', onClick: (event) => sendTestNotification(event) },
+                  t('notifyTestShort'),
+                )
+              : null,
+            permission === 'default'
+              ? React.createElement(
+                  'button',
+                  { type: 'button', className: 'ss-btn', disabled: notifyBusy, onClick: (event) => grantNotifications(event) },
+                  t('notifyRequestPermission'),
+                )
+              : null,
+            permission === 'denied'
+              ? React.createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ss-btn',
+                    ref: notifyHelpAnchorRef,
+                    'aria-haspopup': 'dialog',
+                    'aria-expanded': notifyHelpOpen,
+                    onClick: () => setNotifyHelpOpen((open) => !open),
+                  },
+                  t('notifyHelp'),
+                )
+              : null,
           ),
         ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-card ss-notifycard' },
-        React.createElement('h4', null, t('notifyTitle')),
         row(
           iconLabel(React.createElement(BellIcon), t('notifyEnabled')),
           t('notifyEnabledHint'),
@@ -9030,7 +9418,6 @@ function SettingsPage(props) {
   const [confirm, setConfirm] = React.useState(null);
   const [settingsDraft, setSettingsDraft] = React.useState(null);
   const [trashDraft, setTrashDraft] = React.useState(null);
-  const compat = compatibilityState(boot);
 
   React.useEffect(() => {
     let alive = true;
@@ -9573,17 +9960,6 @@ function SettingsPage(props) {
               { className: 'ss-card', style: { marginTop: 20 } },
               React.createElement('h4', null, t('about')),
               React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 8 } }, t('version').replace('{v}', String(version))),
-              React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 4 } }, t('dshVersion')),
-              React.createElement('div', { className: 'ss-mono', style: { marginBottom: 8 } }, compat.version || '—'),
-              React.createElement('div', { className: 'ss-kpis', style: { marginBottom: 4 } }, t('compatibility')),
-              React.createElement(
-                'div',
-                {
-                  className: 'ss-mono',
-                  style: compat.satisfied === false ? { color: 'var(--dsw-alias-state-error-primary)' } : undefined,
-                },
-                compatibilityLabel(boot, t),
-              ),
             ),
           ),
       confirm
