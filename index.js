@@ -28,7 +28,7 @@ export const inject = [
 const NS = 'dsh-keeper';
 const PANEL_ID = 'dsh-keeper';
 const API_PATH = '/dsh-keeper/api';
-const PLUGIN_VERSION = '0.1.7';
+const PLUGIN_VERSION = '0.1.8';
 const META_NAME = '.dsh-keeper-trash.json';
 /** Pre-rename identifiers. Kept only so existing installs migrate in place. */
 const LEGACY_NS = 'sidebar-studio';
@@ -101,6 +101,9 @@ const DEFAULT_SETTINGS = {
   defaultExportFormat: 'md',
   rowPreview: { enabled: true, delay: 400 },
   notifications: { ...NOTIFY_DEFAULTS },
+  // Manual "auto clean" suggestions; the client only previews and executes
+  // after an explicit confirmation, never on a background timer.
+  autoClean: { enabled: false, idleDays: 30, sizeMb: 100, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
 };
 
 function normalizeSoundEntry(value) {
@@ -317,6 +320,47 @@ function readDisabledPatches() {
   return rows;
 }
 
+/**
+ * Read every profile patch block that toggles one plugin with a literal boolean
+ * `disabled`, so the UI can tell a manual override from the installation default.
+ * Conditional (`!!js`) patches are reported as conditional and never guessed.
+ */
+function readProfileOverrides() {
+  let text = '';
+  try {
+    text = fs.readFileSync(profilePatchFile(), 'utf8');
+  } catch {
+    return [];
+  }
+  const lines = text.split(/\r?\n/);
+  const blocks = [];
+  let current = null;
+  for (const line of lines) {
+    if (PATCH_BLOCK_START.test(line) || line.trim() === '-') {
+      if (current) blocks.push(current);
+      current = { lines: [line] };
+    } else if (current) {
+      current.lines.push(line);
+    }
+  }
+  if (current) blocks.push(current);
+  const rows = [];
+  for (const block of blocks) {
+    const body = block.lines.join('\n');
+    const idMatch = block.lines.map((line) => line.match(PATCH_BLOCK_ID)).find(Boolean);
+    if (!idMatch) continue;
+    const literal = body.match(/^\s*disabled:\s*(true|false)\s*$/m);
+    const conditional = /^\s*disabled:\s*!!js/m.test(body) || /!!js|!!str/.test(body);
+    if (!literal && !conditional) continue;
+    rows.push({
+      id: idMatch[1],
+      disabled: literal ? literal[1] === 'true' : null,
+      conditional,
+    });
+  }
+  return rows;
+}
+
 /** Remove one pure `- id / disabled: true` override so the Loader mounts it again. */
 function enableDisabledPatch(patchId) {
   let text = '';
@@ -397,6 +441,7 @@ function readState() {
       defaultExportFormat: normalizeExportFormat(settings.defaultExportFormat),
       rowPreview: normalizeRowPreview(settings.rowPreview),
       notifications: normalizeNotificationSettings(settings.notifications),
+      autoClean: normalizeAutoCleanSettings(settings.autoClean),
     },
     updatedAt: typeof state.updatedAt === 'number' ? state.updatedAt : 0,
   };
@@ -412,6 +457,7 @@ function writeState(state) {
       defaultExportFormat: normalizeExportFormat(state.settings?.defaultExportFormat),
       rowPreview: normalizeRowPreview(state.settings?.rowPreview),
       notifications: normalizeNotificationSettings(state.settings?.notifications),
+      autoClean: normalizeAutoCleanSettings(state.settings?.autoClean),
     },
     updatedAt: Date.now(),
   };
@@ -1553,6 +1599,33 @@ function normalizeRowPreview(value) {
   const raw = value && typeof value === 'object' ? value : {};
   const delay = ROW_PREVIEW_DELAYS.includes(raw.delay) ? raw.delay : 400;
   return { enabled: raw.enabled !== false, delay };
+}
+
+const AUTO_CLEAN_ACTIONS = ['archive', 'trash'];
+
+function normalizeAutoCleanSettings(value) {
+  const raw = value && typeof value === 'object' ? value : {};
+  const clampInt = (input, min, max, fallback) => {
+    const number = Number(input);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(number)));
+  };
+  return {
+    enabled: raw.enabled === true,
+    idleDays: clampInt(raw.idleDays, 0, 3650, 30),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 100),
+    includeBlank: raw.includeBlank === true,
+    action: AUTO_CLEAN_ACTIONS.includes(raw.action) ? raw.action : 'archive',
+    excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)
+      ? [
+          ...new Set(
+            raw.excludedWorkspaces.filter(
+              (id) => typeof id === 'string' && id.length > 0 && id.length < 200,
+            ),
+          ),
+        ]
+      : [],
+  };
 }
 
 function contentTextOf(content) {
@@ -2855,6 +2928,7 @@ function createApi(ctx) {
       }
       return readPluginScopes(ctx);
     },
+    profileOverrides: () => ({ overrides: readProfileOverrides() }),
     notifications: async (payload) => readNotifications(ctx, payload),
     debugLog: async (payload) => {
       if (payload && typeof payload.message === 'string') {
@@ -2901,6 +2975,12 @@ function createApi(ctx) {
         state.settings.notifications = normalizeNotificationSettings({
           ...state.settings.notifications,
           ...patch.notifications,
+        });
+      }
+      if (patch.autoClean && typeof patch.autoClean === 'object') {
+        state.settings.autoClean = normalizeAutoCleanSettings({
+          ...state.settings.autoClean,
+          ...patch.autoClean,
         });
       }
       const saved = writeState(state);

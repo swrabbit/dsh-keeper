@@ -212,6 +212,9 @@ const DICT = {
     notifyLoadedAll: '已全部加载',
     notifyTotalN: '共 {n} 条记录',
     notifyShowingRecentN: '显示最近 {n} 条',
+    notifyCollapse: '收起',
+    notifyExpand: '展开',
+    notifyCollapsedCount: '{n} 条记录',
     notifyMutedTag: '已静音',
     quietTitle: '静音规则',
     quietEnabled: '启用免打扰时段',
@@ -232,6 +235,7 @@ const DICT = {
     expandGroup: '展开分组',
     collapseGroup: '折叠分组',
     panelEntryHint: '控制该入口是否显示在侧栏（不影响插件是否启用）。',
+    panelEntryToggle: '在侧栏显示「{name}」',
     selectAll: '全选',
     clearAll: '取消全选',
     clearSelection: '取消选择',
@@ -245,8 +249,88 @@ const DICT = {
     purge: '彻底删除',
     open: '打开',
     exportAction: '导出',
-    autoClean: '清理空会话',
-    autoCleanEmpty: '没有可清理的空会话',
+    autoClean: '会话自动整理',
+    autoCleanEmpty: '暂无符合条件的会话',
+    autoCleanTitle: '会话自动整理',
+    autoCleanMaster: '自动整理',
+    autoCleanHintOn: '按当前规则生成建议，可预览再执行。',
+    autoCleanHintOff: '开启后才能调整规则和执行，关闭时不会做任何清理。',
+    autoCleanOffInfo: '自动整理已关闭，不会评估或清理任何会话。',
+    autoCleanOffHint: '开启后可勾选执行。',
+    autoCleanSubtitle: '按规则找出可归档或移入回收站的会话。',
+    autoCleanExcludeCount: '已排除 {n} / 共 {total}',
+    autoCleanExpand: '展开',
+    autoCleanCollapse: '收起',
+    autoCleanRuleSummary: '满足任一条件：{conditions}；动作：{action}；排除：{exclude}。',
+    autoCleanTipConditions: '满足任一条件：',
+    autoCleanTipAction: '动作：',
+    autoCleanTipExclude: '排除：',
+    autoCleanCondIdle: '闲置 ≥{n} 天',
+    autoCleanCondSize: '大小 ≥{n} MB',
+    autoCleanCondBlank: '空会话（无消息）',
+    autoCleanCondNone: '未设置触发条件',
+    autoCleanExcludeNone: '不排除',
+    autoCleanExcludeMore: '等 {n} 个',
+    autoCleanListSeparator: '、',
+    autoCleanEnable: '启用会话自动整理',
+    autoCleanEnableHint: '关闭时不生成建议，也不会执行任何操作。',
+    autoCleanRules: '规则',
+    autoCleanIdleLabel: '闲置天数',
+    autoCleanIdleHint: '超过该天数未活动（0 表示不启用）',
+    autoCleanSizeLabel: '大小阈值',
+    autoCleanSizeUnit: 'MB',
+    autoCleanDaysUnit: '天',
+    autoCleanIncrease: '增加',
+    autoCleanDecrease: '减少',
+    autoCleanSizeHint: '大于该大小（0 表示不启用）',
+    autoCleanBlankLabel: '包含空会话',
+    autoCleanBlankHint: '没有消息内容的会话',
+    autoCleanActionLabel: '执行动作',
+    autoCleanArchive: '归档',
+    autoCleanArchiveHint: '从列表隐藏，可随时取消归档',
+    autoCleanTrash: '移入回收站',
+    autoCleanTrashHint: '可在回收站恢复或再彻底删除',
+    autoCleanExcludeLabel: '排除工作区',
+    autoCleanExcludeHint: '这些工作区不会被整理',
+    autoCleanPreview: '建议整理',
+    autoCleanSelectAll: '全选',
+    autoCleanClear: '取消全选',
+    autoCleanOnlyBlank: '仅清理空会话',
+    autoCleanDisabled: '会话自动整理未启用，当前仅预演，不会执行。',
+    autoCleanSelected: '已选 {n} 个 · 合计 {size}',
+    autoCleanRun: '确认执行',
+    autoCleanRunning: '正在整理…',
+    autoCleanTooMany: '一次最多整理 100 个会话，请分批执行',
+    autoCleanResultTitle: '整理结果',
+    autoCleanResultDone: '已处理 {n} 个会话',
+    autoCleanResultFailed: '失败 {n} 个',
+    autoCleanResultMore: '还有 {n} 条',
+    autoCleanResultClose: '完成',
+    autoCleanReasonIdle: '闲置 {n} 天',
+    autoCleanReasonSize: '大于 {size}',
+    autoCleanReasonBlank: '空会话',
+    autoCleanDoneArchived: '已归档 {n} 个会话',
+    autoCleanDoneTrashed: '已移入回收站 {n} 个会话',
+    autoCleanDonePartial: '已处理 {done} 个，失败 {failed} 个',
+    autoCleanEnableFirst: '请先开启会话自动整理',
+    autoCleanNoneSelected: '请选择要整理的会话',
+    autoCleanFailed: '整理失败，请稍后重试',
+    autoCleanBadgeTitle: '有 {n} 个会话符合整理条件',
+    autoCleanRulesTitle: '整理规则',
+    autoCleanGroupTriggers: '触发条件',
+    autoCleanGroupAction: '执行方式',
+    autoCleanScanned: '已扫描 {n} 个会话',
+    autoCleanHit: '命中 {n}',
+    autoCleanExcludeLine: '已排除：{items}',
+    autoCleanExcludeRunning: '运行中 {n}',
+    autoCleanExcludeArchived: '已归档 {n}',
+    autoCleanExcludePinned: '置顶 {n}',
+    autoCleanExcludeCurrent: '当前打开 {n}',
+    autoCleanExcludeWorkspace: '排除工作区 {n}',
+    autoCleanEmptyTitle: '没有符合条件的会话',
+    autoCleanEmptyHint: '当前规则：闲置 ≥{days}、大小 ≥{size}、空会话{blank}；调整规则后会自动更新。',
+    autoCleanBlankIncluded: '已包含',
+    autoCleanBlankExcluded: '未包含',
     cleanBlankConfirmTitle: '清理空会话',
     cleanBlankConfirmBody: '将把 {n} 个空会话（约 {size}）移入回收站，之后可以恢复。',
     showPath: '显示路径',
@@ -272,6 +356,7 @@ const DICT = {
     emptyTrash: '清空回收站',
     trashEmptied: '回收站已清空',
     refresh: '刷新',
+    refreshed: '已刷新',
     loading: '正在加载…',
     loadFailed: '加载失败：{msg}',
     retry: '重试',
@@ -362,12 +447,13 @@ const DICT = {
     panelOfficial: '官方',
     panelPreset: '预设',
     panelThirdParty: '第三方',
-    panelLocal: '本地插件',
+    panelLocal: '本地',
     panelStateActive: '已启用',
     panelStateDisabled: '已禁用',
     panelStateFailed: '加载失败',
     panelStateReadOnly: '由管理端管理',
-    panelStateUnaddressable: '不可寻址（由 DSH 内部管理）',
+    panelStateUnaddressable: '不可寻址（由插件管理系统统一处理，不能单独启停或打开）',
+    panelStatePresetManaged: '由预设管理（随所属预设启停）',
     panelPhasePending: '等待加载',
     panelPhaseLoading: '加载中',
     panelPhaseActive: '已启用',
@@ -375,6 +461,12 @@ const DICT = {
     panelPhaseUnloading: '卸载中',
     panelPhaseNotLoaded: '未加载',
     panelPhaseBuiltin: '随应用加载',
+    panelReasonManaged: '受管理端控制，不能在此启停',
+    panelReasonPreset: '由预设控制，随所属预设启停',
+    panelReasonUnaddressable: '不可单独寻址，不能在此启停',
+    panelReasonConditional: '由运行条件决定，当前未启用',
+    panelReasonManualDisabled: '已在 profile 手动禁用，可在此启用',
+    panelReasonDefaultDisabled: '默认关闭，可在此启用',
     panelYes: '是',
     panelNo: '否',
     panelUnknown: '未知',
@@ -408,7 +500,7 @@ const DICT = {
   scopeAll: '全部',
   scopeGlobal: '全局',
   scopeSession: '会话',
-  scopeBoth: '全局·会话',
+  scopeBoth: '全局 · 会话',
   scopeTitle: '作用域',
   scopeGlobalHint: '由 DSH 主程序加载，应用范围内常驻，不随会话预设变化。',
   scopeSessionHint: '由 Agent 预设加载，只在启用该预设的会话里生效。',
@@ -473,7 +565,6 @@ const DICT = {
     settingsNav: 'DSH 管家',
     settingsHint: '设置页位于「设置 → DSH 管家」。',
     settingsTitle: 'DSH 管家设置',
-    settingsSubtitle: '删除策略与侧栏入口的默认行为',
     defaultDeleteMode: '删除会话行为',
     modeTrash: '移入回收站',
     modeTrashHint: '推荐。会话先进入回收站，可恢复；彻底删除需要再次确认。',
@@ -493,16 +584,16 @@ const DICT = {
     compatibility: '兼容性',
     compatRange: '兼容范围',
     compatOk: '兼容',
-    compatBad: '需要 DSH {range}，当前 {version}',
+    compatBad: '不兼容',
     compatUnknown: '未知',
     compatUndeclared: '未声明',
     compatReason: '原因',
-    compatReasonOk: '已声明兼容范围 {range}，当前 DSH 版本 {version} 在范围内。',
-    compatReasonMismatch: '兼容范围 {range}，当前 DSH 版本 {version} 不在范围内。',
-    compatReasonNoVersion: '无法读取当前 DSH 版本，无法判断兼容性。',
-    compatReasonNoRange: '未声明兼容范围（engines.dsh），无法判断兼容性。',
-    compatReasonUnparsable: '兼容范围或版本号无法解析，无法判断兼容性。',
-    compatHostHint: '随 DSH 安装提供，视为与当前 DSH 版本兼容。',
+    compatReasonOk: '已声明兼容范围 {range}',
+    compatReasonMismatch: '范围 {range}，当前 {version} 不在范围内',
+    compatReasonNoVersion: '无法读取当前 DSH 版本',
+    compatReasonNoRange: '未声明 engines.dsh 兼容范围',
+    compatReasonUnparsable: '兼容范围或版本号无法解析',
+    compatHostHint: '随 DSH 安装提供',
     compatUndeclaredHint: '该插件未声明 engines.dsh，无法判断兼容性。',
     compatPresetHint: '由 Agent 预设提供，未声明兼容范围。',
     settingsSaved: '设置已保存',
@@ -685,6 +776,9 @@ const DICT = {
     notifyLoadedAll: 'All loaded',
     notifyTotalN: '{n} records',
     notifyShowingRecentN: 'Showing latest {n}',
+    notifyCollapse: 'Collapse',
+    notifyExpand: 'Expand',
+    notifyCollapsedCount: '{n} records',
     notifyMutedTag: 'Muted',
     quietTitle: 'Quiet rules',
     quietEnabled: 'Enable quiet hours',
@@ -704,6 +798,7 @@ const DICT = {
   expandGroup: 'Expand group',
   collapseGroup: 'Collapse group',
   panelEntryHint: 'Toggles whether this entry shows in the sidebar (plugin enablement is separate).',
+  panelEntryToggle: 'Show “{name}” in the sidebar',
     sortTitle: 'Title',
     selectAll: 'Select all',
     clearAll: 'Clear all',
@@ -718,8 +813,88 @@ const DICT = {
     purge: 'Delete permanently',
     open: 'Open',
     exportAction: 'Export',
-    autoClean: 'Clean blank sessions',
-    autoCleanEmpty: 'No blank sessions to clean',
+    autoClean: 'Auto clean',
+    autoCleanEmpty: 'No matching sessions',
+    autoCleanTitle: 'Auto clean',
+    autoCleanMaster: 'Auto clean',
+    autoCleanHintOn: 'Suggestions follow the current rules; preview before running.',
+    autoCleanHintOff: 'Turn it on to adjust rules and run; nothing is cleaned while off.',
+    autoCleanOffInfo: 'Auto clean is off; nothing is evaluated or cleaned.',
+    autoCleanOffHint: 'Turn it on to select and run.',
+    autoCleanSubtitle: 'Find sessions eligible for archiving or moving to the trash.',
+    autoCleanExcludeCount: '{n} of {total} excluded',
+    autoCleanExpand: 'Expand',
+    autoCleanCollapse: 'Collapse',
+    autoCleanRuleSummary: 'Matches any: {conditions}; action: {action}; excluded: {exclude}.',
+    autoCleanTipConditions: 'Matches any: ',
+    autoCleanTipAction: 'action: ',
+    autoCleanTipExclude: 'excluded: ',
+    autoCleanCondIdle: 'idle ≥{n} days',
+    autoCleanCondSize: 'size ≥{n} MB',
+    autoCleanCondBlank: 'blank sessions (no messages)',
+    autoCleanCondNone: 'no conditions set',
+    autoCleanExcludeNone: 'none',
+    autoCleanExcludeMore: '+{rest} more',
+    autoCleanListSeparator: ', ',
+    autoCleanEnable: 'Enable auto clean',
+    autoCleanEnableHint: 'When off, no suggestions are generated and nothing is executed.',
+    autoCleanRules: 'Rules',
+    autoCleanIdleLabel: 'Idle days',
+    autoCleanIdleHint: 'Inactive for more than this many days (0 = off)',
+    autoCleanSizeLabel: 'Size threshold',
+    autoCleanSizeUnit: 'MB',
+    autoCleanDaysUnit: 'days',
+    autoCleanIncrease: 'Increase',
+    autoCleanDecrease: 'Decrease',
+    autoCleanSizeHint: 'Larger than this size (0 = off)',
+    autoCleanBlankLabel: 'Include blank sessions',
+    autoCleanBlankHint: 'Sessions without any messages',
+    autoCleanActionLabel: 'Action',
+    autoCleanArchive: 'Archive',
+    autoCleanArchiveHint: 'Hide from the list; unarchive any time',
+    autoCleanTrash: 'Move to trash',
+    autoCleanTrashHint: 'Restore or purge later from the trash',
+    autoCleanExcludeLabel: 'Excluded workspaces',
+    autoCleanExcludeHint: 'Sessions in these workspaces are never cleaned',
+    autoCleanPreview: 'Suggested cleanup',
+    autoCleanSelectAll: 'Select all',
+    autoCleanClear: 'Clear selection',
+    autoCleanOnlyBlank: 'Clean blank sessions only',
+    autoCleanDisabled: 'Auto clean is off — preview only, nothing will be executed.',
+    autoCleanSelected: '{n} selected · {size} total',
+    autoCleanRun: 'Run selected',
+    autoCleanRunning: 'Cleaning…',
+    autoCleanTooMany: 'Clean up at most 100 sessions at a time',
+    autoCleanResultTitle: 'Result',
+    autoCleanResultDone: 'Processed {n} sessions',
+    autoCleanResultFailed: 'Failed: {n}',
+    autoCleanResultMore: '{n} more',
+    autoCleanResultClose: 'Done',
+    autoCleanReasonIdle: 'Idle {n} days',
+    autoCleanReasonSize: 'Larger than {size}',
+    autoCleanReasonBlank: 'Blank',
+    autoCleanDoneArchived: 'Archived {n} sessions',
+    autoCleanDoneTrashed: 'Moved {n} sessions to the trash',
+    autoCleanDonePartial: 'Processed {done}, failed {failed}',
+    autoCleanEnableFirst: 'Enable auto clean first',
+    autoCleanNoneSelected: 'Select sessions to clean',
+    autoCleanFailed: 'Cleanup failed, try again later',
+    autoCleanBadgeTitle: '{n} sessions can be cleaned',
+    autoCleanRulesTitle: 'Rules',
+    autoCleanGroupTriggers: 'Conditions',
+    autoCleanGroupAction: 'Action',
+    autoCleanScanned: 'Scanned {n} sessions',
+    autoCleanHit: '{n} matched',
+    autoCleanExcludeLine: 'Excluded: {items}',
+    autoCleanExcludeRunning: 'running {n}',
+    autoCleanExcludeArchived: 'archived {n}',
+    autoCleanExcludePinned: 'pinned {n}',
+    autoCleanExcludeCurrent: 'currently open {n}',
+    autoCleanExcludeWorkspace: 'excluded workspace {n}',
+    autoCleanEmptyTitle: 'No sessions match',
+    autoCleanEmptyHint: 'Current rules: idle ≥{days}, size ≥{size}, blank sessions {blank}. Adjust the rules to update this list.',
+    autoCleanBlankIncluded: 'included',
+    autoCleanBlankExcluded: 'excluded',
     cleanBlankConfirmTitle: 'Clean blank sessions',
     cleanBlankConfirmBody: 'Move {n} blank sessions ({size}) to the trash? You can restore them later.',
     showPath: 'Show path',
@@ -745,6 +920,7 @@ const DICT = {
     emptyTrash: 'Empty trash',
     trashEmptied: 'Trash emptied',
     refresh: 'Refresh',
+    refreshed: 'Refreshed',
     loading: 'Loading…',
     loadFailed: 'Failed to load: {msg}',
     retry: 'Retry',
@@ -835,12 +1011,13 @@ const DICT = {
     panelOfficial: 'Official',
     panelPreset: 'Preset',
     panelThirdParty: 'Third-party',
-    panelLocal: 'Local plugin',
+    panelLocal: 'Local',
     panelStateActive: 'Enabled',
     panelStateDisabled: 'Disabled',
     panelStateFailed: 'Failed to load',
     panelStateReadOnly: 'Managed by profile',
-    panelStateUnaddressable: 'Unaddressable (managed by DSH internals)',
+    panelStateUnaddressable: 'Unaddressable (handled by the plugin manager; cannot be toggled or opened separately)',
+    panelStatePresetManaged: 'Managed by a preset (enabled/disabled with it)',
     panelPhasePending: 'Pending',
     panelPhaseLoading: 'Loading',
     panelPhaseActive: 'Active',
@@ -848,6 +1025,12 @@ const DICT = {
     panelPhaseUnloading: 'Unloading',
     panelPhaseNotLoaded: 'Not loaded',
     panelPhaseBuiltin: 'Loaded with the app',
+    panelReasonManaged: 'Controlled by management; cannot be toggled here',
+    panelReasonPreset: 'Controlled by a preset; enables with that preset',
+    panelReasonUnaddressable: 'Not individually addressable; cannot be toggled here',
+    panelReasonConditional: 'Not enabled by its runtime condition, currently off',
+    panelReasonManualDisabled: 'Manually disabled in the profile; you can enable it here',
+    panelReasonDefaultDisabled: 'Off by default; you can enable it here',
     panelYes: 'Yes',
     panelNo: 'No',
     panelUnknown: 'Unknown',
@@ -946,7 +1129,6 @@ const DICT = {
     settingsNav: 'DSH Keeper',
     settingsHint: 'Find this page under Settings → DSH Keeper.',
     settingsTitle: 'DSH Keeper settings',
-    settingsSubtitle: 'Delete policy and sidebar entry defaults',
     defaultDeleteMode: 'Delete action in the session list',
     modeTrash: 'Move to trash',
     modeTrashHint: 'Recommended. Sessions go to the trash first and can be restored; purging asks again.',
@@ -966,16 +1148,16 @@ const DICT = {
     compatibility: 'Compatibility',
     compatRange: 'Compatibility range',
     compatOk: 'Compatible',
-    compatBad: 'Requires DSH {range}; running {version}',
+    compatBad: 'Incompatible',
     compatUnknown: 'Unknown',
     compatUndeclared: 'Not declared',
     compatReason: 'Reason',
-    compatReasonOk: 'Declares {range}; running DSH {version} is within range.',
-    compatReasonMismatch: 'Declares {range}; running DSH {version} is outside the range.',
-    compatReasonNoVersion: 'Cannot read the running DSH version, so compatibility cannot be determined.',
-    compatReasonNoRange: 'No engines.dsh range is declared, so compatibility cannot be determined.',
-    compatReasonUnparsable: 'The range or version could not be parsed.',
-    compatHostHint: 'Shipped with DSH; treated as compatible with the running version.',
+    compatReasonOk: 'Declares {range}',
+    compatReasonMismatch: 'Range {range}; running {version} is outside it',
+    compatReasonNoVersion: 'Cannot read the running DSH version',
+    compatReasonNoRange: 'No engines.dsh range is declared',
+    compatReasonUnparsable: 'The range or version could not be parsed',
+    compatHostHint: 'Shipped with DSH',
     compatUndeclaredHint: 'This plugin does not declare engines.dsh, so compatibility cannot be determined.',
     compatPresetHint: 'Provided by an Agent preset; no standalone compatibility range is declared.',
     settingsSaved: 'Settings saved',
@@ -1029,6 +1211,9 @@ const CSS = `
 .ss-btn.quiet:hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
 .ss-btn.tiny{height:24px;padding:0 9px;font-size:11px;border-radius:6px}
 .ss-btn .ss-btnicon{vertical-align:-2.5px;margin-right:4px;flex:none}
+.ss-btn .ss-btnicon.ss-icon-muted{color:var(--dsw-alias-label-secondary)}
+.ss-btn .ss-btnicon.ss-icon-success{color:var(--dsw-alias-state-success-primary)}
+.ss-btn:disabled .ss-btnicon{color:inherit}
 .ss-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .ss-tag.on{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent)}
 .ss-tag.loading{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent)}
@@ -1037,6 +1222,7 @@ const CSS = `
 .ss-tag.off{color:color-mix(in srgb, var(--dsw-alias-label-secondary) 72%, transparent)}
 .ss-tag.disabled{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent)}
 .ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:var(--dsw-alias-label-secondary);background:var(--ss-surface);border-color:var(--dsw-alias-border-l1)}
+.ss-rowdivider{flex:none;width:1px;height:16px;margin:0 2px;background:var(--dsw-alias-border-l1)}
 .ss-scopefilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .ss-filterbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-right:8px}
 .ss-filterbar .ss-scopefilter{margin:0;flex:1;min-width:0}
@@ -1107,6 +1293,16 @@ const CSS = `
 .ss-tab:hover{color:var(--dsw-alias-label-primary)}
 .ss-tab.active{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
 .ss-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ss-sessiontoolbar .ss-input{flex:1 1 260px;min-width:180px;width:auto}
+.ss-sessiontoolbar .ss-menuwrap{flex:none}
+.ss-sessionactions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+.ss-sessionactions .ss-btn{gap:6px}
+.ss-btn.ss-iconbtn{width:32px;padding:0}
+.ss-btn.ss-icontextbtn{display:inline-flex;align-items:center;gap:6px}
+.ss-btn.ss-icontextbtn svg{flex:none}
+.ss-sessionfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ss-sessionfilters .ss-scopefilter{margin:0;flex:0 1 auto}
+.ss-sessionfilters .ss-sessionssummary{margin:0 0 0 auto;min-height:0}
 .ss-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;min-width:220px;outline:none}
 .ss-input:focus,.ss-input:focus-visible,.ss-plugintoolbar .ss-input:focus,.ss-plugintoolbar .ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
 .ss-searchrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px;padding-right:8px}
@@ -1166,6 +1362,7 @@ const CSS = `
 .ss-helptail{position:absolute;bottom:-6px;left:50%;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:rotate(45deg)}
 .ss-helpcard.below .ss-helptail{bottom:auto;top:-6px;transform:rotate(225deg)}
 @keyframes ss-help-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ss-ac-tip-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.ss-helpcard{animation:none}}
 .ss-group{margin-bottom:18px}
 .ss-grouphead{display:flex;align-items:center;gap:8px;padding:6px 2px;color:var(--dsw-alias-label-secondary);font-size:12px}
@@ -1263,6 +1460,125 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-filenamekey{flex:none;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .ss-filenameval{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-primary)}
 .ss-modalfoot .ss-modalfootstart{margin-right:auto}
+.ss-autocleanmodal{width:min(780px,calc(100vw - 48px));max-width:none;max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden;--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,var(--dsw-alias-bg-layer-2));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,var(--dsw-alias-bg-layer-2))}
+.ss-autocleanmodal .ss-btn:not(.primary):not(.danger){background:var(--ss-surface);border-color:var(--dsw-alias-border-l1)}
+.ss-autocleanmodal .ss-btn:not(.primary):not(.danger):hover:not(:disabled){background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2)}
+.ss-autocleanbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:auto;margin:2px 0 16px}
+.ss-autocleancard{display:flex;flex-direction:column;min-height:0;padding:16px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px}
+.ss-autocleancardrules{flex:none;background:var(--dsw-alias-bg-layer-2)}
+.ss-ac-master{display:flex;align-items:center;gap:10px;padding-top:2px}
+.ss-ac-masterlabel{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-ac-master .ss-switch{margin-left:auto}
+.ss-ac-masterhint{margin-top:6px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+.ss-ac-divider{height:1px;background:var(--dsw-alias-border-l1);margin:12px 0 0}
+.ss-autocleancardrules.is-off .ss-ac-rulegrid{opacity:.5;cursor:not-allowed}
+.ss-autocleancardrules.is-off .ss-ac-rulegrid input,.ss-autocleancardrules.is-off .ss-ac-rulegrid button{cursor:not-allowed}
+.ss-ac-offhint{margin-top:10px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-autocleancardpreview.is-off .ss-aclist,.ss-autocleancardpreview.is-off .ss-ac-empty{opacity:.5}
+.ss-autocleancardpreview.is-off .ss-ac-summary{opacity:.55}
+.ss-autocleancardpreview.is-off .ss-ac-cardhead{opacity:.65}
+.ss-autocleancardpreview{flex:none;height:min(260px,38vh);padding:16px;overflow:hidden;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,var(--dsw-alias-bg-layer-2))}
+.ss-ac-rulegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}
+.ss-ac-rule{min-width:0;padding:12px 0;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-ac-rule:nth-child(1),.ss-ac-rule:nth-child(2){border-top:0}
+.ss-ac-rulespan{grid-column:1/-1}
+.ss-ac-rule.ss-ac-rulespan{padding-bottom:0}
+.ss-ac-rule-row{display:flex;align-items:flex-start;justify-content:flex-start;gap:14px}
+.ss-ac-ruletext{flex:0 0 164px;min-width:0;padding-top:1px}
+.ss-ac-exclheadtext{flex:1 1 auto;min-width:0}
+.ss-ac-rulelbl{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-ac-rulehint{margin-top:2px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
+.ss-ac-rulectl{flex:none;display:flex;align-items:center;gap:8px;padding-top:1px}
+.ss-ac-ctrlindent{display:flex;align-items:center;margin-right:32px}
+.ss-ac-rule-actions{display:flex;align-items:center;gap:10px}
+.ss-ac-linkbtn{padding:0;border:0;background:none;font-family:inherit;font-size:11px;line-height:1;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.ss-ac-linkbtn:hover{color:var(--dsw-alias-label-primary)}
+.ss-ac-exclwrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .2s ease,opacity .2s ease,margin-top .2s ease}
+.ss-ac-exclwrap.is-open{grid-template-rows:1fr;opacity:1;margin-top:8px}
+.ss-ac-exclinner{min-height:0;overflow:hidden}
+.ss-ac-excllist{margin-top:0;max-height:160px;overflow:auto;padding:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}
+.ss-ac-excllist .ss-acchecks{gap:6px 14px;max-height:none;overflow:visible;padding:0}
+.ss-ac-rule-summary{padding:9px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,var(--dsw-alias-bg-layer-2));font-size:11px;line-height:1.7;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-ac-rule-summary:focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 40%,transparent);outline-offset:2px}
+.ss-ac-summarytip{position:fixed;z-index:1500;box-sizing:border-box;padding:10px 12px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;box-shadow:var(--dsw-elevation-prominent,0 10px 30px rgba(0,0,0,.35));color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.5;white-space:normal;word-break:break-word;pointer-events:none;animation:ss-ac-tip-in .14s ease-out}
+.ss-ac-summarytip-tail{position:absolute;bottom:-6px;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:rotate(45deg)}
+.ss-ac-summarytip.below .ss-ac-summarytip-tail{bottom:auto;top:-6px;transform:rotate(225deg)}
+.ss-ac-tiprow{margin:0}
+.ss-ac-tiprow + .ss-ac-tiprow{margin-top:3px}
+.ss-ac-tiplane{color:var(--dsw-alias-label-secondary);font-weight:600}
+.ss-ac-tipvalue{color:var(--dsw-alias-label-primary)}
+@media (prefers-reduced-motion: reduce){.ss-ac-summarytip{animation:none}}
+.ss-ac-rule-summary.is-off{opacity:.5}
+.ss-ac-rule-summary .ss-ac-rslabel{color:var(--dsw-alias-label-secondary)}
+.ss-ac-rule-summary .ss-ac-rsval{color:var(--dsw-alias-label-primary);font-weight:600}
+@media (prefers-reduced-motion:reduce){.ss-ac-exclwrap{transition:none}}
+.ss-ac-footleft{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.ss-ac-footleft .ss-acfootinfo{margin-right:0}
+.ss-ac-footswitchlabel{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ss-ac-cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin-bottom:6px}
+.ss-ac-cardtitle{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap}
+.ss-ac-enablehint{margin-top:4px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+.ss-ac-group{margin:16px 0 2px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-ac-summary{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-ac-excluded{margin-top:6px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-tertiary);word-break:break-word}
+.ss-ac-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.ss-btnbadge{margin-left:6px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:14px;height:14px;padding:0 4px;border-radius:999px;background:var(--dsw-alias-state-warn-primary);color:#2b2100;font-size:11px;line-height:1}
+.ss-acrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-ac-group + .ss-acrow{border-top:none;padding-top:6px}
+.ss-acrowcolumn{flex-direction:column;align-items:stretch}
+.ss-acrowlabel{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:400;line-height:1.6;color:var(--dsw-alias-label-secondary);min-width:0}
+.ss-acrowlabel small{color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.6;font-weight:400}
+.ss-acrowlabel-strong{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-acrowlabel-strong small{font-weight:400}
+.ss-acnum{display:flex;align-items:center;gap:6px;color:var(--dsw-alias-label-secondary);font-size:12px;flex:none}
+.ss-acnumunit{display:inline-block;width:26px;flex:none;text-align:right}
+.ss-acnumwrap{position:relative;display:inline-flex;align-items:center;flex:none}
+.ss-acnuminput{width:96px;height:30px;flex:none;box-sizing:border-box;padding:0 26px 0 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--ss-surface,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;text-align:left;transition:border-color .15s ease}
+.ss-acnuminput:hover{border-color:var(--dsw-alias-border-l2)}
+.ss-acnuminput:focus{outline:none;border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-layer-2))}
+.ss-acnuminput{appearance:textfield;-moz-appearance:textfield}
+.ss-acnuminput::-webkit-inner-spin-button,.ss-acnuminput::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ss-acarrows{position:absolute;right:6px;top:5px;bottom:5px;width:14px;display:flex;flex-direction:column;justify-content:space-between}
+.ss-acarrow{display:flex;align-items:center;justify-content:center;width:14px;height:9px;margin:0;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.ss-acarrow:hover{color:var(--dsw-alias-label-primary)}
+.ss-acarrow::before{content:'';width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent}
+.ss-acarrowup::before{border-bottom:5px solid currentColor}
+.ss-acarrowdown::before{border-top:5px solid currentColor}
+.ss-acchecks{display:flex;flex-wrap:wrap;gap:4px 14px;max-height:84px;overflow:auto;padding-top:6px}
+.ss-acheck{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-primary);white-space:nowrap}
+.ss-acheck input{width:14px;height:14px;flex:none;accent-color:var(--dsw-alias-brand-primary);margin:0}
+.ss-acsection{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-acsection .ss-acsum{font-weight:400;color:var(--dsw-alias-label-secondary);font-size:12px}
+.ss-aclist{flex:1;min-height:0;overflow:auto;margin-top:10px;padding-right:2px}
+.ss-acitem{display:flex;align-items:flex-start;gap:10px;padding:12px 12px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
+.ss-acitem:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent)}
+.ss-acitem + .ss-acitem{margin-top:8px}
+.ss-acitem input{accent-color:var(--dsw-alias-brand-primary);margin:2px 0 0;flex:none}
+.ss-acitemmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ss-acitemtitle{font-size:12px;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-acitemmeta{font-size:11px;color:var(--dsw-alias-label-secondary);display:flex;flex-wrap:wrap;gap:8px}
+.ss-acreasons{display:flex;flex-wrap:wrap;gap:4px;flex:none}
+.ss-acreason{font-size:11px;line-height:18px;padding:0 6px;border-radius:999px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent);white-space:nowrap}
+.ss-ac-empty{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 12px;text-align:center}
+.ss-ac-emptyicon{display:flex;color:var(--dsw-alias-label-tertiary)}
+.ss-ac-emptytitle{font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.ss-ac-emptyhint{font-size:11px;line-height:1.6;color:var(--dsw-alias-label-secondary);max-width:460px}
+.ss-ac-emptylink{margin-top:0}
+.ss-ac-emptyaction{height:26px;flex:none;display:flex;align-items:center;justify-content:center}
+.ss-acfootinfo{margin-right:auto;font-size:12px;color:var(--dsw-alias-label-secondary);align-self:center}
+.ss-acpreviewonly{margin:8px 0 0;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.ss-autocleanmodal.is-result{width:min(440px,calc(100vw - 48px))}
+.ss-acresult{display:flex;flex-direction:column;gap:10px;margin:6px 0 12px;font-size:12px;color:var(--dsw-alias-label-primary)}
+.ss-acresulthead{display:flex;align-items:center;gap:10px}
+.ss-acresulticon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
+.ss-acresulticon[data-tone=success]{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent)}
+.ss-acresulticon[data-tone=error]{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent)}
+.ss-acresulttitle{font-weight:600;font-size:12px;color:var(--dsw-alias-label-primary);margin-bottom:2px}
+.ss-acresultline{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ss-acresulterrors{margin-top:2px}
+.ss-acresulterrline{font-size:11px;color:var(--dsw-alias-state-error-primary);margin-bottom:4px}
+.ss-acresult ul{margin:0;padding-left:18px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.7;word-break:break-word;max-height:160px;overflow:auto}
+.ss-acresultmore{margin-top:4px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .ss-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:14px;background:var(--dsw-alias-toast-bg);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);color:var(--dsw-alias-label-primary);max-width:min(560px,90vw)}
 .ss-undoaction{display:inline-flex;align-items:center;gap:8px;flex:none;padding-left:10px;border-left:1px solid var(--dsw-alias-border-l2)}
 .ss-undobtn{appearance:none;border:0;background:transparent;color:#007AFF;font-family:inherit;font-size:12px;font-weight:400;line-height:20px;padding:2px 4px;border-radius:6px;cursor:pointer}
@@ -1329,6 +1645,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-phase-notloaded{color:var(--dsw-alias-label-secondary)}
 .ss-phase-builtin{color:var(--dsw-alias-label-secondary)}
 .ss-phase-unknown{color:var(--dsw-alias-label-secondary)}
+.ss-phasewrap{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px;min-width:0}
+.ss-phasewrap .ss-phase{color:var(--dsw-alias-label-primary)}
+.ss-phasereason{color:var(--dsw-alias-label-primary);font-size:11px;font-weight:400;white-space:normal}
 .ss-detaildesc{margin-top:8px;font-size:11.5px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .ss-detaildescrow{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
 .ss-detaildescrow .ss-detaildesc{margin-top:0;flex:1;min-width:0}
@@ -1409,12 +1728,28 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-settings .ss-card{background:transparent;border:0;border-radius:0;padding:4px 0 0;margin:6px 0 0}
 .ss-settings .ss-card h4{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;margin:0 0 8px;color:var(--dsw-alias-label-secondary)}
 .ss-settings .ss-notifycard h4{font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-notifycard h4{display:flex;align-items:center;gap:8px}
+.ss-notifytoggle{margin-left:auto;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1;cursor:pointer}
+.ss-notifytoggle:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.ss-notifytoggle:focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 40%,transparent);outline-offset:1px}
+.ss-notifytoggle{display:inline-flex;align-items:center;gap:4px}
+.ss-notifychevron{flex:none;transition:transform .16s ease}
+.ss-notifychevron.open{transform:rotate(180deg)}
+.ss-notifycollapsedcount{margin-left:auto;flex:none;font-size:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ss-notifycard.ss-notifycard-collapsed .ss-notifytoggle{margin-left:8px}
+.ss-notifycard{transition:padding-bottom .38s cubic-bezier(.2,.7,.2,1)}
+.ss-notifycard.ss-notifycard-collapsed{padding-bottom:4px}
+.ss-notifybody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1),opacity .28s ease,visibility 0s linear 0s}
+.ss-notifybodyinner{overflow:hidden;min-height:0}
+.ss-notifybody > .ss-notifybodyinner > :first-child{margin-top:0}
+.ss-notifycard.ss-notifycard-collapsed .ss-notifybody{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1),opacity .28s ease,visibility 0s linear .38s}
 .ss-notifycount{color:var(--dsw-alias-label-secondary)}
 .ss-notifycount b{color:var(--dsw-alias-state-business-primary);font-weight:600;font-variant-numeric:tabular-nums}
 .ss-settings .ss-kpis{font-size:13px;line-height:22px;gap:10px}
 .ss-settings .ss-kpis b{font-weight:600}
-.ss-notifyactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-.ss-notifytotal{margin-left:auto;font-size:12px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.ss-notifyactions{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;width:100%;box-sizing:border-box}
+.ss-notifyactions .ss-btn{flex:none}
+.ss-notifytotal{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .ss-notifywrap{position:relative;margin-top:10px}
 .ss-notifyhint{position:absolute;left:50%;bottom:10px;padding:5px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.12);transform:translateX(-50%);animation:ss-hint-in .16s ease-out,ss-hint-out .28s ease-in 1.32s forwards}
 @keyframes ss-hint-in{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -1736,11 +2071,10 @@ function compatibilityState(boot) {
 }
 
 function compatibilityLabel(boot, t) {
-  const { version, range, satisfied } = compatibilityState(boot);
+  const { satisfied, reason } = compatibilityState(boot);
   if (satisfied === true) return t('compatOk');
-  if (satisfied === false) {
-    return t('compatBad').replace('{range}', range).replace('{version}', version);
-  }
+  if (satisfied === false) return t('compatBad');
+  if (reason === 'missing-version') return t('compatOk');
   return t('compatUnknown');
 }
 
@@ -2625,6 +2959,48 @@ function PlayIcon(props) {
   );
 }
 
+function BanIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.35,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 8, cy: 8, r: 5.8 }),
+    React.createElement('path', { d: 'M4.1 11.9 11.9 4.1' }),
+  );
+}
+
+function CheckCircleIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.35,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 8, cy: 8, r: 5.8 }),
+    React.createElement('path', { d: 'M5.4 8.2 7.3 10.1 10.7 6.5' }),
+  );
+}
+
 function UploadIcon(props) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -2665,6 +3041,27 @@ function ResetIcon(props) {
     },
     React.createElement('path', { d: 'M3.4 8a4.6 4.6 0 1 0 1.5-3.4' }),
     React.createElement('path', { d: 'M2.8 2.9v3h3' }),
+  );
+}
+
+function JumpIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M13 5l7 7-7 7' }),
+    React.createElement('path', { d: 'M4 5l7 7-7 7' }),
   );
 }
 
@@ -3253,6 +3650,100 @@ function normalizeNotifySettings(value) {
 
 function notifySettingsAreDefault(value) {
   return JSON.stringify(normalizeNotifySettings(value)) === JSON.stringify(normalizeNotifySettings(null));
+}
+
+/* --------------------------------------------------------------- auto clean */
+
+const AUTO_CLEAN_ACTIONS = ['archive', 'trash'];
+
+function normalizeAutoCleanSettings(value) {
+  const raw = value && typeof value === 'object' ? value : {};
+  const clampInt = (input, min, max, fallback) => {
+    const number = Number(input);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(number)));
+  };
+  return {
+    enabled: raw.enabled === true,
+    idleDays: clampInt(raw.idleDays, 0, 3650, 30),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 100),
+    includeBlank: raw.includeBlank === true,
+    action: AUTO_CLEAN_ACTIONS.includes(raw.action) ? raw.action : 'archive',
+    excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)
+      ? [
+          ...new Set(
+            raw.excludedWorkspaces.filter(
+              (id) => typeof id === 'string' && id.length > 0 && id.length < 200,
+            ),
+          ),
+        ]
+      : [],
+  };
+}
+
+/* ------------------------------------------------- auto clean (P1-1) */
+
+// 纯函数：根据规则与会话清单算出候选。运行中/已归档/置顶/当前打开/排除工作区
+// 一律不参与；闲置天数只用于「归档」（回收站按闲置删无法撤销，语义更重）。
+function buildAutoCleanCandidates(sessions, activeSessionId, draft, now = Date.now()) {
+  const mode = draft && draft.action === 'trash' ? 'trash' : 'archive';
+  const excluded = draft && Array.isArray(draft.excludedWorkspaces) ? draft.excludedWorkspaces : [];
+  const idleDays = draft ? Number(draft.idleDays) || 0 : 0;
+  const sizeMb = draft ? Number(draft.sizeMb) || 0 : 0;
+  const includeBlank = !!(draft && draft.includeBlank);
+  const out = [];
+  for (const session of Array.isArray(sessions) ? sessions : []) {
+    if (!session || !session.id) continue;
+    if (session.running || session.archived) continue;
+    if (session.pinned) continue;
+    if (activeSessionId && session.id === activeSessionId) continue;
+    if (session.workspaceId && excluded.includes(session.workspaceId)) continue;
+    const reasons = [];
+    const updatedAt = Number(session.updatedAt) || 0;
+    if (
+      mode === 'archive' &&
+      !session.blank &&
+      idleDays > 0 &&
+      updatedAt > 0 &&
+      now - updatedAt >= idleDays * 86400000
+    ) {
+      reasons.push({ kind: 'idle', days: idleDays });
+    }
+    const sizeBytes = Number(session.sizeBytes) || 0;
+    if (sizeMb > 0 && sizeBytes >= sizeMb * 1024 * 1024) {
+      reasons.push({ kind: 'size', sizeBytes });
+    }
+    if (includeBlank && session.blank) reasons.push({ kind: 'blank' });
+    if (reasons.length === 0) continue;
+    out.push({
+      id: session.id,
+      title: session.title || '',
+      sizeBytes,
+      updatedAt,
+      workspaceId: session.workspaceId || '',
+      workspaceLabel: session.workspaceTitle || session.workspaceId || '',
+      reasons,
+    });
+  }
+  out.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
+  return out;
+}
+
+// Exclusion counts shown in the preview card. Kept in the same order as the
+// filter chain in buildAutoCleanCandidates so the numbers add up.
+function summarizeAutoCleanScope(sessions, activeSessionId, draft) {
+  const excluded = new Set(draft && Array.isArray(draft.excludedWorkspaces) ? draft.excludedWorkspaces : []);
+  const stats = { scanned: 0, running: 0, archived: 0, pinned: 0, current: 0, workspace: 0 };
+  for (const session of Array.isArray(sessions) ? sessions : []) {
+    if (!session || !session.id) continue;
+    stats.scanned += 1;
+    if (session.running) stats.running += 1;
+    else if (session.archived) stats.archived += 1;
+    else if (session.pinned) stats.pinned += 1;
+    else if (activeSessionId && session.id === activeSessionId) stats.current += 1;
+    else if (session.workspaceId && excluded.has(session.workspaceId)) stats.workspace += 1;
+  }
+  return stats;
 }
 
 /* ------------------------------------------------- notification center log */
@@ -5160,8 +5651,692 @@ function openNotifyHelpCard(options) {
   return { close, reposition: place };
 }
 
+function AutoCleanDialog(props) {
+  const {
+    t,
+    draft,
+    workspaces,
+    candidates,
+    selected,
+    blankCount,
+    busy,
+    result,
+    onToggle,
+    onToggleAll,
+    onPatch,
+    onRun,
+    onClose,
+    onCleanBlank,
+  } = props;
+  const cancelRef = React.useRef(null);
+  React.useEffect(() => {
+    if (cancelRef.current && typeof cancelRef.current.focus === 'function') cancelRef.current.focus();
+  }, []);
+  React.useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'Escape' && !busy) {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [onClose, busy]);
+
+  const selectedCount = candidates.filter((item) => selected.has(item.id)).length;
+  const selectedSize = candidates.reduce(
+    (sum, item) => (selected.has(item.id) ? sum + (Number(item.sizeBytes) || 0) : sum),
+    0,
+  );
+  const allSelected = candidates.length > 0 && candidates.every((item) => selected.has(item.id));
+  const [excludeOpen, setExcludeOpen] = React.useState(true);
+  const excludedCount = draft.excludedWorkspaces.length;
+  const excludedNames = workspaces
+    .filter((workspace) => draft.excludedWorkspaces.includes(workspace.id))
+    .map((workspace) => workspace.label);
+  const setAllExcluded = (value) => {
+    onPatch({ excludedWorkspaces: value ? workspaces.map((workspace) => workspace.id) : [] });
+  };
+
+  const [summaryTip, setSummaryTip] = React.useState(null);
+  const summaryTipTimerRef = React.useRef(0);
+  const summaryRef = React.useRef(null);
+  const clearSummaryTip = () => {
+    if (summaryTipTimerRef.current) {
+      clearTimeout(summaryTipTimerRef.current);
+      summaryTipTimerRef.current = 0;
+    }
+    setSummaryTip(null);
+  };
+  const showSummaryTipSoon = () => {
+    if (summaryTipTimerRef.current) clearTimeout(summaryTipTimerRef.current);
+    summaryTipTimerRef.current = setTimeout(() => {
+      const el = summaryRef.current;
+      if (!el || typeof window === 'undefined') return;
+      const rect = el.getBoundingClientRect();
+      const width = Math.min(360, window.innerWidth - 24);
+      const center = rect.left + rect.width / 2;
+      const centered = center - width / 2;
+      const left = Math.max(12, Math.min(centered, window.innerWidth - width - 12));
+      const tailLeft = Math.max(14, Math.min(center - left, width - 14));
+      const below = rect.top < 220;
+      setSummaryTip({ left, top: below ? rect.bottom + 8 : rect.top - 8, below, width, tailLeft });
+    }, 260);
+  };
+  React.useEffect(() => {
+    if (!draft.enabled) clearSummaryTip();
+  }, [draft.enabled]);
+  React.useEffect(() => {
+    if (!summaryTip) return undefined;
+    const hide = () => clearSummaryTip();
+    const onKey = (event) => {
+      if (event.key === 'Escape') hide();
+    };
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [summaryTip]);
+  React.useEffect(() => () => {
+    if (summaryTipTimerRef.current) clearTimeout(summaryTipTimerRef.current);
+  }, []);
+
+  const rowLabel = (title, hint, strong) =>
+    React.createElement(
+      'span',
+      { className: 'ss-acrowlabel' + (strong ? ' ss-acrowlabel-strong' : '') },
+      title,
+      hint ? React.createElement('small', null, hint) : null,
+    );
+  const numInput = (value, onChange, max, step) => {
+    const safeMax = Number.isFinite(max) ? max : 3650;
+    const safeStep = Number.isFinite(step) ? step : 1;
+    const bump = (delta) => {
+      const next = (Number(value) || 0) + delta;
+      onChange(Math.max(0, Math.min(safeMax, next)));
+    };
+    return React.createElement(
+      'span',
+      { className: 'ss-acnumwrap' },
+      React.createElement('input', {
+        className: 'ss-acnuminput',
+        type: 'number',
+        min: 0,
+        max: safeMax,
+        step: safeStep,
+        value: Number.isFinite(value) ? value : 0,
+        onChange: (event) => onChange(event.target.value === '' ? 0 : Number(event.target.value)),
+      }),
+      React.createElement(
+        'span',
+        { className: 'ss-acarrows' },
+        React.createElement('button', {
+          type: 'button',
+          tabIndex: -1,
+          className: 'ss-acarrow ss-acarrowup',
+          'aria-label': t('autoCleanIncrease'),
+          onMouseDown: (event) => event.preventDefault(),
+          onClick: () => bump(safeStep),
+        }),
+        React.createElement('button', {
+          type: 'button',
+          tabIndex: -1,
+          className: 'ss-acarrow ss-acarrowdown',
+          'aria-label': t('autoCleanDecrease'),
+          onMouseDown: (event) => event.preventDefault(),
+          onClick: () => bump(-safeStep),
+        }),
+      ),
+    );
+  };
+  const reasonNode = (reason) => {
+    let text = t('autoCleanReasonBlank');
+    if (reason.kind === 'idle') text = t('autoCleanReasonIdle').replace('{n}', String(reason.days));
+    if (reason.kind === 'size') text = t('autoCleanReasonSize').replace('{size}', fmtBytes(reason.sizeBytes));
+    return React.createElement('span', { className: 'ss-acreason', key: reason.kind }, text);
+  };
+  const actionRadio = (id, label) =>
+    React.createElement(
+      'label',
+      { className: 'ss-radio', key: id },
+      React.createElement('input', {
+        type: 'radio',
+        name: 'auto-clean-action',
+        checked: draft.action === id,
+        onChange: () => onPatch({ action: id }),
+      }),
+      label,
+    );
+
+  const workspaceChecks = workspaces.map((workspace) =>
+    React.createElement(
+      'label',
+      { className: 'ss-acheck', key: workspace.id },
+      React.createElement('input', {
+        type: 'checkbox',
+        checked: draft.excludedWorkspaces.includes(workspace.id),
+        onChange: (event) => {
+          const set = new Set(draft.excludedWorkspaces);
+          if (event.target.checked) set.add(workspace.id);
+          else set.delete(workspace.id);
+          onPatch({ excludedWorkspaces: [...set] });
+        },
+      }),
+      workspace.label,
+    ),
+  );
+
+  const ruleCell = (title, hint, control) =>
+    React.createElement(
+      'div',
+      { className: 'ss-ac-rule' },
+      React.createElement(
+        'div',
+        { className: 'ss-ac-rule-row' },
+        React.createElement(
+          'div',
+          { className: 'ss-ac-ruletext' },
+          React.createElement('div', { className: 'ss-ac-rulelbl' }, title),
+          hint ? React.createElement('div', { className: 'ss-ac-rulehint' }, hint) : null,
+        ),
+        React.createElement('div', { className: 'ss-ac-rulectl' }, control),
+      ),
+    );
+
+  const rules = React.createElement(
+    'section',
+    { className: 'ss-autocleancard ss-autocleancardrules' + (draft.enabled ? '' : ' is-off') },
+    React.createElement(
+      'div',
+      { className: 'ss-ac-master' },
+      React.createElement('span', { className: 'ss-ac-masterlabel' }, t('autoCleanMaster')),
+      React.createElement(Switch, {
+        checked: draft.enabled,
+        label: t('autoCleanMaster'),
+        onChange: (value) => onPatch({ enabled: value }),
+      }),
+    ),
+    React.createElement(
+      'div',
+      { className: 'ss-ac-masterhint', 'aria-live': 'polite' },
+      draft.enabled ? t('autoCleanHintOn') : t('autoCleanHintOff'),
+    ),
+    React.createElement('div', { className: 'ss-ac-divider', 'aria-hidden': true }),
+    React.createElement(
+      'div',
+      { className: 'ss-ac-rulegrid', inert: draft.enabled ? undefined : '' },
+      ruleCell(
+        t('autoCleanIdleLabel'),
+        t('autoCleanIdleHint'),
+        React.createElement(
+          'span',
+          { className: 'ss-acnum' },
+          numInput(draft.idleDays, (value) => onPatch({ idleDays: value }), 3650, 1),
+          React.createElement('span', { className: 'ss-acnumunit' }, t('autoCleanDaysUnit')),
+        ),
+      ),
+      ruleCell(
+        t('autoCleanBlankLabel'),
+        t('autoCleanBlankHint'),
+        React.createElement(Switch, {
+          checked: draft.includeBlank,
+          label: t('autoCleanBlankLabel'),
+          onChange: (value) => onPatch({ includeBlank: value }),
+        }),
+      ),
+      ruleCell(
+        t('autoCleanSizeLabel'),
+        t('autoCleanSizeHint'),
+        React.createElement(
+          'span',
+          { className: 'ss-acnum' },
+          numInput(draft.sizeMb, (value) => onPatch({ sizeMb: value }), 102400, 10),
+          React.createElement('span', { className: 'ss-acnumunit' }, t('autoCleanSizeUnit')),
+        ),
+      ),
+      ruleCell(
+        t('autoCleanActionLabel'),
+        null,
+        React.createElement(
+          'div',
+          { className: 'ss-radios ss-radios-inline', role: 'radiogroup', 'aria-label': t('autoCleanActionLabel') },
+          actionRadio('archive', t('autoCleanArchive')),
+          actionRadio('trash', t('autoCleanTrash')),
+        ),
+      ),
+      React.createElement(
+        'div',
+        { className: 'ss-ac-rule ss-ac-rulespan' },
+        React.createElement(
+          'div',
+          { className: 'ss-ac-rule-row' },
+          React.createElement(
+            'div',
+            { className: 'ss-ac-exclheadtext' },
+            React.createElement('div', { className: 'ss-ac-rulelbl' }, t('autoCleanExcludeLabel')),
+            React.createElement(
+              'div',
+              { className: 'ss-ac-rulehint' },
+              t('autoCleanExcludeCount')
+                .replace('{n}', String(excludedCount))
+                .replace('{total}', String(workspaces.length)),
+            ),
+          ),
+          React.createElement(
+            'div',
+            { className: 'ss-ac-rule-actions' },
+            excludeOpen
+              ? React.createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ss-ac-linkbtn',
+                    onClick: () => setAllExcluded(excludedCount < workspaces.length),
+                  },
+                  excludedCount >= workspaces.length && workspaces.length > 0
+                    ? t('autoCleanClear')
+                    : t('autoCleanSelectAll'),
+                )
+              : null,
+            React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn tiny quiet', onClick: () => setExcludeOpen((value) => !value) },
+              excludeOpen ? t('autoCleanCollapse') : t('autoCleanExpand'),
+            ),
+          ),
+        ),
+        workspaces.length > 0
+          ? React.createElement(
+              'div',
+              { className: 'ss-ac-exclwrap' + (excludeOpen ? ' is-open' : '') },
+              React.createElement(
+                'div',
+                { className: 'ss-ac-exclinner' },
+                React.createElement(
+                  'div',
+                  { className: 'ss-ac-excllist' },
+                  React.createElement('div', { className: 'ss-acchecks' }, workspaceChecks),
+                ),
+              ),
+            )
+          : null,
+      ),
+    ),
+  );
+
+  const conditionParts = [];
+  if (draft.idleDays > 0) conditionParts.push(t('autoCleanCondIdle').replace('{n}', String(draft.idleDays)));
+  if (draft.sizeMb > 0) conditionParts.push(t('autoCleanCondSize').replace('{n}', String(draft.sizeMb)));
+  if (draft.includeBlank) conditionParts.push(t('autoCleanCondBlank'));
+  const conditionsText =
+    conditionParts.length > 0 ? conditionParts.join(t('autoCleanListSeparator')) : t('autoCleanCondNone');
+  const actionText = t(draft.action === 'archive' ? 'autoCleanArchive' : 'autoCleanTrash');
+  const excludeAllText =
+    excludedCount > 0 ? excludedNames.join(t('autoCleanListSeparator')) : t('autoCleanExcludeNone');
+  const excludeText =
+    excludedCount > 3
+      ? `${excludedNames.slice(0, 3).join(t('autoCleanListSeparator'))} ${t('autoCleanExcludeMore')
+          .replace('{n}', String(excludedCount))
+          .replace('{rest}', String(excludedCount - 3))}`
+      : excludeAllText;
+  const ruleSummaryText = t('autoCleanRuleSummary')
+    .replace('{conditions}', conditionsText)
+    .replace('{action}', actionText)
+    .replace('{exclude}', excludeAllText);
+  const summarySegments = t('autoCleanRuleSummary').split(/\{(?:conditions|action|exclude)\}/);
+  const summaryLabel = (text) =>
+    text ? React.createElement('span', { className: 'ss-ac-rslabel' }, text) : null;
+  const summaryValue = (text) =>
+    React.createElement('span', { className: 'ss-ac-rsval' }, text);
+  const ruleSummary = React.createElement(
+    'div',
+    {
+      className: 'ss-ac-rule-summary' + (draft.enabled ? '' : ' is-off'),
+      ref: summaryRef,
+      tabIndex: draft.enabled ? 0 : -1,
+      'aria-label': ruleSummaryText,
+      onMouseEnter: draft.enabled ? showSummaryTipSoon : undefined,
+      onMouseLeave: draft.enabled ? clearSummaryTip : undefined,
+      onFocus: draft.enabled ? showSummaryTipSoon : undefined,
+      onBlur: draft.enabled ? clearSummaryTip : undefined,
+    },
+    summaryLabel(summarySegments[0]),
+    summaryValue(conditionsText),
+    summaryLabel(summarySegments[1]),
+    summaryValue(actionText),
+    summaryLabel(summarySegments[2]),
+    summaryValue(excludeText),
+    summaryLabel(summarySegments[3]),
+  );
+  const summaryTipRows = [
+    { label: t('autoCleanTipConditions'), value: conditionsText },
+    { label: t('autoCleanTipAction'), value: actionText },
+    { label: t('autoCleanTipExclude'), value: excludeAllText },
+  ];
+  const summaryTipNode = summaryTip
+    ? React.createElement(
+        'div',
+        {
+          className: 'ss-ac-summarytip' + (summaryTip.below ? ' below' : ''),
+          role: 'tooltip',
+          style: {
+            left: summaryTip.left,
+            top: summaryTip.top,
+            width: summaryTip.width,
+            transform: summaryTip.below ? 'none' : 'translateY(-100%)',
+          },
+        },
+        summaryTipRows.map((row) =>
+          React.createElement(
+            'div',
+            { className: 'ss-ac-tiprow', key: row.label },
+            React.createElement('span', { className: 'ss-ac-tiplane' }, row.label),
+            React.createElement('span', { className: 'ss-ac-tipvalue' }, row.value),
+          ),
+        ),
+        React.createElement('span', {
+          className: 'ss-ac-summarytip-tail',
+          style: { left: summaryTip.tailLeft },
+        }),
+      )
+    : null;
+
+  const candidatesSize = candidates.reduce((sum, item) => sum + (Number(item.sizeBytes) || 0), 0);
+  const scope = props.scope || { scanned: 0, running: 0, archived: 0, pinned: 0, current: 0, workspace: 0 };
+  const excludedParts = [];
+  if (scope.running > 0) excludedParts.push(t('autoCleanExcludeRunning').replace('{n}', String(scope.running)));
+  if (scope.archived > 0) excludedParts.push(t('autoCleanExcludeArchived').replace('{n}', String(scope.archived)));
+  if (scope.pinned > 0) excludedParts.push(t('autoCleanExcludePinned').replace('{n}', String(scope.pinned)));
+  if (scope.current > 0) excludedParts.push(t('autoCleanExcludeCurrent').replace('{n}', String(scope.current)));
+  const scannedText = t('autoCleanScanned').replace('{n}', String(Number(scope.scanned) || 0));
+  const idleText = draft.idleDays > 0 ? `${draft.idleDays} ${t('autoCleanDaysUnit')}` : '—';
+  const sizeText = draft.sizeMb > 0 ? `${draft.sizeMb} ${t('autoCleanSizeUnit')}` : '—';
+  const blankText = draft.includeBlank ? t('autoCleanBlankIncluded') : t('autoCleanBlankExcluded');
+  const emptyHint = t('autoCleanEmptyHint')
+    .replace('{days}', idleText)
+    .replace('{size}', sizeText)
+    .replace('{blank}', blankText);
+
+  const emptyNode = React.createElement(
+    'div',
+    { className: 'ss-ac-empty' },
+    React.createElement(
+      'span',
+      { className: 'ss-ac-emptyicon' },
+      React.createElement(
+        'svg',
+        {
+          width: 22,
+          height: 22,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.7,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        React.createElement('path', { d: 'M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5' }),
+        React.createElement('path', { d: 'M4 13.5 6.5 5A2 2 0 0 1 8.4 3.5h7.2A2 2 0 0 1 17.5 5L20 13.5' }),
+        React.createElement('path', { d: 'M4 13.5h4l1.5 2.5h5L16 13.5h4' }),
+      ),
+    ),
+    React.createElement('span', { className: 'ss-ac-emptytitle' }, t('autoCleanEmptyTitle')),
+    React.createElement('span', { className: 'ss-ac-emptyhint' }, emptyHint),
+    React.createElement(
+      'div',
+      { className: 'ss-ac-emptyaction' },
+      blankCount > 0 && draft.enabled
+        ? React.createElement(
+            'button',
+            { type: 'button', className: 'ss-btn tiny quiet ss-ac-emptylink', onClick: onCleanBlank },
+            `${t('autoCleanOnlyBlank')}（${blankCount}）`,
+          )
+        : null,
+    ),
+  );
+
+  const listItems = candidates.map((item) =>
+    React.createElement(
+      draft.enabled ? 'label' : 'div',
+      { className: 'ss-acitem', key: item.id },
+      draft.enabled
+        ? React.createElement('input', {
+            type: 'checkbox',
+            checked: selected.has(item.id),
+            onChange: () => onToggle(item.id),
+          })
+        : null,
+      React.createElement(
+        'span',
+        { className: 'ss-acitemmain' },
+        React.createElement('span', { className: 'ss-acitemtitle' }, item.title || item.id),
+        React.createElement(
+          'span',
+          { className: 'ss-acitemmeta' },
+          React.createElement('span', null, item.workspaceLabel || item.workspaceTitle || ''),
+          React.createElement('span', null, fmtBytes(Number(item.sizeBytes) || 0)),
+          React.createElement('span', null, fmtWhen(item.updatedAt)),
+        ),
+      ),
+      React.createElement('span', { className: 'ss-acreasons' }, item.reasons.map(reasonNode)),
+    ),
+  );
+
+  const preview = React.createElement(
+    'section',
+    { className: 'ss-autocleancard ss-autocleancardpreview' + (draft.enabled ? '' : ' is-off') },
+    React.createElement(
+      'div',
+      { className: 'ss-ac-cardhead' },
+      React.createElement('span', { className: 'ss-ac-cardtitle' }, t('autoCleanPreview')),
+      React.createElement(
+        'span',
+        { className: 'ss-ac-summary' },
+        `${scannedText} · ${t('autoCleanHit').replace('{n}', String(candidates.length))} · ${fmtBytes(candidatesSize)}`,
+      ),
+    ),
+    excludedParts.length > 0
+      ? React.createElement(
+          'div',
+          { className: 'ss-ac-excluded' },
+          t('autoCleanExcludeLine').replace('{items}', excludedParts.join(' / ')),
+        )
+      : null,
+    candidates.length > 0 && draft.enabled
+      ? React.createElement(
+          'div',
+          { className: 'ss-ac-toolbar' },
+          React.createElement(
+            'button',
+            { type: 'button', className: 'ss-btn quiet', onClick: onToggleAll },
+            allSelected ? t('autoCleanClear') : t('autoCleanSelectAll'),
+          ),
+          blankCount > 0
+            ? React.createElement(
+                'button',
+                { type: 'button', className: 'ss-btn quiet', onClick: onCleanBlank },
+                `${t('autoCleanOnlyBlank')}（${blankCount}）`,
+              )
+            : null,
+        )
+      : null,
+    candidates.length > 0
+      ? React.createElement(
+          React.Fragment,
+          null,
+          React.createElement('div', { className: 'ss-aclist' }, listItems),
+        )
+      : emptyNode,
+    !draft.enabled && candidates.length > 0
+      ? React.createElement('div', { className: 'ss-ac-offhint' }, t('autoCleanOffHint'))
+      : null,
+  );
+
+  const resultHasErrors = !!(result && result.errors.length > 0);
+  const resultNode = result
+    ? React.createElement(
+        'div',
+        { className: 'ss-acresult' },
+        React.createElement(
+          'div',
+          { className: 'ss-acresulthead' },
+          React.createElement(
+            'span',
+            { className: 'ss-acresulticon', 'data-tone': resultHasErrors ? 'error' : 'success' },
+            resultHasErrors
+              ? React.createElement(AlertIcon, { size: 18 })
+              : React.createElement(CheckCircleIcon, { size: 18 }),
+          ),
+          React.createElement(
+            'div',
+            null,
+            React.createElement('div', { className: 'ss-acresulttitle' }, t('autoCleanResultTitle')),
+            React.createElement(
+              'div',
+              { className: 'ss-acresultline' },
+              t('autoCleanResultDone').replace('{n}', String(result.done)),
+            ),
+          ),
+        ),
+        resultHasErrors
+          ? React.createElement(
+              'div',
+              { className: 'ss-acresulterrors' },
+              React.createElement(
+                'div',
+                { className: 'ss-acresulterrline' },
+                t('autoCleanResultFailed').replace('{n}', String(result.errors.length)),
+              ),
+              React.createElement(
+                'ul',
+                null,
+                result.errors.slice(0, 8).map((error, index) =>
+                  React.createElement(
+                    'li',
+                    { key: index },
+                    `${error.title || error.sessionId || ''}${error.message ? '：' + error.message : ''}`,
+                  ),
+                ),
+              ),
+              result.errors.length > 8
+                ? React.createElement(
+                    'div',
+                    { className: 'ss-acresultmore' },
+                    t('autoCleanResultMore').replace('{n}', String(result.errors.length - 8)),
+                  )
+                : null,
+            )
+          : null,
+      )
+    : null;
+
+  const foot = result
+    ? React.createElement(
+        'div',
+        { className: 'ss-modalfoot' },
+        React.createElement(
+          'button',
+          { type: 'button', className: 'ss-btn primary', onClick: onClose },
+          t('autoCleanResultClose'),
+        ),
+      )
+    : React.createElement(
+        'div',
+        { className: 'ss-modalfoot' },
+        React.createElement(
+          'div',
+          { className: 'ss-ac-footleft' },
+          draft.enabled
+            ? React.createElement(
+                'span',
+                { className: 'ss-acfootinfo' },
+                selectedCount > 0
+                  ? t('autoCleanSelected')
+                      .replace('{n}', String(selectedCount))
+                      .replace('{size}', fmtBytes(selectedSize))
+                  : '',
+              )
+            : React.createElement('span', { className: 'ss-acfootinfo' }, t('autoCleanOffInfo')),
+        ),
+        draft.enabled
+          ? React.createElement(
+              React.Fragment,
+              null,
+              React.createElement(
+                'button',
+                { type: 'button', className: 'ss-btn', onClick: onClose, ref: cancelRef, disabled: busy },
+                t('cancel'),
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ss-btn primary',
+                  disabled: busy || selectedCount === 0,
+                  onClick: onRun,
+                },
+                busy ? t('autoCleanRunning') : t('autoCleanRun'),
+              ),
+            )
+          : React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn', onClick: onClose, ref: cancelRef, disabled: busy },
+              t('close'),
+            ),
+      );
+
+  return React.createElement(
+    'div',
+    {
+      className: 'ss-overlay',
+      role: 'presentation',
+      onMouseDown: (event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      },
+    },
+    React.createElement(
+      'div',
+      {
+        className: 'ss-modal ss-autocleanmodal' + (result ? ' is-result' : ''),
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': t('autoCleanTitle'),
+      },
+      React.createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'ss-modalclose',
+          onClick: onClose,
+          disabled: busy,
+          'aria-label': t('close'),
+        },
+        '×',
+      ),
+      React.createElement('h3', null, t('autoCleanTitle')),
+      summaryTipNode,
+      React.createElement(
+        'div',
+        { className: 'ss-autocleanbody' },
+        resultNode || React.createElement(React.Fragment, null, rules, ruleSummary, preview),
+      ),
+      foot,
+    ),
+  );
+}
+
 function MainPanel(props) {
   const { t, bridge, getSessions } = props;
+  // 自动整理（P1-1）：默认关闭，打开弹层时按当前规则只读预演，确认后再执行。
+  const [autoCleanOpen, setAutoCleanOpen] = React.useState(false);
+  const [autoCleanDraft, setAutoCleanDraft] = React.useState(null);
+  const [autoCleanSelected, setAutoCleanSelected] = React.useState(() => new Set());
+  const [autoCleanBusy, setAutoCleanBusy] = React.useState(false);
+  const [autoCleanResult, setAutoCleanResult] = React.useState(null);
   // Paint the last snapshot immediately (stale-while-revalidate) instead of an
   // empty page: bootstrap decodes every session log on the host's first call.
   const [boot, setBoot] = React.useState(() => readBootstrapCache());
@@ -5234,6 +6409,7 @@ function MainPanel(props) {
   const bootJsonRef = React.useRef('');
   const [hidden, setHidden] = React.useState(() => new Set());
   const [inventory, setInventory] = React.useState(null);
+  const [profileOverrides, setProfileOverrides] = React.useState([]);
   const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
   // Collapsing keeps the detail block mounted for one short transition so the
   // grid row can animate from 1fr to 0fr before the node is removed.
@@ -5260,6 +6436,7 @@ function MainPanel(props) {
   const notifySaveTimerRef = React.useRef(null);
   const [notifyLog, setNotifyLog] = React.useState(() => readNotifyLog());
   const [notifyVisible, setNotifyVisible] = React.useState(30);
+  const [notifyCollapsed, setNotifyCollapsed] = React.useState(() => readUiPrefs().notifyCollapsed === true);
   const notifyLogRef = React.useRef(null);
   const notifyActionsRef = React.useRef(null);
   const notifyLogLayoutRef = React.useRef({ firstId: null, scrollHeight: 0 });
@@ -5275,6 +6452,9 @@ function MainPanel(props) {
     };
     const onStorage = (event) => {
       if (!event || event.key === NOTIFY_LOG_KEY) setNotifyLog(readNotifyLog());
+      if (event && event.key === UI_PREFS_KEY) {
+        setNotifyCollapsed(readUiPrefs().notifyCollapsed === true);
+      }
     };
     window.addEventListener('dsh-keeper:notify-log', onLog);
     window.addEventListener('storage', onStorage);
@@ -5375,10 +6555,11 @@ function MainPanel(props) {
     if (!logEl || !actionsEl) return undefined;
     const sync = () => {
       const row = logEl.querySelector('.ss-notifylogrow');
-      if (!row) {
+      if (!row || notifyCollapsed || !row.getClientRects().length) {
         actionsEl.style.paddingRight = '';
         return;
       }
+      actionsEl.style.paddingRight = '';
       const delta = actionsEl.getBoundingClientRect().right - row.getBoundingClientRect().right;
       actionsEl.style.paddingRight = delta > 0 ? `${Math.round(delta)}px` : '';
     };
@@ -5406,7 +6587,9 @@ function MainPanel(props) {
       logEl.removeEventListener('scroll', sync);
       window.removeEventListener('resize', sync);
     };
-  }, [notifyLog, notifyVisible, tab]);
+  }, [notifyLog, notifyVisible, tab, notifyCollapsed]);
+
+
 
   React.useEffect(
     () => () => {
@@ -5786,6 +6969,14 @@ function MainPanel(props) {
       })
       .catch(() => {
         if (alive) setInventory({ supported: false, items: [] });
+      });
+    bridge
+      .api('profileOverrides', {})
+      .then((value) => {
+        if (alive) setProfileOverrides(value && Array.isArray(value.overrides) ? value.overrides : []);
+      })
+      .catch(() => {
+        if (alive) setProfileOverrides([]);
       });
     return () => {
       alive = false;
@@ -6291,6 +7482,131 @@ function MainPanel(props) {
     });
   };
 
+  // ---- 自动整理 ----
+  const autoCleanSettings = React.useMemo(
+    () => normalizeAutoCleanSettings(settings.autoClean),
+    [settings.autoClean],
+  );
+
+  const autoCleanWorkspaces = React.useMemo(() => {
+    const list = Array.isArray(boot?.workspaces) ? boot.workspaces : [];
+    const seen = new Set();
+    const out = [];
+    const language = String((bridge && bridge.getLocaleId && bridge.getLocaleId()) || '').toLowerCase();
+    const chinese = language.indexOf('zh') === 0;
+    for (const workspace of list) {
+      const id = String(workspace?.id ?? '');
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const title = String(workspace?.title || id);
+      const label = title === 'default-workspace' && chinese ? t('defaultWorkspace') : title;
+      out.push({ id, label });
+    }
+    return out;
+  }, [boot, t]);
+
+  const activeSessionId = React.useMemo(() => {
+    const snapshot = getSessions && typeof getSessions === 'function' ? getSessions() : null;
+    const list = snapshot && typeof snapshot.getSnapshot === 'function' ? snapshot.getSnapshot() : null;
+    const byId = list && list.byId ? list.byId : {};
+    const found = Object.values(byId).find((row) => row && (row.retainedBy?.mainView ?? 0) > 0);
+    return found ? found.id : null;
+  }, [sessions, getSessions]);
+
+  const autoCleanScope = React.useMemo(
+    () => summarizeAutoCleanScope(sessions, activeSessionId, autoCleanDraft || autoCleanSettings),
+    [sessions, activeSessionId, autoCleanDraft, autoCleanSettings],
+  );
+
+  // 规则修改即时保存到 host 的 state.json（与设置页一致，跨浏览器生效）。
+  const saveAutoClean = async (patch) => {
+    try {
+      const value = await bridge.api('saveSettings', { settings: { autoClean: patch } });
+      if (value?.state?.settings) {
+        setBoot((current) => (current ? { ...current, state: value.state } : current));
+      }
+    } catch (error) {
+      showActionNote(null, error?.message || String(error), true);
+    }
+  };
+
+  const openAutoClean = () => {
+    const normalized = normalizeAutoCleanSettings(settings.autoClean);
+    // Excluded workspaces are a per-run choice; every open starts with none checked.
+    const next = { ...normalized, excludedWorkspaces: [] };
+    const candidates = buildAutoCleanCandidates(sessions, activeSessionId, next);
+    setAutoCleanDraft(next);
+    setAutoCleanSelected(new Set(candidates.map((item) => item.id)));
+    setAutoCleanResult(null);
+    setAutoCleanOpen(true);
+  };
+
+  const patchAutoClean = (patch) => {
+    setAutoCleanDraft((current) => {
+      const base = current || normalizeAutoCleanSettings(settings.autoClean);
+      const next = {
+        ...base,
+        ...patch,
+        excludedWorkspaces: patch.excludedWorkspaces ? [...patch.excludedWorkspaces] : [...base.excludedWorkspaces],
+      };
+      const persist = { ...next, excludedWorkspaces: [] };
+      void saveAutoClean(persist);
+      return next;
+    });
+  };
+
+  const autoCleanPreview = autoCleanDraft
+    ? buildAutoCleanCandidates(sessions, activeSessionId, autoCleanDraft)
+    : [];
+  const autoCleanBadgeCount = autoCleanSettings.enabled
+    ? buildAutoCleanCandidates(sessions, activeSessionId, autoCleanSettings).length
+    : 0;
+
+  const toggleAutoCleanItem = (id) => {
+    setAutoCleanSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllAutoClean = () => {
+    const all = autoCleanPreview.length > 0 && autoCleanPreview.every((item) => autoCleanSelected.has(item.id));
+    setAutoCleanSelected(all ? new Set() : new Set(autoCleanPreview.map((item) => item.id)));
+  };
+
+  const runAutoClean = async () => {
+    if (autoCleanBusy || autoCleanSelected.size === 0) return;
+    if (!autoCleanDraft || !autoCleanDraft.enabled) return;
+    const rows = autoCleanPreview.filter((item) => autoCleanSelected.has(item.id));
+    const mode = autoCleanDraft?.action === 'trash' ? 'trash' : 'archive';
+    if (rows.length > 100) {
+      showActionNote(null, t('autoCleanTooMany'), true);
+      return;
+    }
+    setAutoCleanBusy(true);
+    try {
+      const value = await bridge.api('deleteSessions', { sessionIds: rows.map((row) => row.id), mode });
+      const doneRows = Array.isArray(value?.done) ? value.done : [];
+      const done = doneRows.length;
+      const errors = (Array.isArray(value?.errors) ? value.errors : []).map((error) => {
+        const row = rows.find((item) => item.id === error.sessionId);
+        return { ...error, title: row ? row.title : '' };
+      });
+      setAutoCleanResult({ done, errors });
+      const message = done > 0
+        ? t(mode === 'trash' ? 'autoCleanDoneTrashed' : 'autoCleanDoneArchived').replace('{n}', String(done))
+        : t('autoCleanFailed');
+      notifyNote(null, message, errors.length > 0 ? (done > 0 ? 'warning' : 'error') : 'success');
+      refresh();
+    } catch (error) {
+      showActionNote(null, error?.message || String(error), true);
+    } finally {
+      setAutoCleanBusy(false);
+    }
+  };
+
   const groupKeyOf = (group) => String(group.id || group.title || '');
   // The built-in default workspace is titled "default-workspace" by the host;
   // in the Chinese UI show its localized name and keep the raw title on hover.
@@ -6654,7 +7970,7 @@ function MainPanel(props) {
       null,
       React.createElement(
         'div',
-        { className: 'ss-toolbar' },
+        { className: 'ss-toolbar ss-sessiontoolbar' },
         React.createElement('input', {
           className: 'ss-input',
           type: 'search',
@@ -6716,35 +8032,64 @@ function MainPanel(props) {
               )
             : null,
         ),
-        React.createElement('button', { type: 'button', className: 'ss-btn quiet', disabled: busy, onClick: refresh }, t('refresh')),
         React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'ss-btn quiet',
-            title: t('quickJumpKeysHint'),
-            onClick: () => {
-              if (bridge && typeof bridge.quickJump === 'function') bridge.quickJump();
+          'div',
+          { className: 'ss-sessionactions' },
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-btn quiet ss-iconbtn',
+              disabled: busy,
+              'aria-label': t('refresh'),
+              onClick: (event) => {
+                refresh();
+                notifyNote(event.currentTarget, t('refreshed'));
+              },
             },
-          },
-          t('quickJump'),
-          qjKeys.length > 0 ? React.createElement('kbd', { className: 'ss-kbd' }, formatShortcutKeys(qjKeys)) : null,
-        ),
-        React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'ss-btn',
-            disabled: busy || blankSessions.length === 0,
-            title: blankSessions.length === 0 ? t('autoCleanEmpty') : undefined,
-            onClick: askCleanBlank,
-          },
-          t('autoClean'),
+            React.createElement(ResetIcon, { size: 15 }),
+          ),
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-btn quiet ss-icontextbtn',
+              title: t('quickJump')
+                + (qjKeys.length > 0 ? ' (' + formatShortcutKeys(qjKeys) + ')' : '')
+                + ' · '
+                + t('quickJumpKeysHint'),
+              onClick: () => {
+                if (bridge && typeof bridge.quickJump === 'function') bridge.quickJump();
+              },
+            },
+            React.createElement(JumpIcon, { size: 15 }),
+            t('quickJump'),
+          ),
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-btn',
+              disabled: busy,
+              onClick: openAutoClean,
+            },
+            t('autoClean'),
+            autoCleanBadgeCount > 0
+              ? React.createElement(
+                  'span',
+                  { className: 'ss-btnbadge' },
+                  autoCleanBadgeCount > 99 ? '99+' : String(autoCleanBadgeCount),
+                )
+              : null,
+          ),
         ),
       ),
       React.createElement(
         'div',
-        { className: 'ss-scopefilter', role: 'group', 'aria-label': t('sessionFilterLabel') },
+        { className: 'ss-sessionfilters' },
+        React.createElement(
+          'div',
+          { className: 'ss-scopefilter', role: 'group', 'aria-label': t('sessionFilterLabel') },
         [
           ['all', t('scopeAll')],
           ['running', t('running')],
@@ -6820,16 +8165,13 @@ function MainPanel(props) {
                 ),
               ),
             )
-          : React.createElement(
-              React.Fragment,
-              null,
-              t('total')
-                .replace('{n}', String(sessions.length))
-                .replace('{size}', fmtBytes(totalSize)),
-              blankSessions.length > 0
-                ? React.createElement('span', null, '· ' + t('blank') + ' ' + String(blankSessions.length))
-                : null,
-            ),
+          : (t('total')
+              .replace('{n}', String(sessions.length))
+              .replace('{size}', fmtBytes(totalSize))
+            + (blankSessions.length > 0
+              ? ' · ' + t('blank') + ' ' + String(blankSessions.length)
+              : '')),
+        ),
       ),
       React.createElement(
         'div',
@@ -7104,10 +8446,25 @@ function MainPanel(props) {
     return statusFilter === 'enabled' ? enabled : !enabled;
   };
 
+  // DSH-internal virtual nodes (for example cordis:include) have no bundle
+  // metadata and use a loader-builtin module name prefix; the third-party
+  // fallback must not claim them. readOnlyReason alone says nothing about
+  // provenance, so it is not used here.
+  const isInternalNode = (item) =>
+    Boolean(
+      item &&
+        item.official !== true &&
+        !item.availability &&
+        !item.source &&
+        !item.bundle &&
+        /^(?:cordis|dsh|plugin):/i.test(String(item.moduleName || '')),
+    );
+
   const originKeyOf = (item) => {
     if (!item) return 'builtin';
     if (item.readOnlyReason === 'preset-managed') return 'preset';
     if (isHostBundle(item)) return 'builtin';
+    if (isInternalNode(item)) return 'builtin';
     if (item.official === true) return 'official';
     if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return 'official';
     if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return 'local';
@@ -7143,53 +8500,29 @@ function MainPanel(props) {
     return source;
   };
 
-  const panelOrigin = (item) => {
-    if (!item) return t('panelBuiltin');
-    // Rows an Agent preset contributes and the plugin manager does not own.
-    if (item.readOnlyReason === 'preset-managed') return t('panelPreset');
-    // Supplied by the DSH installation itself.
-    if (isHostBundle(item)) return t('panelBuiltin');
-    // Shipped optional bundles and the official on-demand catalog.
-    if (item.official === true) return t('panelOfficial');
-    // Preset compositions reference DeepSeek scoped packages without bundle metadata.
-    if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return t('panelOfficial');
-    if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return t('panelLocal');
-    if (Array.isArray(item.presets) && item.presets.length > 0) return t('panelPreset');
-    return t('panelThirdParty');
+  const ORIGIN_LABELS = {
+    builtin: 'panelBuiltin',
+    official: 'panelOfficial',
+    local: 'panelLocal',
+    preset: 'panelPreset',
+    thirdparty: 'panelThirdParty',
   };
+
+  const panelOrigin = (item) => t(ORIGIN_LABELS[originKeyOf(item)] || 'panelThirdParty');
 
   // Bundles the installation itself ships (core tools, services and built-in
-  // panels) all carry the DSH version; that is their real version, so it stays
-  // under the name while the origin/compatibility chips live on the right.
+  // panels) all carry the DSH version; that stays as the inline meta version.
   const isHostBundle = (item) => Boolean(item && item.availability === 'installation');
-
-  const panelOriginTone = (item) => {
-    if (!item || isHostBundle(item)) return 'off';
-    if (item.readOnlyReason === 'preset-managed') return 'off';
-    if (item.official === true) return 'scope-global';
-    if (/^@deepseek-ai\//i.test(String(item.moduleName || ''))) return 'scope-global';
-    if (item.source && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return 'off';
-    return '';
-  };
-
-  const renderPanelMeta = (item) => {
-    if (!item || !item.version) return null;
-    return React.createElement('span', { className: 'ss-meta' }, 'v' + item.version);
-  };
-
-  // 列表与详情必须使用同一套来源判定：无 item 的宿主内置行也要显示「内置」，
-  // 不能因为拿不到 inventory 行就把来源徽标整个省略。
-  const panelOriginChip = (item) =>
-    React.createElement('span', { className: 'ss-tag ' + panelOriginTone(item) }, panelOrigin(item));
 
   const compatInfo = (panelId, item) => {
     const own = panelId === PANEL_ID || (item && item.bundle === 'dsh-keeper-plugin');
     if (own) {
       const state = compatibilityState(boot);
       const tone = state.satisfied === true ? 'on' : state.satisfied === false ? 'failed' : 'warn';
-      return { text: compatibilityLabel(boot, t), reason: compatibilityReasonLabel(boot, t), tone, range: state.range || '' };
+      const reason = state.satisfied === true ? '' : compatibilityReasonLabel(boot, t);
+      return { text: compatibilityLabel(boot, t), reason, tone, range: state.range || '' };
     }
-    if (!item || isHostBundle(item)) {
+    if (!item || isHostBundle(item) || isInternalNode(item)) {
       return { text: t('compatOk'), reason: t('compatHostHint'), tone: 'on', range: '' };
     }
     const preset = item.readOnlyReason === 'preset-managed';
@@ -7221,12 +8554,13 @@ function MainPanel(props) {
   };
 
   const renderPanelInlineMeta = (panelId, item) => {
-    const nodes = [];
-    const version = renderPanelMeta(item);
-    if (version) nodes.push(version);
-    const origin = panelOriginChip(item);
-    if (origin) nodes.push(origin);
-    return React.createElement('span', { className: 'ss-meta ss-panelinline' }, nodes);
+    const version = item && item.version ? 'v' + item.version : '';
+    const origin = panelOrigin(item);
+    return React.createElement(
+      'span',
+      { className: 'ss-meta ss-panelinline' },
+      version ? version + ' · ' + origin : origin,
+    );
   };
 
   const panelStatus = (item) => {
@@ -7255,14 +8589,30 @@ function MainPanel(props) {
   const panelPhaseNode = (item) => {
     const phase = item && item.fiberPhase;
     const known = ['pending', 'loading', 'active', 'failed', 'unloading'];
+    const disabled = !!(item && item.enabled === false && !phase);
     const tone = !item
       ? 'builtin'
       : phase
         ? (known.includes(phase) ? phase : 'unknown')
-        : item.enabled === false
+        : disabled
           ? 'notloaded'
           : 'unknown';
-    return React.createElement('span', { className: `ss-phase ss-phase-${tone}` }, panelPhaseText(item));
+    const state = React.createElement(
+      'span',
+      { key: 'state', className: `ss-phase ss-phase-${tone}` },
+      panelPhaseText(item),
+    );
+    if (!disabled) return state;
+    return React.createElement(
+      'span',
+      { className: 'ss-phasewrap' },
+      state,
+      React.createElement(
+        'span',
+        { key: 'reason', className: 'ss-phasereason' },
+        `（${panelDisabledReasonText(item)}）`,
+      ),
+    );
   };
 
   const panelReadOnlyText = (item) => {
@@ -7270,7 +8620,39 @@ function MainPanel(props) {
     if (!reason) return '—';
     if (reason === 'management-required') return t('panelStateReadOnly');
     if (reason === 'unaddressable') return t('panelStateUnaddressable');
+    if (reason === 'preset-managed') return t('panelStatePresetManaged');
     return String(reason);
+  };
+
+  const panelPatchOverride = (item) => {
+    if (!item || !profileOverrides.length) return null;
+    const ids = new Set();
+    const add = (value) => {
+      if (typeof value === 'string' && value) ids.add(value);
+    };
+    add(item.entryId);
+    add(item.key);
+    add(item.id);
+    let cursor = item.entryId || item.id || '';
+    while (cursor.includes(':')) {
+      cursor = cursor.slice(cursor.indexOf(':') + 1);
+      add(cursor);
+    }
+    return profileOverrides.find((row) => row && ids.has(row.id)) || null;
+  };
+
+  const panelDisabledReasonText = (item) => {
+    if (!item) return '—';
+    const reason = item.readOnlyReason;
+    if (reason === 'management-required') return t('panelReasonManaged');
+    if (reason === 'preset-managed') return t('panelReasonPreset');
+    if (reason === 'unaddressable') return t('panelReasonUnaddressable');
+    const override = panelPatchOverride(item);
+    if (override) {
+      if (override.conditional) return t('panelReasonConditional');
+      return override.disabled ? t('panelReasonManualDisabled') : t('panelReasonDefaultDisabled');
+    }
+    return t('panelReasonDefaultDisabled');
   };
 
   const DETAIL_ANIM_MS = 280;
@@ -7703,6 +9085,13 @@ function MainPanel(props) {
     }
     if (item) {
       const toggleable = canTogglePlugin(item);
+      const uninstallable = canUninstallPlugin(item);
+      if (!uninstallable) {
+        nodes.push(React.createElement('span', { key: 'uninstall', className: 'ss-tag off', title: uninstallReason(item) }, t('cannotUninstall')));
+      }
+      nodes.push(
+        React.createElement('span', { key: 'divider', className: 'ss-rowdivider', 'aria-hidden': 'true' }),
+      );
       nodes.push(
         React.createElement(
           'button',
@@ -7714,20 +9103,22 @@ function MainPanel(props) {
             title: isSelfEntry(item) ? t('selfPlugin') : item.readOnlyReason ? t('readonlyPlugin') : undefined,
             onClick: () => togglePluginEnabled(item),
           },
+          React.createElement(item.enabled === true ? BanIcon : CheckCircleIcon, {
+            size: 14,
+            className: 'ss-btnicon ' + (item.enabled === true ? 'ss-icon-muted' : 'ss-icon-success'),
+          }),
           item.enabled === true ? t('disablePlugin') : t('enablePlugin'),
         ),
       );
-      if (canUninstallPlugin(item)) {
+      if (uninstallable) {
         nodes.push(
           React.createElement(
             'button',
             { key: 'uninstall', type: 'button', className: 'ss-btn tiny danger', disabled: busy, onClick: () => askUninstallPlugin(item) },
-            React.createElement(PackageMinusIcon, { size: 14, className: 'ss-btnicon' }),
+            React.createElement(TrashIcon, { size: 14, className: 'ss-btnicon' }),
             t('uninstallPlugin'),
           ),
         );
-      } else {
-        nodes.push(React.createElement('span', { key: 'uninstall', className: 'ss-tag off', title: uninstallReason(item) }, t('cannotUninstall')));
       }
     } else {
       nodes.push(React.createElement('span', { key: 'uninstall', className: 'ss-tag off', title: uninstallReason(item) }, t('cannotUninstall')));
@@ -7920,7 +9311,7 @@ function MainPanel(props) {
           React.createElement(Switch, {
             checked:
               typeof override.checked === 'boolean' ? override.checked : !hiddenIds.has(id),
-            label,
+            label: t('panelEntryToggle').replace('{name}', label),
             title: override.title || t('panelEntryHint'),
             disabled: busy || override.disabled === true,
             onChange: () => togglePanel(id),
@@ -8246,7 +9637,7 @@ function MainPanel(props) {
                 ...managementControls(item, panel.id),
                 React.createElement(Switch, {
                   checked: !hiddenIds.has(panel.id),
-                  label: panel.label || panel.id,
+                  label: t('panelEntryToggle').replace('{name}', panel.label || panel.id),
                   title: t('panelEntryHint'),
                   disabled: busy,
                   onChange: () => togglePanel(panel.id),
@@ -8763,7 +10154,7 @@ function MainPanel(props) {
       React.createElement('div', { className: 'ss-hint ss-notifyintro' }, t('notifySubtitle')),
       React.createElement(
         'div',
-        { className: 'ss-card ss-notifycard' },
+        { className: 'ss-card ss-notifycard' + (notifyCollapsed ? ' ss-notifycard-collapsed' : '') },
         React.createElement(
           'h4',
           null,
@@ -8778,8 +10169,41 @@ function MainPanel(props) {
                 t('notifyUnreadN').split('{n}')[1],
               )
             : null,
+          notifyCollapsed && notifyLog.length > 0
+            ? React.createElement(
+                'span',
+                { className: 'ss-notifycollapsedcount' },
+                t('notifyCollapsedCount').replace('{n}', String(notifyLog.length)),
+              )
+            : null,
+          notifyCollapsed || notifyLog.length > 0
+            ? React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ss-notifytoggle',
+                  'aria-expanded': !notifyCollapsed,
+                  onClick: () => {
+                    const next = !notifyCollapsed;
+                    setNotifyCollapsed(next);
+                    writeUiPrefs({ notifyCollapsed: next });
+                  },
+                },
+                React.createElement(ChevronDownIcon, {
+                  size: 12,
+                  className: 'ss-notifychevron' + (notifyCollapsed ? '' : ' open'),
+                }),
+                React.createElement('span', null, notifyCollapsed ? t('notifyExpand') : t('notifyCollapse')),
+              )
+            : null,
         ),
-        React.createElement('div', { className: 'ss-hint' }, t('notifyCenterHint')),
+        React.createElement(
+          'div',
+          { className: 'ss-notifybody' },
+          React.createElement(
+            'div',
+            { className: 'ss-notifybodyinner' },
+            React.createElement('div', { className: 'ss-hint' }, t('notifyCenterHint')),
         row(
           t('notifyRecordLabel'),
           t('notifyRecordHint'),
@@ -8938,11 +10362,13 @@ function MainPanel(props) {
                 'span',
                 { className: 'ss-notifytotal' },
                 t('notifyTotalN').replace('{n}', String(notifyLog.length)),
-                notifyShown < notifyLog.length
+                notifyShown < notifyLog.length && !notifyCollapsed
                   ? ' · ' + t('notifyShowingRecentN').replace('{n}', String(notifyShown))
                   : '',
               )
             : null,
+        ),
+        ),
         ),
       ),
       React.createElement(
@@ -9379,6 +10805,34 @@ function MainPanel(props) {
           onSetDefault: saveExportDefault,
         })
       : null,
+    autoCleanOpen && autoCleanDraft
+      ? React.createElement(AutoCleanDialog, {
+          t,
+          draft: autoCleanDraft,
+          workspaces: autoCleanWorkspaces,
+          scope: autoCleanScope,
+          candidates: autoCleanPreview,
+          selected: autoCleanSelected,
+          blankCount: blankSessions.length,
+          busy: autoCleanBusy,
+          result: autoCleanResult,
+          onToggle: toggleAutoCleanItem,
+          onToggleAll: toggleAllAutoClean,
+          onPatch: patchAutoClean,
+          onRun: runAutoClean,
+          onClose: () => {
+            if (!autoCleanBusy) {
+              setAutoCleanOpen(false);
+              setAutoCleanResult(null);
+            }
+          },
+          onCleanBlank: () => {
+            setAutoCleanOpen(false);
+            setAutoCleanResult(null);
+            askCleanBlank();
+          },
+        })
+      : null,
     showBackTop
       ? React.createElement(
           Tip,
@@ -9452,7 +10906,7 @@ function SettingsPage(props) {
   const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
   const hidden = new Set(boot?.state?.hiddenPanels ?? []);
   const paths = boot?.paths ?? {};
-  const version = boot?.version ?? '0.1.7';
+  const version = boot?.version ?? '0.1.8';
   const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
@@ -9727,7 +11181,6 @@ function SettingsPage(props) {
         'div',
         { className: 'ss-settingshead' },
         React.createElement('h2', { className: 'ss-title' }, t('settingsTitle')),
-        React.createElement('div', { className: 'ss-sub' }, t('settingsSubtitle')),
       ),
       !boot
         ? React.createElement('div', { className: 'ss-empty' }, t('loading'))
