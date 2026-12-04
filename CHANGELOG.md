@@ -2,6 +2,17 @@
 
 DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 新增
+
+- 会话自动整理执行后，结果会写入通知中心（「自动整理」类型，按已读记录，受记录开关与保留时长约束）。
+- 新增 node:test 单元测试与 GitHub Actions CI（自动整理候选、通知策略、语法与打包校验）。
+
+### 优化
+
+- 会话自动整理默认大小阈值从 100 MB 调整为 10 MB。
+
 ## [0.1.8] - 2026-12-04
 
 ### 新增

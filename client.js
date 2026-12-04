@@ -160,6 +160,7 @@ const DICT = {
     notifyDone: '任务完成',
     notifyAsk: '等待操作',
     notifyInterrupt: '异常打断',
+    notifyCleanup: '自动整理',
     notifySystem: '系统通知',
     notifySystemHint: '打开后，只有当 DSH 在后台或失焦时，你才会收到横幅提示。',
     notifyBehavior: '通知点击',
@@ -724,6 +725,7 @@ const DICT = {
     notifyDone: 'Task finished',
     notifyAsk: 'Waiting for input',
     notifyInterrupt: 'Interrupted',
+    notifyCleanup: 'Cleanup',
     notifySystem: 'System notification',
     notifySystemHint: 'When on, banners appear only while DSH is in the background or unfocused.',
     notifyBehavior: 'Notification click',
@@ -3666,7 +3668,7 @@ function normalizeAutoCleanSettings(value) {
   return {
     enabled: raw.enabled === true,
     idleDays: clampInt(raw.idleDays, 0, 3650, 30),
-    sizeMb: clampInt(raw.sizeMb, 0, 102400, 100),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 10),
     includeBlank: raw.includeBlank === true,
     action: AUTO_CLEAN_ACTIONS.includes(raw.action) ? raw.action : 'archive',
     excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)
@@ -7599,6 +7601,28 @@ function MainPanel(props) {
         ? t(mode === 'trash' ? 'autoCleanDoneTrashed' : 'autoCleanDoneArchived').replace('{n}', String(done))
         : t('autoCleanFailed');
       notifyNote(null, message, errors.length > 0 ? (done > 0 ? 'warning' : 'error') : 'success');
+      if (notifySettings.recordEnabled !== false) {
+        const summary = [
+          done > 0 ? message : '',
+          errors.length > 0 ? t('autoCleanResultFailed').replace('{n}', String(errors.length)) : '',
+        ].filter(Boolean).join(' · ');
+        appendNotifyLog(
+          {
+            id: 'cleanup-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+            kind: 'cleanup',
+            sessionId: null,
+            workspaceId: null,
+            workspace: '',
+            title: t('autoCleanTitle'),
+            summary: summary || t('autoCleanFailed'),
+            at: Date.now(),
+            read: true,
+            muted: false,
+          },
+          notifySettings.historyDays,
+        );
+        setNotifyLog(readNotifyLog());
+      }
       refresh();
     } catch (error) {
       showActionNote(null, error?.message || String(error), true);
@@ -10285,9 +10309,11 @@ function MainPanel(props) {
                     { className: 'ss-notifylogkind' },
                     item.kind === 'done'
                       ? t('notifyDone')
-                      : item.kind === 'ask'
-                        ? t('notifyAsk')
-                        : t('notifyInterrupt'),
+                      : item.kind === 'cleanup'
+                        ? t('notifyCleanup')
+                        : item.kind === 'ask'
+                          ? t('notifyAsk')
+                          : t('notifyInterrupt'),
                   ),
                   React.createElement(
                     'span',

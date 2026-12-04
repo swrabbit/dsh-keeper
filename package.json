@@ -8,6 +8,10 @@
   "author": "supaleyer <wl94011@163.com>",
   "license": "MIT",
   "private": false,
+  "scripts": {
+    "test": "node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js",
+    "check": "node --check index.js && node --check client.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/swrabbit/dsh-keeper.git"

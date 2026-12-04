@@ -1,0 +1,90 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const clientSrc = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
+const hostSrc = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
+
+function extractConst(source, name) {
+  const start = source.indexOf(`const ${name} =`);
+  if (start < 0) throw new Error(`missing const ${name}`);
+  const end = source.indexOf(';', start);
+  if (end < 0) throw new Error(`unterminated const ${name}`);
+  return source.slice(start, end + 1);
+}
+
+function extractFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  if (start < 0) throw new Error(`missing function ${name}`);
+  let depth = 0;
+  for (let i = source.indexOf('{', start); i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(`unbalanced function ${name}`);
+}
+
+export function loadHostAutoClean() {
+  const code = [
+    extractConst(hostSrc, 'AUTO_CLEAN_ACTIONS'),
+    extractFunction(hostSrc, 'normalizeAutoCleanSettings'),
+  ].join('\n');
+  return new Function(`${code}\nreturn { normalizeAutoCleanSettings };`)();
+}
+
+export function loadClientAutoClean() {
+  const code = [
+    extractConst(clientSrc, 'AUTO_CLEAN_ACTIONS'),
+    extractFunction(clientSrc, 'normalizeAutoCleanSettings'),
+    extractFunction(clientSrc, 'buildAutoCleanCandidates'),
+  ].join('\n');
+  return new Function(
+    `${code}\nreturn { normalizeAutoCleanSettings, buildAutoCleanCandidates };`,
+  )();
+}
+
+export function loadNotify() {
+  const names = [
+    'readNotifyLog',
+    'publishNotifyLog',
+    'notifyRetentionCutoff',
+    'pruneNotifyLogEntries',
+    'sweepNotifyLog',
+    'appendNotifyLog',
+    'markNotifyLogRead',
+  ];
+  const code = [
+    extractConst(clientSrc, 'NOTIFY_LOG_KEY'),
+    extractConst(clientSrc, 'NOTIFY_LOG_LIMIT'),
+    ...names.map((name) => extractFunction(clientSrc, name)),
+  ].join('\n');
+
+  const storage = new Map();
+  const events = [];
+  const fakeWindow = {
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+    },
+    dispatchEvent: (event) => events.push(event),
+  };
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init && init.detail;
+    }
+  }
+
+  const factory = new Function(
+    'window',
+    'CustomEvent',
+    `${code}\nreturn { NOTIFY_LOG_KEY, NOTIFY_LOG_LIMIT, readNotifyLog, publishNotifyLog, pruneNotifyLogEntries, sweepNotifyLog, appendNotifyLog, markNotifyLogRead };`,
+  );
+  return Object.assign(factory(fakeWindow, FakeCustomEvent), { storage, events });
+}

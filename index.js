@@ -103,7 +103,7 @@ const DEFAULT_SETTINGS = {
   notifications: { ...NOTIFY_DEFAULTS },
   // Manual "auto clean" suggestions; the client only previews and executes
   // after an explicit confirmation, never on a background timer.
-  autoClean: { enabled: false, idleDays: 30, sizeMb: 100, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
+  autoClean: { enabled: false, idleDays: 30, sizeMb: 10, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
 };
 
 function normalizeSoundEntry(value) {
@@ -1613,7 +1613,7 @@ function normalizeAutoCleanSettings(value) {
   return {
     enabled: raw.enabled === true,
     idleDays: clampInt(raw.idleDays, 0, 3650, 30),
-    sizeMb: clampInt(raw.sizeMb, 0, 102400, 100),
+    sizeMb: clampInt(raw.sizeMb, 0, 102400, 10),
     includeBlank: raw.includeBlank === true,
     action: AUTO_CLEAN_ACTIONS.includes(raw.action) ? raw.action : 'archive',
     excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)
