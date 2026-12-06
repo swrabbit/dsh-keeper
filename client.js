@@ -1447,6 +1447,10 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-previewtoggle:hover{text-decoration:underline}
 .ss-modalpreview{max-height:40vh;overflow:auto}
 .ss-modaldesc + .ss-modalpreview{margin-top:6px}
+.ss-confirmsizes{max-height:180px;overflow:auto;margin-top:6px;padding-top:6px;border-top:1px solid var(--dsw-alias-border-l1);display:flex;flex-direction:column;gap:6px}
+.ss-confirmsize{display:flex;align-items:baseline;gap:12px;min-width:0;font-size:12px}
+.ss-confirmsizetitle{color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ss-confirmsizesize{margin-left:auto;flex:none;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .ss-modalfoot{display:flex;justify-content:flex-end;gap:8px}
 .ss-modal.ss-exportmodal{width:min(520px,calc(100vw - 48px))}
 .ss-dialoghint{margin:-6px 0 14px;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.55}
@@ -3361,7 +3365,7 @@ function publishSettingsPatch(patch) {
 }
 
 function ConfirmDialog(props) {
-  const { t, title, body, details, preview, confirmLabel, danger, icon, iconDanger, onCancel, onConfirm } = props;
+  const { t, title, body, details, items, preview, confirmLabel, danger, icon, iconDanger, onCancel, onConfirm } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
   React.useEffect(() => {
@@ -3403,6 +3407,7 @@ function ConfirmDialog(props) {
       ),
       React.createElement('p', null, body),
       (Array.isArray(details) && details.length > 0) ||
+      (Array.isArray(items) && items.length > 0) ||
       (preview && Array.isArray(preview.items) && preview.items.length > 0)
         ? React.createElement(
             'div',
@@ -3412,6 +3417,20 @@ function ConfirmDialog(props) {
                   'div',
                   { className: 'ss-modaldesc' },
                   details.map((line, index) => React.createElement('div', { key: index }, line)),
+                )
+              : null,
+            Array.isArray(items) && items.length > 0
+              ? React.createElement(
+                  'div',
+                  { className: 'ss-confirmsizes' },
+                  items.map((item) =>
+                    React.createElement(
+                      'div',
+                      { key: item.key ?? item.title, className: 'ss-confirmsize' },
+                      React.createElement('span', { className: 'ss-confirmsizetitle', title: item.title }, item.title),
+                      React.createElement('span', { className: 'ss-confirmsizesize' }, item.meta),
+                    ),
+                  ),
                 )
               : null,
             preview && Array.isArray(preview.items) && preview.items.length > 0
@@ -7159,10 +7178,14 @@ function MainPanel(props) {
     if (workspaceNames.length > 0) {
       details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
     }
-    const preview = {
-      prefix: t('deleteSessionList').replace('{names}', ''),
-      items: rows.map((session) => session.title || session.id),
-    };
+    const items = rows
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((session) => ({
+        key: session.id,
+        title: session.title || session.id,
+        meta: fmtBytes(Number(session.sizeBytes) || 0),
+      }));
     const nameById = Object.fromEntries(rows.map((session) => [session.id, session.title || '']));
 
     if (mode === 'trash') {
@@ -7207,7 +7230,7 @@ function MainPanel(props) {
           .replace('{n}', String(rows.length || ids.length))
           .replace('{size}', fmtBytes(size)),
         details,
-        preview,
+        items,
         confirmLabel: t('moveToTrash'),
         onConfirm: async () => {
           setConfirm(null);
@@ -7248,7 +7271,7 @@ function MainPanel(props) {
         .replace('{n}', String(rows.length || ids.length))
         .replace('{size}', fmtBytes(size)),
       details,
-      preview,
+      items,
       danger: true,
       onConfirm: async () => {
         setConfirm(null);
@@ -7335,10 +7358,14 @@ function MainPanel(props) {
     if (workspaceNames.length > 0) {
       details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
     }
-    const preview = {
-      prefix: t('purgeSessionList').replace('{names}', ''),
-      items: rows.map((entry) => entry.title || entry.sessionId),
-    };
+    const items = rows
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry) => ({
+        key: entry.sessionId,
+        title: entry.title || entry.sessionId,
+        meta: fmtBytes(Number(entry.sizeBytes) || 0),
+      }));
     const nameById = Object.fromEntries(rows.map((entry) => [entry.sessionId, entry.title || '']));
     const runPurge = () =>
       run(async () => {
@@ -7366,7 +7393,7 @@ function MainPanel(props) {
       icon: TrashIcon,
       body: t('confirmPurgeBody').replace('{n}', String(rows.length)).replace('{size}', fmtBytes(size)),
       details,
-      preview,
+      items,
       danger: true,
       onConfirm: async () => {
         setConfirm(null);
@@ -7384,10 +7411,14 @@ function MainPanel(props) {
     if (workspaceNames.length > 0) {
       details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
     }
-    const preview = {
-      prefix: t('purgeSessionList').replace('{names}', ''),
-      items: trash.map((entry) => entry.title || entry.sessionId),
-    };
+    const items = trash
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry) => ({
+        key: entry.sessionId,
+        title: entry.title || entry.sessionId,
+        meta: fmtBytes(Number(entry.sizeBytes) || 0),
+      }));
     const nameById = Object.fromEntries(trash.map((entry) => [entry.sessionId, entry.title || '']));
     const runEmpty = () =>
       run(async () => {
@@ -7414,7 +7445,7 @@ function MainPanel(props) {
       icon: TrashIcon,
       body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize)),
       details,
-      preview,
+      items,
       danger: true,
       onConfirm: async () => {
         setConfirm(null);
@@ -7461,10 +7492,14 @@ function MainPanel(props) {
     if (workspaceNames.length > 0) {
       details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
     }
-    const preview = {
-      prefix: t('deleteSessionList').replace('{names}', ''),
-      items: blankSessions.map((session) => session.title || session.id),
-    };
+    const items = blankSessions
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((session) => ({
+        key: session.id,
+        title: session.title || session.id,
+        meta: fmtBytes(Number(session.sizeBytes) || 0),
+      }));
     if (!settings.confirmPurge) {
       void cleanBlank();
       return;
@@ -7476,7 +7511,7 @@ function MainPanel(props) {
         .replace('{n}', String(blankSessions.length))
         .replace('{size}', fmtBytes(size)),
       details,
-      preview,
+      items,
       onConfirm: async () => {
         setConfirm(null);
         await cleanBlank();
@@ -10797,6 +10832,7 @@ function MainPanel(props) {
           title: confirm.title,
           body: confirm.body,
           details: confirm.details ?? null,
+          items: confirm.items ?? null,
           preview: confirm.preview ?? null,
           danger: confirm.danger === true,
           icon: confirm.icon ?? null,
@@ -11132,10 +11168,14 @@ function SettingsPage(props) {
     if (workspaceNames.length > 0) {
       details.push(React.createElement('div', null, t('deleteWorkspaces').replace('{names}', workspaceNames.join('、'))));
     }
-    const preview = {
-      prefix: t('purgeSessionList').replace('{names}', ''),
-      items: trash.map((entry) => entry.title || entry.sessionId),
-    };
+    const items = trash
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry) => ({
+        key: entry.sessionId,
+        title: entry.title || entry.sessionId,
+        meta: fmtBytes(Number(entry.sizeBytes) || 0),
+      }));
     const runEmpty = async () => {
       setBusy(true);
       try {
@@ -11168,7 +11208,7 @@ function SettingsPage(props) {
       icon: TrashIcon,
       body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(size)),
       details,
-      preview,
+      items,
       danger: true,
       onConfirm: () => {
         setConfirm(null);
@@ -11447,6 +11487,7 @@ function SettingsPage(props) {
             title: confirm.title,
             body: confirm.body,
             details: confirm.details,
+            items: confirm.items ?? null,
             preview: confirm.preview,
             danger: confirm.danger === true,
             icon: confirm.icon ?? null,

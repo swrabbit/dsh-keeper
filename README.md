@@ -217,6 +217,7 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 **优化**
 
 - 会话自动整理默认大小阈值从 100 MB 调整为 10 MB。
+- 删除会话、清理空会话、清空回收站与彻底删除的确认框会逐项列出会话名与大小；长列表限高滚动。
 
 ### 0.1.8 - 2026-12-04
 
