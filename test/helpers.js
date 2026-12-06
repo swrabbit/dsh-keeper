@@ -49,6 +49,11 @@ export function loadClientAutoClean() {
   )();
 }
 
+export function loadSessionStats() {
+  const code = extractFunction(clientSrc, 'computeSessionStats');
+  return new Function(`${code}\nreturn { computeSessionStats };`)();
+}
+
 export function loadNotify() {
   const names = [
     'readNotifyLog',

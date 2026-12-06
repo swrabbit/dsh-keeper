@@ -57,6 +57,35 @@ const DICT = {
     tabTrash: '回收站',
     tabPanels: '插件管理',
     tabNotify: '通知管理',
+    tabStats: '统计',
+    statsSubtitle: '按工作区与时间范围汇总当前会话；数据来自已加载的会话列表。',
+    statsRangeAll: '全部',
+    statsRange7: '近 7 天',
+    statsRange30: '近 30 天',
+    statsWorkspace: '工作区',
+    statsWorkspaceAll: '全部工作区',
+    statsTotal: '会话总数',
+    statsRunning: '运行中',
+    statsBlank: '空会话',
+    statsArchived: '已归档',
+    statsSize: '总占用',
+    statsMessages: '总消息数',
+    statsTopSize: '按大小排行',
+    statsTopMessages: '按消息数排行',
+    statsTopEmpty: '当前筛选下没有会话。',
+    statsWorkspaces: '按工作区',
+    statsColWorkspace: '工作区',
+    statsColSessions: '会话',
+    statsColRunning: '运行中',
+    statsColSize: '占用',
+    statsColMessages: '消息',
+    statsColLast: '最近活动',
+    statsColStatus: '状态',
+    statsColCreated: '创建时间',
+    statsExport: '导出 CSV',
+    statsExported: 'CSV 已开始下载',
+    statsExportFailed: '导出 CSV 失败',
+    statsSessionColumn: '会话',
     quickJump: '快速跳转',
     quickJumpTitle: 'DSH 管家 · 快速跳转',
     quickJumpPlaceholder: '搜索会话、工作区、设置或操作…',
@@ -621,6 +650,35 @@ const DICT = {
     tabTrash: 'Trash',
     tabPanels: 'Plugin manager',
     tabNotify: 'Notification manager',
+    tabStats: 'Stats',
+    statsSubtitle: 'Aggregates the loaded sessions by workspace and time range.',
+    statsRangeAll: 'All',
+    statsRange7: 'Last 7 days',
+    statsRange30: 'Last 30 days',
+    statsWorkspace: 'Workspace',
+    statsWorkspaceAll: 'All workspaces',
+    statsTotal: 'Sessions',
+    statsRunning: 'Running',
+    statsBlank: 'Blank',
+    statsArchived: 'Archived',
+    statsSize: 'Total size',
+    statsMessages: 'Messages',
+    statsTopSize: 'Top by size',
+    statsTopMessages: 'Top by messages',
+    statsTopEmpty: 'No sessions in the current filter.',
+    statsWorkspaces: 'By workspace',
+    statsColWorkspace: 'Workspace',
+    statsColSessions: 'Sessions',
+    statsColRunning: 'Running',
+    statsColSize: 'Size',
+    statsColMessages: 'Messages',
+    statsColLast: 'Last active',
+    statsColStatus: 'Status',
+    statsColCreated: 'Created',
+    statsExport: 'Export CSV',
+    statsExported: 'CSV download started',
+    statsExportFailed: 'Failed to export CSV',
+    statsSessionColumn: 'Session',
     quickJump: 'Quick jump',
     quickJumpTitle: 'DSH Keeper · Quick jump',
     quickJumpPlaceholder: 'Search sessions, workspaces, settings, or commands…',
@@ -1305,6 +1363,53 @@ const CSS = `
 .ss-sessionfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .ss-sessionfilters .ss-scopefilter{margin:0;flex:0 1 auto}
 .ss-sessionfilters .ss-sessionssummary{margin:0 0 0 auto;min-height:0}
+.ss-stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.ss-stats-title{margin:0;font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-stats-sub{margin-top:4px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
+.ss-stats-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ss-stats-chip{flex:none;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;padding:6px 10px;border-radius:999px;cursor:pointer}
+.ss-stats-chip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.ss-stats-chip.active{color:var(--dsw-alias-label-primary);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.ss-stats-select{flex:none;width:auto;min-width:140px;font-size:12px}
+.ss-stats-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 12px}
+.ss-stats-kpi{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:10px;padding:10px 12px;min-width:0}
+.ss-stats-kpivalue{font-size:16px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-stats-kpilabel{margin-top:2px;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.ss-stats-card{margin:0 0 12px}
+.ss-stats-cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ss-stats-cardhead h4{margin:0}
+.ss-stats-metrics{display:flex;align-items:center;gap:6px}
+.ss-stats-toplist{display:flex;flex-direction:column}
+.ss-stats-toprow{display:flex;align-items:flex-start;gap:12px;padding:8px 0;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-stats-toprow:first-child{border-top:none}
+.ss-stats-topmain{flex:1;min-width:0}
+.ss-stats-topname{font-size:12px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-stats-topmeta{margin-top:2px;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-stats-bar{height:6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);margin-top:6px;overflow:hidden}
+.ss-stats-barfill{height:100%;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 45%,transparent)}
+.ss-stats-topvalue{flex:none;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.ss-stats-empty{padding:24px 12px;text-align:center;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ss-stats-tablewrap{overflow-x:auto}
+.ss-stats-table{width:100%;border-collapse:collapse;font-size:12px}
+.ss-stats-table th{text-align:left;font-weight:500;color:var(--dsw-alias-label-tertiary);padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);white-space:nowrap}
+.ss-stats-table td{padding:8px;border-bottom:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ss-stats-table td:first-child{color:var(--dsw-alias-label-primary);max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.ss-stats-table tr:last-child td{border-bottom:none}
+.ss-drawerscrim{position:fixed;background:rgba(0,0,0,.22);z-index:40;animation:ss-scrim-in .2s ease-out}
+.ss-drawerscrim.is-closing{animation:ss-scrim-out .22s ease-in forwards}
+.ss-drawer{position:fixed;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l2);box-shadow:-18px 0 48px rgba(0,0,0,.38);z-index:41;min-width:320px;max-width:100%;animation:ss-drawer-in .3s cubic-bezier(.22,.7,.2,1)}
+.ss-drawer.is-closing{animation:ss-drawer-out .22s ease-in forwards}
+@keyframes ss-drawer-in{from{transform:translateX(26px);opacity:.55}to{transform:translateX(0);opacity:1}}
+@keyframes ss-drawer-out{from{transform:translateX(0);opacity:1}to{transform:translateX(26px);opacity:0}}
+@keyframes ss-scrim-in{from{opacity:0}to{opacity:1}}
+@keyframes ss-scrim-out{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ss-drawer,.ss-drawerscrim,.ss-drawer.is-closing,.ss-drawerscrim.is-closing{animation:none}}
+.ss-drawerhead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--dsw-alias-border-l1);flex:none}
+.ss-drawerhead h3{margin:0;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-draweractions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ss-drawerclose{font-size:18px;line-height:1}
+.ss-drawerbody{flex:1;min-height:0;overflow:auto;padding:12px 14px 16px}
+.ss-btn.ss-activebtn{background:rgba(255,255,255,.10);color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
 .ss-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;min-width:220px;outline:none}
 .ss-input:focus,.ss-input:focus-visible,.ss-plugintoolbar .ss-input:focus,.ss-plugintoolbar .ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
 .ss-searchrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px;padding-right:8px}
@@ -1919,6 +2024,15 @@ function fmtBytes(bytes) {
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+function fmtStamp(value) {
+  const time = Number(value) || 0;
+  if (!time) return '';
+  const date = new Date(time);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function fmtWhen(value) {
   const time = Number(value) || 0;
   if (!time) return '';
@@ -1933,14 +2047,78 @@ function fmtWhen(value) {
   return new Date(time).toLocaleDateString();
 }
 
-function fmtDate(value) {
-  const time = Number(value) || 0;
-  if (!time) return '';
-  try {
-    return new Date(time).toLocaleString();
-  } catch {
-    return String(time);
+function computeSessionStats(sessions, options) {
+  const opts = options || {};
+  const range = opts.range === 7 || opts.range === 30 ? opts.range : 0;
+  const workspaceId =
+    opts.workspaceId && opts.workspaceId !== 'all' ? String(opts.workspaceId) : '';
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+  const cutoff = range > 0 ? now - range * 24 * 60 * 60 * 1000 : 0;
+  const filtered = (Array.isArray(sessions) ? sessions : []).filter((session) => {
+    if (!session) return false;
+    if (workspaceId && String(session.workspaceId || '') !== workspaceId) return false;
+    if (cutoff && !(Number(session.updatedAt) >= cutoff)) return false;
+    return true;
+  });
+  let size = 0;
+  let messages = 0;
+  let running = 0;
+  let blank = 0;
+  let archived = 0;
+  const workspaceMap = new Map();
+  for (const session of filtered) {
+    const sessionSize = Number(session.sizeBytes) || 0;
+    const sessionMessages = Number(session.messageCount) || 0;
+    size += sessionSize;
+    messages += sessionMessages;
+    if (session.running) running += 1;
+    if (session.blank) blank += 1;
+    if (session.archived) archived += 1;
+    const key = String(session.workspaceId || session.workspaceTitle || '');
+    let row = workspaceMap.get(key);
+    if (!row) {
+      row = {
+        id: key,
+        title: session.workspaceTitle || key,
+        total: 0,
+        running: 0,
+        size: 0,
+        messages: 0,
+        lastAt: 0,
+      };
+      workspaceMap.set(key, row);
+    }
+    row.total += 1;
+    if (session.running) row.running += 1;
+    row.size += sessionSize;
+    row.messages += sessionMessages;
+    const at = Number(session.updatedAt) || 0;
+    if (at > row.lastAt) row.lastAt = at;
   }
+  const workspaces = [...workspaceMap.values()].sort(
+    (a, b) => b.size - a.size || String(a.title).localeCompare(String(b.title)),
+  );
+  const top = (field) =>
+    filtered
+      .slice()
+      .sort(
+        (a, b) =>
+          (Number(b[field]) || 0) - (Number(a[field]) || 0) ||
+          (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0),
+      )
+      .slice(0, 10);
+  return {
+    total: filtered.length,
+    running,
+    blank,
+    archived,
+    size,
+    messages,
+    workspaces,
+    topBySize: top('sizeBytes'),
+    topByMessages: top('messageCount'),
+    filtered,
+  };
 }
 
 /* --------------------------------------------------------- semver helpers */
@@ -2201,7 +2379,7 @@ function fillRowPreview(session, t, groupTitle, actionsText) {
   line.appendChild(size);
   if (session.updatedAt) {
     const when = document.createElement('span');
-    when.textContent = t('rowPreviewUpdated').replace('{time}', fmtDate(session.updatedAt));
+    when.textContent = t('rowPreviewUpdated').replace('{time}', fmtStamp(session.updatedAt));
     line.appendChild(when);
   }
   if (session.running) {
@@ -3068,6 +3246,29 @@ function JumpIcon(props) {
     },
     React.createElement('path', { d: 'M13 5l7 7-7 7' }),
     React.createElement('path', { d: 'M4 5l7 7-7 7' }),
+  );
+}
+
+function ChartIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M4 20V11' }),
+    React.createElement('path', { d: 'M10 20V5' }),
+    React.createElement('path', { d: 'M16 20v-6' }),
+    React.createElement('path', { d: 'M22 20V8' }),
   );
 }
 
@@ -6364,6 +6565,14 @@ function MainPanel(props) {
   const [loadError, setLoadError] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [tab, setTab] = React.useState('sessions');
+  const [statsRange, setStatsRange] = React.useState(0);
+  const [statsWorkspace, setStatsWorkspace] = React.useState('all');
+  const [statsMetric, setStatsMetric] = React.useState('size');
+  const [statsOpen, setStatsOpen] = React.useState(false);
+  const [statsClosing, setStatsClosing] = React.useState(false);
+  const [statsRect, setStatsRect] = React.useState(null);
+  const statsBtnRef = React.useRef(null);
+  const statsCloseTimerRef = React.useRef(null);
   const [qjKeys, setQjKeys] = React.useState(() => (typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : []));
   React.useEffect(() => {
     if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
@@ -7027,6 +7236,129 @@ function MainPanel(props) {
     }
     return out;
   }, [boot]);
+
+  const stats = computeSessionStats(sessions, {
+    range: statsRange,
+    workspaceId: statsWorkspace,
+    now: Date.now(),
+  });
+
+  const statsStatusText = (session) =>
+    [
+      session.running ? t('running') : '',
+      session.archived ? t('archived') : '',
+      session.blank ? t('blank') : '',
+    ]
+      .filter(Boolean)
+      .join(' / ') || '—';
+
+  const exportStatsCsv = () => {
+    try {
+      const cell = (value) => {
+        const text = String(value ?? '');
+        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+      const rows = [
+        [
+          t('statsSessionColumn'),
+          t('statsColWorkspace'),
+          t('statsColStatus'),
+          t('statsColSize'),
+          t('statsColMessages'),
+          t('statsColLast'),
+          t('statsColCreated'),
+        ],
+        ...stats.filtered.map((session) => [
+          session.title || session.id,
+          session.workspaceTitle || session.workspaceId || '',
+          statsStatusText(session),
+          Number(session.sizeBytes) || 0,
+          Number(session.messageCount) || 0,
+          fmtStamp(session.updatedAt),
+          fmtStamp(session.createdAt),
+        ]),
+      ];
+      const csv = rows.map((row) => row.map(cell).join(',')).join('\r\n');
+      bridge.download(
+        `dsh-keeper-stats-${new Date().toISOString().slice(0, 10)}.csv`,
+        `\uFEFF${csv}`,
+        'text/csv;charset=utf-8',
+      );
+      setToast({ text: t('statsExported') });
+    } catch {
+      setToast({ text: t('statsExportFailed') });
+    }
+  };
+
+  const measureStatsRect = () => {
+    const node = paneRef.current;
+    if (!node) return null;
+    const rect = node.getBoundingClientRect();
+    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+  };
+
+  const openStats = () => {
+    if (statsCloseTimerRef.current) {
+      clearTimeout(statsCloseTimerRef.current);
+      statsCloseTimerRef.current = null;
+    }
+    setStatsClosing(false);
+    setStatsRect(measureStatsRect());
+    setStatsOpen(true);
+  };
+
+  const closeStats = () => {
+    if (!statsOpen || statsClosing) return;
+    setStatsClosing(true);
+    const focusButton = () => {
+      const node = statsBtnRef.current;
+      if (node && typeof node.focus === 'function') node.focus();
+    };
+    if (statsCloseTimerRef.current) clearTimeout(statsCloseTimerRef.current);
+    statsCloseTimerRef.current = setTimeout(() => {
+      statsCloseTimerRef.current = null;
+      setStatsOpen(false);
+      setStatsClosing(false);
+      focusButton();
+    }, 240);
+  };
+
+  React.useEffect(() => () => {
+    if (statsCloseTimerRef.current) clearTimeout(statsCloseTimerRef.current);
+  }, []);
+
+  React.useEffect(() => {
+    if (!statsOpen) return undefined;
+    const onResize = () => setStatsRect(measureStatsRect());
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeStats();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [statsOpen]);
+
+  React.useEffect(() => {
+    if (statsOpen) closeStats();
+  }, [tab]);
+
+  const statsScrimStyle = statsRect
+    ? { top: statsRect.top, left: statsRect.left, width: statsRect.width, height: statsRect.height }
+    : null;
+  const statsDrawerStyle = statsRect
+    ? {
+        top: statsRect.top,
+        left: statsRect.left + statsRect.width - Math.min(560, statsRect.width),
+        height: statsRect.height,
+        width: Math.min(560, statsRect.width),
+      }
+    : null;
 
   const totalSize = sessions.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
   const runningCount = sessions.filter((session) => session.running).length;
@@ -8109,6 +8441,25 @@ function MainPanel(props) {
             React.createElement(ResetIcon, { size: 15 }),
           ),
           React.createElement(
+            Tip,
+            { text: t('tabStats') },
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                ref: statsBtnRef,
+                className: 'ss-btn quiet ss-iconbtn' + (statsOpen ? ' ss-activebtn' : ''),
+                'aria-label': t('tabStats'),
+                'aria-expanded': statsOpen ? 'true' : 'false',
+                onClick: () => {
+                  if (statsOpen) closeStats();
+                  else openStats();
+                },
+              },
+              React.createElement(ChartIcon, { size: 15 }),
+            ),
+          ),
+          React.createElement(
             'button',
             {
               type: 'button',
@@ -8403,7 +8754,7 @@ function MainPanel(props) {
                   'span',
                   { className: 'ss-rowmeta' },
                   React.createElement('span', null, entry.workspaceTitle || t('unknownWorkspace')),
-                  React.createElement('span', { title: fmtDate(entry.deletedAt) }, t('deletedAt').replace('{time}', fmtWhen(entry.deletedAt))),
+                  React.createElement('span', { title: fmtStamp(entry.deletedAt) }, t('deletedAt').replace('{time}', fmtWhen(entry.deletedAt))),
                   React.createElement('span', null, fmtBytes(entry.sizeBytes)),
                   entry.wasArchived ? React.createElement('span', { className: 'ss-badge archived' }, t('archived')) : null,
                 ),
@@ -10689,6 +11040,202 @@ function MainPanel(props) {
     );
   };
 
+  const renderStatsTab = () => {
+    const metricField = statsMetric === 'messages' ? 'messageCount' : 'sizeBytes';
+    const topRows = statsMetric === 'messages' ? stats.topByMessages : stats.topBySize;
+    const maxTop = topRows.reduce((max, row) => Math.max(max, Number(row[metricField]) || 0), 0) || 1;
+    const workspaceOptions = [];
+    const seenWorkspaces = new Set();
+    for (const session of sessions) {
+      const id = String(session.workspaceId || '');
+      if (!id || seenWorkspaces.has(id)) continue;
+      seenWorkspaces.add(id);
+      workspaceOptions.push({ id, title: session.workspaceTitle || id });
+    }
+    workspaceOptions.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    const metricValue = (session) =>
+      statsMetric === 'messages'
+        ? String(Number(session.messageCount) || 0)
+        : fmtBytes(Number(session.sizeBytes) || 0);
+    const rangeOptions = [
+      { value: 0, label: t('statsRangeAll') },
+      { value: 7, label: t('statsRange7') },
+      { value: 30, label: t('statsRange30') },
+    ];
+    const kpis = [
+      { label: t('statsTotal'), value: String(stats.total) },
+      { label: t('statsRunning'), value: String(stats.running) },
+      { label: t('statsBlank'), value: String(stats.blank) },
+      { label: t('statsArchived'), value: String(stats.archived) },
+      { label: t('statsSize'), value: fmtBytes(stats.size) },
+      { label: t('statsMessages'), value: String(stats.messages) },
+    ];
+    const topList =
+      stats.total === 0
+        ? React.createElement('div', { className: 'ss-stats-empty' }, t('statsTopEmpty'))
+        : React.createElement(
+            'div',
+            { className: 'ss-stats-toplist' },
+            topRows.map((session) =>
+              React.createElement(
+                'div',
+                { className: 'ss-stats-toprow', key: session.id },
+                React.createElement(
+                  'div',
+                  { className: 'ss-stats-topmain' },
+                  React.createElement('div', { className: 'ss-stats-topname' }, session.title || session.id),
+                  React.createElement(
+                    'div',
+                    { className: 'ss-stats-topmeta' },
+                    `${session.workspaceTitle || session.workspaceId || ''} · ${fmtBytes(Number(session.sizeBytes) || 0)} · ${Number(session.messageCount) || 0} ${t('statsColMessages')}`,
+                  ),
+                  React.createElement(
+                    'div',
+                    { className: 'ss-stats-bar', 'aria-hidden': 'true' },
+                    React.createElement('div', {
+                      className: 'ss-stats-barfill',
+                      style: {
+                        width: `${Math.max(2, Math.round(((Number(session[metricField]) || 0) / maxTop) * 100))}%`,
+                      },
+                    }),
+                  ),
+                ),
+                React.createElement('div', { className: 'ss-stats-topvalue' }, metricValue(session)),
+              ),
+            ),
+          );
+    const workspaceTable =
+      stats.workspaces.length === 0
+        ? null
+        : React.createElement(
+            'div',
+            { className: 'ss-card ss-stats-card' },
+            React.createElement('h4', null, t('statsWorkspaces')),
+            React.createElement(
+              'div',
+              { className: 'ss-stats-tablewrap' },
+              React.createElement(
+                'table',
+                { className: 'ss-stats-table' },
+                React.createElement(
+                  'thead',
+                  null,
+                  React.createElement(
+                    'tr',
+                    null,
+                    [
+                      t('statsColWorkspace'),
+                      t('statsColSessions'),
+                      t('statsColRunning'),
+                      t('statsColSize'),
+                      t('statsColMessages'),
+                      t('statsColLast'),
+                    ].map((label, index) => React.createElement('th', { key: `h${index}` }, label)),
+                  ),
+                ),
+                React.createElement(
+                  'tbody',
+                  null,
+                  stats.workspaces.map((row) =>
+                    React.createElement(
+                      'tr',
+                      { key: row.id || row.title },
+                      React.createElement('td', null, row.title || row.id || '—'),
+                      React.createElement('td', null, String(row.total)),
+                      React.createElement('td', null, String(row.running)),
+                      React.createElement('td', null, fmtBytes(row.size)),
+                      React.createElement('td', null, String(row.messages)),
+                      React.createElement('td', null, fmtWhen(row.lastAt) || '—'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+    return React.createElement(
+      'div',
+      { className: 'ss-stats' },
+      React.createElement(
+        'div',
+        { className: 'ss-stats-filters' },
+        rangeOptions.map((option) =>
+          React.createElement(
+            'button',
+            {
+              key: `r${option.value}`,
+              type: 'button',
+              className: cx('ss-stats-chip', statsRange === option.value && 'active'),
+              onClick: () => setStatsRange(option.value),
+            },
+            option.label,
+          ),
+        ),
+        React.createElement(
+          'select',
+          {
+            className: 'ss-input ss-stats-select',
+            value: statsWorkspace,
+            onChange: (event) => setStatsWorkspace(event.target.value),
+            'aria-label': t('statsWorkspace'),
+          },
+          React.createElement('option', { value: 'all' }, t('statsWorkspaceAll')),
+          workspaceOptions.map((option) =>
+            React.createElement('option', { key: option.id, value: option.id }, option.title),
+          ),
+        ),
+      ),
+      React.createElement(
+        'div',
+        { className: 'ss-stats-kpis' },
+        kpis.map((kpi) =>
+          React.createElement(
+            'div',
+            { className: 'ss-stats-kpi', key: kpi.label },
+            React.createElement('div', { className: 'ss-stats-kpivalue' }, kpi.value),
+            React.createElement('div', { className: 'ss-stats-kpilabel' }, kpi.label),
+          ),
+        ),
+      ),
+      React.createElement(
+        'div',
+        { className: 'ss-card ss-stats-card' },
+        React.createElement(
+          'div',
+          { className: 'ss-stats-cardhead' },
+          React.createElement(
+            'h4',
+            null,
+            statsMetric === 'messages' ? t('statsTopMessages') : t('statsTopSize'),
+          ),
+          React.createElement(
+            'div',
+            { className: 'ss-stats-metrics' },
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: cx('ss-stats-chip', statsMetric === 'size' && 'active'),
+                onClick: () => setStatsMetric('size'),
+              },
+              t('statsSize'),
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: cx('ss-stats-chip', statsMetric === 'messages' && 'active'),
+                onClick: () => setStatsMetric('messages'),
+              },
+              t('statsMessages'),
+            ),
+          ),
+        ),
+        topList,
+      ),
+      workspaceTable,
+    );
+  };
+
   const tabs = [
     { id: 'sessions', label: `${t('tabSessions')} (${sessions.length})` },
     { id: 'notify', label: notifyUnreadCount(notifyLog) > 0 ? `${t('tabNotify')} (${notifyUnreadCount(notifyLog)})` : t('tabNotify') },
@@ -10908,6 +11455,47 @@ function MainPanel(props) {
               onClick: backToTop,
             },
             React.createElement(ArrowUpIcon, { size: 16 }),
+          ),
+        )
+      : null,
+    statsOpen || statsClosing
+      ? React.createElement(
+          React.Fragment,
+          null,
+          React.createElement('div', {
+            className: 'ss-drawerscrim' + (statsClosing ? ' is-closing' : ''),
+            style: statsScrimStyle || undefined,
+            onClick: closeStats,
+          }),
+          React.createElement(
+            'aside',
+            {
+              className: 'ss-drawer' + (statsClosing ? ' is-closing' : ''),
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('tabStats'),
+              style: statsDrawerStyle || undefined,
+            },
+            React.createElement(
+              'div',
+              { className: 'ss-drawerhead' },
+              React.createElement('h3', null, t('tabStats')),
+              React.createElement(
+                'div',
+                { className: 'ss-draweractions' },
+                React.createElement(
+                  'button',
+                  { type: 'button', className: 'ss-btn quiet ss-icontextbtn', onClick: exportStatsCsv },
+                  t('statsExport'),
+                ),
+                React.createElement(
+                  'button',
+                  { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeStats },
+                  React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
+                ),
+              ),
+            ),
+            React.createElement('div', { className: 'ss-drawerbody' }, renderStatsTab()),
           ),
         )
       : null,
@@ -12304,3 +12892,4 @@ window.__ModuleLoader__.load({
   },
 });
 })();
+
