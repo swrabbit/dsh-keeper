@@ -403,6 +403,10 @@ const DICT = {
     movedToTrash: '已移入回收站 {n} 项',
     archivedMsg: '已归档 {n} 项',
     restoredMsg: '已恢复 {n} 项',
+    restoreFailedTitle: '恢复失败',
+    restorePartialTitle: '部分会话未能恢复',
+    restorePartial: '已恢复 {ok} 个，{fail} 个失败',
+    restoreFailedHint: '未能恢复以下会话：',
     purgedMsg: '已彻底删除 {n} 项',
     deletedMsg: '已删除 {n} 个会话',
     cleanedMsg: '已清理 {n} 个空会话',
@@ -997,6 +1001,10 @@ const DICT = {
     movedToTrash: 'Moved {n} to trash',
     archivedMsg: 'Archived {n}',
     restoredMsg: 'Restored {n}',
+    restoreFailedTitle: 'Restore failed',
+    restorePartialTitle: 'Some sessions were not restored',
+    restorePartial: 'Restored {ok}, {fail} failed',
+    restoreFailedHint: 'These sessions could not be restored:',
     purgedMsg: 'Permanently deleted {n}',
     deletedMsg: 'Deleted {n} sessions',
     cleanedMsg: 'Cleaned {n} blank sessions',
@@ -7669,16 +7677,30 @@ function MainPanel(props) {
     }
   };
 
-  const restoreFromTrash = (ids) =>
-    run(async () => {
+  const restoreFromTrash = (ids) => {
+    const nameById = Object.fromEntries(
+      trash
+        .filter((entry) => ids.includes(entry.sessionId))
+        .map((entry) => [entry.sessionId, entry.title || '']),
+    );
+    return run(async () => {
       const result = await bridge.api('restoreSessions', { sessionIds: ids });
       const done = (result?.done ?? []).length;
       const errors = result?.errors ?? [];
       setSelected(new Set());
-      if (done === 0) return errors[0]?.message ?? '';
+      if (errors.length > 0) {
+        setOutcome({
+          title: done > 0 ? t('restorePartialTitle') : t('restoreFailedTitle'),
+          icon: AlertIcon,
+          body: done > 0 ? t('restorePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)) : t('restoreFailedHint'),
+          details: describeSessionErrors(errors, nameById),
+        });
+        return '';
+      }
       setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
       return '';
     });
+  };
 
   const purgeFromTrash = (ids) => {
     const rows = trash.filter((entry) => ids.includes(entry.sessionId));

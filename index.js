@@ -1362,11 +1362,34 @@ async function restoreSessions(ctx, payload) {
       errors.push({ sessionId: id, code: 'RESTORE_FAILED', message: error?.message ?? '恢复失败' });
       continue;
     }
+    let attached = false;
     try {
       await attachSession(ctx, id, entry.workspaceId, entry.workspacePath, entry.workspaceTitle);
+      attached = true;
       done.push({ sessionId: id });
     } catch (error) {
-      errors.push({ sessionId: id, code: 'ATTACH_FAILED', message: error?.message ?? '恢复后无法挂回工作区' });
+      /*
+       * The directory was already moved back before attaching. If the host
+       * cannot attach it (workspace gone, attach rejected, …), move it back
+       * into the trash so the entry stays recoverable instead of leaving a
+       * half-restored directory that the user cannot retry from the UI.
+       */
+      let rolledBack = false;
+      try {
+        if (!fs.existsSync(trashDir)) {
+          fs.mkdirSync(path.dirname(trashDir), { recursive: true });
+          fs.renameSync(originalDir, trashDir);
+          rolledBack = true;
+        }
+      } catch {
+        rolledBack = false;
+      }
+      const reason = error?.message ?? '恢复后无法挂回工作区';
+      errors.push({
+        sessionId: id,
+        code: 'ATTACH_FAILED',
+        message: rolledBack ? `${reason}（已放回回收站，可稍后重试）` : `${reason}（文件已回到原路径，但未能挂回工作区）`,
+      });
     }
   }
   return { done, errors };
