@@ -2,6 +2,16 @@
 
 DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 新增
+
+- 会话多选后「合并导出」：按所选顺序合并为 Markdown / 纯文本 / JSONL 文件，部分失败时提示数量。
+
+### 优化
+
+- 会话导出按轮合并助手内容，思考过程与工具调用改为默认折叠、可展开的块；合并导出文件顶部增加目录与锚点；导出完成后改用顶部轻提示。
+
 ## [0.1.9] - 2026-12-07
 
 ### 新增

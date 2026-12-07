@@ -1662,6 +1662,17 @@ function contentTextOf(content) {
   return parts.join('\n\n').trim();
 }
 
+function contentReasoningOf(content) {
+  if (!Array.isArray(content)) return '';
+  const parts = [];
+  for (const part of content) {
+    if (part && part.type === 'reasoning' && typeof part.text === 'string' && part.text.trim() !== '') {
+      parts.push(part.text);
+    }
+  }
+  return parts.join('\n\n').trim();
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -1678,12 +1689,19 @@ function formatExportTime(value) {
 
 function transcriptBlocks(events) {
   const blocks = [];
+  let pending = null;
+  const flush = () => {
+    if (!pending) return;
+    blocks.push(pending);
+    pending = null;
+  };
   for (const event of events) {
     if (!event || typeof event !== 'object') continue;
     const data = event.data && typeof event.data === 'object' ? event.data : {};
     if (event.type === 'user/message') {
+      flush();
       const text = contentTextOf(data.content);
-      if (text) blocks.push({ kind: 'user', text, tools: [] });
+      if (text) blocks.push({ kind: 'user', text, reasoning: '', tools: [] });
       continue;
     }
     if (event.type !== 'assistant/message') continue;
@@ -1697,8 +1715,14 @@ function transcriptBlocks(events) {
       tools.push(toolName);
     }
     const text = contentTextOf(content);
-    if (text || tools.length > 0) blocks.push({ kind: 'assistant', text, tools });
+    const reasoning = contentReasoningOf(content);
+    if (!text && !reasoning && tools.length === 0) continue;
+    if (!pending) pending = { kind: 'assistant', text: '', reasoning: '', tools: [] };
+    if (text) pending.text = pending.text ? `${pending.text}\n\n${text}` : text;
+    if (reasoning) pending.reasoning = pending.reasoning ? `${pending.reasoning}\n\n${reasoning}` : reasoning;
+    for (const toolName of tools) pending.tools.push(toolName);
   }
+  flush();
   return blocks;
 }
 
@@ -1720,15 +1744,20 @@ function buildMarkdownExport(meta, blocks) {
     '---',
     '',
   ];
-  for (const block of blocks) {
-    if (block.kind === 'user') {
-      lines.push('## 用户', '', block.text, '');
-      continue;
-    }
-    lines.push('## 助手', '');
+  blocks.forEach((block, index) => {
+    const role = block.kind === 'user' ? '用户' : '助手';
+    lines.push(`**${role}**`, '');
     if (block.text) lines.push(block.text, '');
-    if (block.tools.length > 0) lines.push(`> 工具调用：${block.tools.join('、')}`, '');
-  }
+    if (block.reasoning) {
+      lines.push('<details>', '<summary>思考过程</summary>', '', block.reasoning, '', '</details>', '');
+    }
+    if (block.tools.length > 0) {
+      lines.push('<details>', `<summary>工具调用（${block.tools.length} 次）</summary>`, '');
+      for (const toolName of block.tools) lines.push(`- ${toolName}`);
+      lines.push('', '</details>', '');
+    }
+    if (index < blocks.length - 1) lines.push('---', '');
+  });
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
 
@@ -1737,6 +1766,11 @@ function buildTextExport(meta, blocks) {
   for (const block of blocks) {
     lines.push(`[${block.kind === 'user' ? '用户' : '助手'}]`, '');
     if (block.text) lines.push(block.text, '');
+    if (block.reasoning) {
+      lines.push('〔思考〕');
+      for (const line of block.reasoning.split('\n')) lines.push(`  ${line}`);
+      lines.push('');
+    }
     if (block.tools.length > 0) lines.push(`（工具调用：${block.tools.join('、')}）`, '');
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
@@ -1744,12 +1778,15 @@ function buildTextExport(meta, blocks) {
 
 function buildHtmlExport(meta, blocks) {
   const sections = blocks.map((block) => {
+    const reasoning = block.reasoning
+      ? `\n      <details class="reasoning"><summary>思考过程</summary><pre>${escapeHtml(block.reasoning)}</pre></details>`
+      : '';
     const tools = block.tools.length > 0
-      ? `\n      <div class="tools">工具调用：${escapeHtml(block.tools.join('、'))}</div>`
+      ? `\n      <details class="tools"><summary>工具调用（${block.tools.length} 次）</summary><ul>${block.tools.map((toolName) => `<li>${escapeHtml(toolName)}</li>`).join('')}</ul></details>`
       : '';
     return `    <section class="msg ${block.kind}">
       <div class="role">${block.kind === 'user' ? '用户' : '助手'}</div>
-      <div class="text">${escapeHtml(block.text)}</div>${tools}
+      <div class="text">${escapeHtml(block.text)}</div>${reasoning}${tools}
     </section>`;
   }).join('\n');
   return `<!doctype html>
@@ -1771,7 +1808,10 @@ h1{font-size:22px;line-height:1.35;margin:0 0 10px}
 .msg.assistant{background:var(--assistant)}
 .role{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .text{white-space:pre-wrap;word-break:break-word}
-.tools{margin-top:8px;font-size:12px;color:var(--muted)}
+.reasoning pre, .tools pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font:12px/1.6 ui-monospace,Consolas,monospace;background:rgba(127,127,127,.08);padding:10px;border-radius:8px}
+details{margin-top:10px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-left:20px}
 </style>
 </head>
 <body>

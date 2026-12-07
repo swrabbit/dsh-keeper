@@ -579,6 +579,12 @@ const DICT = {
     exportDone: '已导出会话日志',
     exportDialogTitle: '导出会话',
     exportDialogHint: '选择导出格式',
+    exportMergeTitle: '合并导出',
+    exportMergeHint: '将勾选的 {n} 个会话合并导出为一个文件。',
+    exportMergeDone: '已合并导出 {n} 个会话',
+    exportMergePartial: '已导出 {ok} 个，{fail} 个失败',
+    exportMergeEmpty: '所选会话都没有可导出的日志',
+    exportMergeAction: '合并导出',
     exportFileNameLabel: '文件名',
     exportSetDefault: '设为默认',
     exportDefaultSaved: '已设为默认导出格式：{name}',
@@ -1177,6 +1183,12 @@ const DICT = {
     exportDone: 'Session log exported',
     exportDialogTitle: 'Export session',
     exportDialogHint: 'Choose an export format.',
+    exportMergeTitle: 'Merge export',
+    exportMergeHint: 'Merge the {n} selected sessions into one file.',
+    exportMergeDone: 'Merged {n} sessions into one file',
+    exportMergePartial: 'Exported {ok}, {fail} failed',
+    exportMergeEmpty: 'The selected sessions have no exportable logs',
+    exportMergeAction: 'Merge export',
     exportFileNameLabel: 'File name',
     exportSetDefault: 'Set as default',
     exportDefaultSaved: 'Default export format: {name}',
@@ -3538,15 +3550,31 @@ function Logo(props) {
 
 function makeStyles(bridge) {
   return {
-    download(fileName, content, mime) {
-      const blob = new Blob([content], { type: mime || 'application/octet-stream' });
+    async download(fileName, content, mime) {
+      const name = fileName || 'session';
+      const type = mime || 'application/octet-stream';
+      if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: name });
+          const writable = await handle.createWritable();
+          if (content instanceof Blob) await writable.write(content);
+          else if (content instanceof Uint8Array) await writable.write(new Blob([content], { type }));
+          else await writable.write(new Blob([String(content)], { type }));
+          await writable.close();
+          return true;
+        } catch (error) {
+          if (error && error.name === 'AbortError') return false;
+        }
+      }
+      const blob = new Blob([content], { type });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = fileName || 'session';
+      anchor.download = name;
       anchor.rel = 'noopener';
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      return true;
     },
   };
 }
@@ -3684,7 +3712,9 @@ function ConfirmDialog(props) {
 }
 
 function ExportDialog(props) {
-  const { t, formats, format, fileName, onFormat, onCancel, onConfirm, onSetDefault, busy } = props;
+  const { t, formats, format, fileName, onFormat, onCancel, onConfirm, onSetDefault, busy, title, hint } = props;
+  const dialogTitle = title || t('exportDialogTitle');
+  const dialogHint = hint || t('exportDialogHint');
   const cancelRef = React.useRef(null);
   React.useEffect(() => {
     if (cancelRef.current && typeof cancelRef.current.focus === 'function') cancelRef.current.focus();
@@ -3710,8 +3740,8 @@ function ExportDialog(props) {
     },
     React.createElement(
       'div',
-      { className: 'ss-modal ss-exportmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('exportDialogTitle') },
-      React.createElement('h3', null, t('exportDialogTitle')),
+      { className: 'ss-modal ss-exportmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': dialogTitle },
+      React.createElement('h3', null, dialogTitle),
       React.createElement(
         'button',
         {
@@ -3723,10 +3753,10 @@ function ExportDialog(props) {
         },
         '×',
       ),
-      React.createElement('p', { className: 'ss-dialoghint' }, t('exportDialogHint')),
+      React.createElement('p', { className: 'ss-dialoghint' }, dialogHint),
       React.createElement(
         'div',
-        { className: 'ss-formatlist', role: 'radiogroup', 'aria-label': t('exportDialogTitle') },
+        { className: 'ss-formatlist', role: 'radiogroup', 'aria-label': dialogTitle },
         formats.map((item) =>
           React.createElement(
             'button',
@@ -3771,6 +3801,36 @@ function ExportDialog(props) {
       ),
     ),
   );
+}
+
+function mergeExportBodies(bodies, format, labels) {
+  const values = (Array.isArray(bodies) ? bodies : [])
+    .map((item) => String(item == null ? '' : item))
+    .filter((item) => item !== '');
+  if (values.length === 0) return '';
+  if (format === 'jsonl') return values.join('\n');
+  if (format === 'txt') return values.join('\n\n' + '='.repeat(64) + '\n\n');
+  if (format === 'html') {
+    return values
+      .map((item) => item.replace(/^<!doctype[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, ''))
+      .join('\n<hr />\n');
+  }
+  const names = Array.isArray(labels) ? labels.slice(0, values.length) : [];
+  if (names.length === values.length && names.length > 0) {
+    const toc = [`# 合并导出（${names.length} 个会话）`, '', '## 目录', ''];
+    for (let index = 0; index < names.length; index += 1) {
+      const label = String(names[index] == null ? '' : names[index]).replace(/[\[\]]/g, '').trim() || `会话 ${index + 1}`;
+      toc.push(`- [${label}](#dsh-keeper-session-${index + 1})`);
+    }
+    toc.push('', '---', '');
+    const anchored = values.map((item, index) => {
+      const id = `dsh-keeper-session-${index + 1}`;
+      const html = item.replace(/^#\s+(.+)$/m, (match, title) => `<h1 id="${id}">${title}</h1>`);
+      return html === item ? `<a id="${id}"></a>\n\n${item}` : html;
+    });
+    return `${toc.join('\n')}\n\n${anchored.join('\n\n---\n\n')}`.trimEnd() + '\n';
+  }
+  return values.join('\n\n---\n\n');
 }
 
 function Switch(props) {
@@ -6618,6 +6678,7 @@ function MainPanel(props) {
   const [othersOpen, setOthersOpen] = React.useState(false);
   const [showBackTop, setShowBackTop] = React.useState(false);
   const rootRef = React.useRef(null);
+  const exportAnchorRef = React.useRef(null);
   const panelsListRef = React.useRef(null);
   const paneRef = React.useRef(null);
   const [sort, setSort] = React.useState(() => {
@@ -6663,6 +6724,7 @@ function MainPanel(props) {
   const panelMemoryJsonRef = React.useRef('');
   const [translations, setTranslations] = React.useState({});
   const [exportTarget, setExportTarget] = React.useState(null);
+  const [exportMerge, setExportMerge] = React.useState(null);
   const [exportFormat, setExportFormat] = React.useState('md');
   const toastTimer = React.useRef(null);
   const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission());
@@ -8137,6 +8199,8 @@ function MainPanel(props) {
     { id: 'jsonl', labelKey: 'exportFormatJsonl', hintKey: 'exportFormatJsonlHint' },
     { id: 'zstd', labelKey: 'exportFormatZstd', hintKey: 'exportFormatZstdHint' },
   ];
+  const MERGE_EXPORT_FORMATS = ['md', 'txt', 'jsonl'];
+  const mergeExportFormats = () => EXPORT_FORMATS.filter((item) => MERGE_EXPORT_FORMATS.includes(item.id));
 
   const defaultExportFormat = () => {
     const settings = boot && boot.state && boot.state.settings ? boot.state.settings : {};
@@ -8167,9 +8231,10 @@ function MainPanel(props) {
   const hostExportFormats = () => (boot && Array.isArray(boot.exportFormats) ? boot.exportFormats : []);
   const hostExportReady = () => hostExportFormats().length > 0;
 
-  const openExport = (session) => {
+  const openExport = (session, event) => {
+    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
     if (!hostExportReady()) {
-      setToast({ text: t('exportHostRestart') });
+      notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
       return;
     }
     setExportTarget(session);
@@ -8221,7 +8286,7 @@ function MainPanel(props) {
         updatedAt: target.updatedAt,
       });
       if (!value || value.format !== exportFormat) {
-        setToast({ text: t('exportHostRestart') });
+        notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
         return;
       }
       let content = value.content != null ? value.content : '';
@@ -8232,14 +8297,84 @@ function MainPanel(props) {
         content = bytes;
       }
       const fileName = exportFileNameFor(target, exportFormat);
-      bridge.download(fileName, content, value.mime || 'application/octet-stream');
+      const saved = await bridge.download(fileName, content, value.mime || 'application/octet-stream');
+      if (!saved) return;
       setExportTarget(null);
-      setToast({ text: t('exportDone') });
+      notifyNote(exportAnchorRef.current, t('exportDone'), 'success');
     } catch (error) {
-      setToast({ text: error?.message || String(error) });
+      notifyNote(exportAnchorRef.current, error?.message || String(error), 'error');
     } finally {
       setBusy(false);
     }
+  };
+
+  const mergeExportFileName = (format) => {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const count = exportMerge ? exportMerge.length : 0;
+    return `${day}_dsh-keeper_merge_${count}.${exportExtension(format)}`;
+  };
+
+  const openMergeExport = (event) => {
+    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
+    if (!hostExportReady()) {
+      notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
+      return;
+    }
+    const items = sessions.filter((session) => selected.has(session.id));
+    if (items.length === 0) return;
+    setExportTarget(null);
+    setExportMerge(items);
+    const preferred = defaultExportFormat();
+    setExportFormat(MERGE_EXPORT_FORMATS.includes(preferred) ? preferred : 'md');
+  };
+
+  const runMergeExport = async () => {
+    const items = exportMerge;
+    if (!items || items.length === 0) return;
+    setBusy(true);
+    const bodies = [];
+    const labels = [];
+    let failed = 0;
+    for (const session of items) {
+      try {
+        const value = await bridge.api('exportSession', {
+          sessionId: session.id,
+          format: exportFormat,
+          title: session.title,
+          updatedAt: session.updatedAt,
+        });
+        if (!value || value.format !== exportFormat || value.content == null) {
+          failed += 1;
+          continue;
+        }
+        bodies.push(value.content);
+        labels.push(session.title ? String(session.title) : t('exportUntitled'));
+      } catch {
+        failed += 1;
+      }
+    }
+    if (bodies.length === 0) {
+      setBusy(false);
+      notifyNote(exportAnchorRef.current, t('exportMergeEmpty'), 'warning');
+      return;
+    }
+    const content = mergeExportBodies(bodies, exportFormat, labels);
+    const mime = exportFormat === 'jsonl'
+      ? 'application/jsonl;charset=utf-8'
+      : exportFormat === 'txt' ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8';
+    const saved = await bridge.download(mergeExportFileName(exportFormat), content, mime);
+    if (!saved) {
+      setBusy(false);
+      return;
+    }
+    setExportMerge(null);
+    setBusy(false);
+    const message = failed > 0
+      ? t('exportMergePartial').replace('{ok}', String(bodies.length)).replace('{fail}', String(failed))
+      : t('exportMergeDone').replace('{n}', String(bodies.length));
+    notifyNote(exportAnchorRef.current, message, failed > 0 ? 'warning' : 'success');
   };
 
   const openSettings = () => {
@@ -8368,7 +8503,7 @@ function MainPanel(props) {
               type: 'button',
               className: 'ss-iconbtn',
               disabled: busy,
-              onClick: () => openExport(session),
+              onClick: (event) => openExport(session, event),
             },
             t('exportAction'),
           ),
@@ -8572,6 +8707,11 @@ function MainPanel(props) {
                     ).size,
                   ),
                 ),
+              ),
+              React.createElement(
+                Tip,
+                { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
+                React.createElement('button', { type: 'button', className: 'ss-btn tiny ghost', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
               ),
               React.createElement(
                 Tip,
@@ -11423,16 +11563,21 @@ function MainPanel(props) {
           onConfirm: () => setOutcome(null),
         })
       : null,
-    exportTarget
+    exportTarget || exportMerge
       ? React.createElement(ExportDialog, {
           t,
-          formats: EXPORT_FORMATS,
+          formats: exportMerge ? mergeExportFormats() : EXPORT_FORMATS,
           format: exportFormat,
-          fileName: exportFileNameFor(exportTarget, exportFormat),
+          fileName: exportMerge ? mergeExportFileName(exportFormat) : exportFileNameFor(exportTarget, exportFormat),
           busy,
+          title: exportMerge ? t('exportMergeTitle') : undefined,
+          hint: exportMerge ? t('exportMergeHint').replace('{n}', String(exportMerge.length)) : undefined,
           onFormat: setExportFormat,
-          onCancel: () => setExportTarget(null),
-          onConfirm: runExport,
+          onCancel: () => {
+            setExportTarget(null);
+            setExportMerge(null);
+          },
+          onConfirm: exportMerge ? runMergeExport : runExport,
           onSetDefault: saveExportDefault,
         })
       : null,

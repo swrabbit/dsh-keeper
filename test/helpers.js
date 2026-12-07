@@ -54,6 +54,11 @@ export function loadSessionStats() {
   return new Function(`${code}\nreturn { computeSessionStats };`)();
 }
 
+export function loadMergeExport() {
+  const code = extractFunction(clientSrc, 'mergeExportBodies');
+  return new Function(`${code}\nreturn { mergeExportBodies };`)();
+}
+
 export function loadNotify() {
   const names = [
     'readNotifyLog',

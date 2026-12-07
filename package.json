@@ -9,7 +9,7 @@
   "license": "MIT",
   "private": false,
   "scripts": {
-    "test": "node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js test/stats.test.js test/restore.test.js",
+    "test": "node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js test/stats.test.js test/restore.test.js test/merge-export.test.js",
     "check": "node --check index.js && node --check client.js"
   },
   "repository": {
