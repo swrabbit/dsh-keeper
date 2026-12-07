@@ -16,8 +16,9 @@ function extractConst(source, name) {
 }
 
 function extractFunction(source, name) {
-  const start = source.indexOf(`function ${name}(`);
+  let start = source.indexOf(`function ${name}(`);
   if (start < 0) throw new Error(`missing function ${name}`);
+  if (source.slice(Math.max(0, start - 6), start) === 'async ') start -= 6;
   let depth = 0;
   for (let i = source.indexOf('{', start); i < source.length; i += 1) {
     const ch = source[i];
@@ -57,6 +58,22 @@ export function loadSessionStats() {
 export function loadMergeExport() {
   const code = extractFunction(clientSrc, 'mergeExportBodies');
   return new Function(`${code}\nreturn { mergeExportBodies };`)();
+}
+
+export function loadSearchSessions() {
+  const code = [
+    extractConst(hostSrc, 'SEARCH_MAX_RESULTS'),
+    extractConst(hostSrc, 'SEARCH_PER_SESSION'),
+    extractConst(hostSrc, 'SEARCH_BUDGET_MS'),
+    extractConst(hostSrc, 'SEARCH_CONCURRENCY'),
+    extractFunction(hostSrc, 'fail'),
+    extractFunction(hostSrc, 'assertSessionId'),
+    extractFunction(hostSrc, 'contentTextOf'),
+    extractFunction(hostSrc, 'messageText'),
+    extractFunction(hostSrc, 'readEventsViaPersistence'),
+    extractFunction(hostSrc, 'searchSessions'),
+  ].join('\n');
+  return new Function(`${code}\nreturn { searchSessions };`)();
 }
 
 export function loadNotify() {

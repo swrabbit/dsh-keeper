@@ -86,6 +86,30 @@ const DICT = {
     statsExported: 'CSV 已开始下载',
     statsExportFailed: '导出 CSV 失败',
     statsSessionColumn: '会话',
+    searchEntry: '搜索会话内容',
+    searchTitle: '内容搜索',
+    searchPlaceholder: '搜索会话正文…',
+    searchAllTime: '全部时间',
+    searchTime7: '近 7 天',
+    searchTime30: '近 30 天',
+    searchRolesAll: '所有消息',
+    searchRolesUser: '仅用户消息',
+    searchHint: '扫描会话正文，不搜索思考过程；结果最多 100 条。',
+    searchScanning: '正在扫描会话…',
+    searchScanned: '已扫描 {n} 个会话',
+    searchSummary: '找到 {n} 条结果 · 涉及 {m} 个会话',
+    searchEmpty: '没有找到匹配内容',
+    searchEmptyHint: '试试更短的关键词，或切换工作区、时间范围。',
+    searchTruncated: '已达结果上限或时间预算，结果可能不完整。',
+    searchSessionMeta: '{workspace} · {time} · {n} 条',
+    searchRoleUser: '用户',
+    searchRoleAssistant: '助手',
+    searchFoot: '结果上限 100 条 · 仅扫描本机会话',
+    searchEscHint: 'Esc 关闭',
+    searchFailed: '搜索失败，请重试。',
+    drawerResize: '拖动调整宽度',
+    drawerResizeHint: '拖动调整宽度，双击恢复默认',
+    drawerResetWidth: '恢复默认宽度',
     quickJump: '快速跳转',
     quickJumpTitle: 'DSH 管家 · 快速跳转',
     quickJumpPlaceholder: '搜索会话、工作区、设置或操作…',
@@ -689,6 +713,30 @@ const DICT = {
     statsExported: 'CSV download started',
     statsExportFailed: 'Failed to export CSV',
     statsSessionColumn: 'Session',
+    searchEntry: 'Search session contents',
+    searchTitle: 'Content search',
+    searchPlaceholder: 'Search session text…',
+    searchAllTime: 'All time',
+    searchTime7: 'Last 7 days',
+    searchTime30: 'Last 30 days',
+    searchRolesAll: 'All messages',
+    searchRolesUser: 'User messages only',
+    searchHint: 'Scans session text, not reasoning. Up to 100 matches.',
+    searchScanning: 'Scanning sessions…',
+    searchScanned: 'Scanned {n} sessions',
+    searchSummary: '{n} matches in {m} sessions',
+    searchEmpty: 'No matches found',
+    searchEmptyHint: 'Try a shorter keyword or change the workspace/time scope.',
+    searchTruncated: 'Result limit or time budget reached; results may be partial.',
+    searchSessionMeta: '{workspace} · {time} · {n} matches',
+    searchRoleUser: 'User',
+    searchRoleAssistant: 'Assistant',
+    searchFoot: 'Up to 100 matches · scans local sessions only',
+    searchEscHint: 'Esc to close',
+    searchFailed: 'Search failed; try again.',
+    drawerResize: 'Drag to resize',
+    drawerResizeHint: 'Drag to resize; double-click to reset',
+    drawerResetWidth: 'Reset width',
     quickJump: 'Quick jump',
     quickJumpTitle: 'DSH Keeper · Quick jump',
     quickJumpPlaceholder: 'Search sessions, workspaces, settings, or commands…',
@@ -1387,7 +1435,7 @@ const CSS = `
 .ss-stats-title{margin:0;font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ss-stats-sub{margin-top:4px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
 .ss-stats-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.ss-stats-chip{flex:none;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;padding:6px 10px;border-radius:999px;cursor:pointer}
+.ss-stats-chip{flex:none;display:inline-flex;align-items:center;justify-content:center;height:28px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;padding:0 11px;border-radius:999px;cursor:pointer}
 .ss-stats-chip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
 .ss-stats-chip.active{color:var(--dsw-alias-label-primary);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
 .ss-stats-select{flex:none;width:auto;min-width:140px;font-size:12px}
@@ -1415,9 +1463,51 @@ const CSS = `
 .ss-stats-table td{padding:8px;border-bottom:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ss-stats-table td:first-child{color:var(--dsw-alias-label-primary);max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .ss-stats-table tr:last-child td{border-bottom:none}
+.ss-searchbox{display:flex;flex-direction:column;min-height:0;flex:1}
+.ss-searchrow{display:flex;align-items:center;gap:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:9px;padding:0 10px;height:34px;flex:none}
+.ss-searchrow:focus-within{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-layer-1))}
+.ss-searchrow input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px}
+.ss-searchfilters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ss-searchchip{flex:none;display:inline-flex;align-items:center;justify-content:center;height:28px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;line-height:1;padding:0 10px;border-radius:999px;cursor:pointer}
+.ss-searchchip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.ss-searchchip.active{color:var(--dsw-alias-label-primary);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.ss-searchfilters .ss-menuselect .ss-menu-btn{height:28px;padding:0 10px;font-size:11.5px;gap:6px;border-radius:999px}
+.ss-stats-filters .ss-menuselect .ss-menu-btn{height:28px;padding:0 11px;font-size:12px;gap:6px;border-radius:999px}
+.ss-searchhint{margin-top:8px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}
+.ss-searchstatus{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+.ss-searchstatus .spinner{width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);border-top-color:var(--dsw-alias-label-primary);animation:ss-spin .8s linear infinite;flex:none}
+@keyframes ss-spin{to{transform:rotate(360deg)}}
+.ss-searchsummary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
+.ss-searchsummary b{color:var(--dsw-alias-label-secondary);font-weight:500}
+.ss-searchtruncated{margin-top:6px;font-size:10.5px;color:var(--dsw-alias-state-warn-primary)}
+.ss-searchgroups{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.ss-searchgroup{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.ss-searchgrouphead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.ss-searchgrouphead .dot{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-label-primary) 55%,transparent);flex:none}
+.ss-searchgrouphead .t{font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-searchgrouphead .meta{margin-left:auto;font-size:10.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
+.ss-searchhits{padding:2px 12px 6px}
+.ss-searchhit{padding:8px 0;border-top:1px solid var(--dsw-alias-border-l1);cursor:pointer}
+.ss-searchhit:hover .txt{color:var(--dsw-alias-label-primary)}
+.ss-searchhit:first-child{border-top:none}
+.ss-searchhit .role{display:inline-block;margin-right:6px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-tertiary);vertical-align:1px}
+.ss-searchhit .role.user{color:#c9c3ff;border-color:#4a3f9e}
+.ss-searchhit .role.assistant{color:#9fd8b6;border-color:#2f5f45}
+.ss-searchhit .txt{display:inline;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);word-break:break-word}
+.ss-searchhit .txt mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 26%,transparent);color:var(--dsw-alias-label-primary);border-radius:3px;padding:0 2px}
+.ss-searchempty{padding:36px 12px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.7}
+.ss-searchempty h4{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.ss-searchfoot{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.ss-searchfoot .right{margin-left:auto}
 .ss-drawerscrim{position:fixed;background:rgba(0,0,0,.22);z-index:40;animation:ss-scrim-in .2s ease-out}
 .ss-drawerscrim.is-closing{animation:ss-scrim-out .22s ease-in forwards}
-.ss-drawer{position:fixed;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l2);box-shadow:-18px 0 48px rgba(0,0,0,.38);z-index:41;min-width:320px;max-width:100%;animation:ss-drawer-in .3s cubic-bezier(.22,.7,.2,1)}
+.ss-drawer{position:fixed;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l2);box-shadow:-18px 0 48px rgba(0,0,0,.38);z-index:41;min-width:320px;max-width:100%;animation:ss-drawer-in .3s cubic-bezier(.22,.7,.2,1);--ss-surface:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,var(--dsw-alias-bg-layer-1));--ss-surface-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,var(--dsw-alias-bg-layer-1))}
+.ss-drawerresize{position:absolute;left:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2;touch-action:none}
+.ss-drawerresize::after{content:'';position:absolute;left:2px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.ss-drawerresize:hover::after,.ss-drawerresize:focus-visible::after{background:var(--dsw-alias-primary)}
+.ss-drawerreset{font-size:12px;height:26px;padding:0 8px;color:var(--dsw-alias-label-secondary)}
+.ss-drawertip{position:fixed;z-index:60;pointer-events:none;background:var(--dsw-alias-bg-layer-3);border:1px solid var(--dsw-alias-border-l2);border-radius:7px;padding:6px 9px;font-size:11px;color:var(--dsw-alias-label-primary);box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap}
+.ss-drawerresize:focus-visible{outline:none}
 .ss-drawer.is-closing{animation:ss-drawer-out .22s ease-in forwards}
 @keyframes ss-drawer-in{from{transform:translateX(26px);opacity:.55}to{transform:translateX(0);opacity:1}}
 @keyframes ss-drawer-out{from{transform:translateX(0);opacity:1}to{transform:translateX(26px);opacity:0}}
@@ -1453,6 +1543,9 @@ const CSS = `
 .ss-menu-item:hover{background:var(--ss-surface)}
 .ss-menu-item[aria-checked="true"]{font-weight:600}
 .ss-menu-check{flex:none;color:var(--dsw-alias-brand-primary)}
+.ss-menuselect{flex:none}
+.ss-menuselect .ss-menu-btn{justify-content:space-between;gap:18px}
+.ss-menuselect .ss-menu{min-width:100%}
 .ss-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);white-space:nowrap}
 .ss-badge.running{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
 .ss-badge.archived{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}
@@ -3292,6 +3385,27 @@ function ChartIcon(props) {
   );
 }
 
+function SearchIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.9,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 10.5, cy: 10.5, r: 6.5 }),
+    React.createElement('path', { d: 'm19.5 19.5-4-4' }),
+  );
+}
+
 /**
  * DSH-style tooltip. Replaces the browser's native title bubble with the same
  * fixed-position bubble the host app uses (dark tooltip surface, 13px text,
@@ -3425,7 +3539,12 @@ function Tip(props) {
     onMouseEnter: show,
     onMouseMove: props && props.followPointer ? followPointer : undefined,
     onMouseLeave: hide,
-    onFocus: show,
+    onFocus: (event) => {
+      const node = event && event.currentTarget;
+      if (node && node.dataset && node.dataset.tipSilent === 'true') return;
+      if (node && typeof node.matches === 'function' && !node.matches(':focus-visible')) return;
+      show(event);
+    },
     onBlur: hide,
   });
 
@@ -3479,6 +3598,20 @@ function writeUiPrefs(patch) {
   } catch (error) {
     return null;
   }
+}
+
+const DRAWER_DEFAULT_WIDTH = 640;
+const DRAWER_MIN_WIDTH = 380;
+const DRAWER_MAX_WIDTH = 860;
+
+function clampDrawerWidth(width, paneWidth) {
+  const pane = Number(paneWidth) || 0;
+  if (pane > 0 && pane < 700) return Math.max(0, Math.round(pane));
+  const max = pane > 0 ? Math.min(DRAWER_MAX_WIDTH, Math.max(0, pane - 100)) : DRAWER_MAX_WIDTH;
+  const min = Math.min(DRAWER_MIN_WIDTH, max);
+  const value = Number(width);
+  if (!Number.isFinite(value) || value <= 0) return Math.max(min, Math.min(max, DRAWER_DEFAULT_WIDTH));
+  return Math.max(min, Math.min(max, Math.round(value)));
 }
 
 function readPrefList(key) {
@@ -4558,6 +4691,66 @@ function Toast(props) {
             'button',
             { type: 'button', className: 'ss-undobtn', onClick: props.onAction },
             props.actionLabel,
+          ),
+        )
+      : null,
+  );
+}
+
+function MenuSelect(props) {
+  const [open, setOpen] = React.useState(false);
+  const options = Array.isArray(props.options) ? props.options : [];
+  const current = options.find((option) => option.id === props.value) || options[0];
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+  return React.createElement(
+    'div',
+    { className: 'ss-menuwrap ss-menuselect' + (props.className ? ' ' + props.className : '') },
+    React.createElement(
+      'button',
+      {
+        type: 'button',
+        className: 'ss-menu-btn',
+        'aria-haspopup': 'menu',
+        'aria-expanded': open ? 'true' : 'false',
+        'aria-label': props.ariaLabel || (current ? current.label : ''),
+        onClick: () => setOpen((value) => !value),
+      },
+      current ? current.label : '',
+      React.createElement(ChevronDownIcon, { size: 14, className: 'ss-menu-chevron' }),
+    ),
+    open
+      ? React.createElement('div', { className: 'ss-menu-backdrop', onMouseDown: () => setOpen(false) })
+      : null,
+    open
+      ? React.createElement(
+          'div',
+          { className: 'ss-menu ss-menuselectmenu', role: 'menu' },
+          options.map((option) =>
+            React.createElement(
+              'button',
+              {
+                key: option.id,
+                type: 'button',
+                role: 'menuitemradio',
+                'aria-checked': option.id === props.value ? 'true' : 'false',
+                className: 'ss-menu-item',
+                onClick: () => {
+                  if (props.onChange) props.onChange(option.id);
+                  setOpen(false);
+                },
+              },
+              option.label,
+              option.id === props.value
+                ? React.createElement(MenuCheckIcon, { size: 14, className: 'ss-menu-check' })
+                : null,
+            ),
           ),
         )
       : null,
@@ -6641,6 +6834,29 @@ function MainPanel(props) {
   const [statsRect, setStatsRect] = React.useState(null);
   const statsBtnRef = React.useRef(null);
   const statsCloseTimerRef = React.useRef(null);
+  const [drawerWidth, setDrawerWidth] = React.useState(() => {
+    const stored = Number(readUiPrefs().drawerWidth);
+    return Number.isFinite(stored) && stored > 0 ? stored : DRAWER_DEFAULT_WIDTH;
+  });
+  const [drawerTip, setDrawerTip] = React.useState(null);
+  const drawerTipTimerRef = React.useRef(null);
+  const drawerTipPosRef = React.useRef({ x: 0, y: 0 });
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchClosing, setSearchClosing] = React.useState(false);
+  const [searchRect, setSearchRect] = React.useState(null);
+  const searchBtnRef = React.useRef(null);
+  const searchCloseTimerRef = React.useRef(null);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchWorkspace, setSearchWorkspace] = React.useState('all');
+  const [searchDays, setSearchDays] = React.useState(0);
+  const [searchRoles, setSearchRoles] = React.useState('all');
+  const [searchBusy, setSearchBusy] = React.useState(false);
+  const [searchTouched, setSearchTouched] = React.useState(false);
+  const [searchMatches, setSearchMatches] = React.useState([]);
+  const [searchScanned, setSearchScanned] = React.useState(0);
+  const [searchTruncated, setSearchTruncated] = React.useState(false);
+  const searchAbortRef = React.useRef(0);
+  const searchSigRef = React.useRef('');
   const [qjKeys, setQjKeys] = React.useState(() => (typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : []));
   React.useEffect(() => {
     if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
@@ -7368,6 +7584,7 @@ function MainPanel(props) {
   };
 
   const openStats = () => {
+    if (searchOpen) closeSearch();
     if (statsCloseTimerRef.current) {
       clearTimeout(statsCloseTimerRef.current);
       statsCloseTimerRef.current = null;
@@ -7382,7 +7599,13 @@ function MainPanel(props) {
     setStatsClosing(true);
     const focusButton = () => {
       const node = statsBtnRef.current;
-      if (node && typeof node.focus === 'function') node.focus();
+      if (node && typeof node.focus === 'function') {
+        node.dataset.tipSilent = 'true';
+        node.focus();
+        setTimeout(() => {
+          delete node.dataset.tipSilent;
+        }, 500);
+      }
     };
     if (statsCloseTimerRef.current) clearTimeout(statsCloseTimerRef.current);
     statsCloseTimerRef.current = setTimeout(() => {
@@ -7418,15 +7641,466 @@ function MainPanel(props) {
     if (statsOpen) closeStats();
   }, [tab]);
 
+  const openSearch = () => {
+    if (statsOpen) closeStats();
+    if (searchCloseTimerRef.current) {
+      clearTimeout(searchCloseTimerRef.current);
+      searchCloseTimerRef.current = null;
+    }
+    setSearchClosing(false);
+    setSearchRect(measureStatsRect());
+    setSearchOpen(true);
+  };
+
+  const closeSearch = () => {
+    if (!searchOpen || searchClosing) return;
+    setSearchClosing(true);
+    const focusButton = () => {
+      const node = searchBtnRef.current;
+      if (node && typeof node.focus === 'function') {
+        node.dataset.tipSilent = 'true';
+        node.focus();
+        setTimeout(() => {
+          delete node.dataset.tipSilent;
+        }, 500);
+      }
+    };
+    if (searchCloseTimerRef.current) clearTimeout(searchCloseTimerRef.current);
+    searchCloseTimerRef.current = setTimeout(() => {
+      searchCloseTimerRef.current = null;
+      setSearchOpen(false);
+      setSearchClosing(false);
+      focusButton();
+    }, 240);
+  };
+
+  React.useEffect(() => () => {
+    if (searchCloseTimerRef.current) clearTimeout(searchCloseTimerRef.current);
+  }, []);
+
+  React.useEffect(() => {
+    if (!searchOpen) return undefined;
+    const onResize = () => setSearchRect(measureStatsRect());
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSearch();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [searchOpen]);
+
+  React.useEffect(() => {
+    if (searchOpen) closeSearch();
+  }, [tab]);
+
+  React.useEffect(() => {
+    if (!searchOpen) return undefined;
+    const value = searchQuery.trim();
+    if (value.length === 0) {
+      searchSigRef.current = '';
+      setSearchTouched(false);
+      setSearchMatches([]);
+      setSearchScanned(0);
+      setSearchTruncated(false);
+      return undefined;
+    }
+    if (value.length < 2) return undefined;
+    const signature = [value, searchWorkspace, searchDays, searchRoles].join('|');
+    if (signature === searchSigRef.current) return undefined;
+    if (searchBusy) return undefined;
+    const timer = setTimeout(() => {
+      void runSearch();
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [searchOpen, searchQuery, searchWorkspace, searchDays, searchRoles, searchBusy]);
+
+  const runSearch = async () => {
+    const value = searchQuery.trim();
+    if (!value) return;
+    searchSigRef.current = [value, searchWorkspace, searchDays, searchRoles].join('|');
+    const run = searchAbortRef.current + 1;
+    searchAbortRef.current = run;
+    setSearchTouched(true);
+    setSearchBusy(true);
+    setSearchMatches([]);
+    setSearchScanned(0);
+    setSearchTruncated(false);
+    const ids = sessions
+      .filter((session) => session && typeof session.id === 'string')
+      .filter((session) => searchWorkspace === 'all' || session.workspaceId === searchWorkspace)
+      .filter((session) => {
+        if (!searchDays) return true;
+        const at = Number(session.updatedAt) || 0;
+        return at >= Date.now() - searchDays * 86400000;
+      })
+      .map((session) => session.id);
+    try {
+      const result = await bridge.api('searchSessions', { query: value, roles: searchRoles, sessionIds: ids });
+      if (run !== searchAbortRef.current) return;
+      setSearchMatches(Array.isArray(result?.matches) ? result.matches : []);
+      setSearchScanned(Number(result?.scanned) || 0);
+      setSearchTruncated(result?.truncated === true);
+    } catch {
+      if (run !== searchAbortRef.current) return;
+      setSearchMatches([]);
+      setSearchScanned(0);
+      setSearchTruncated(false);
+      setToast({ text: t('searchFailed') });
+    } finally {
+      if (run === searchAbortRef.current) setSearchBusy(false);
+    }
+  };
+
+  const cancelSearch = () => {
+    searchAbortRef.current += 1;
+    setSearchBusy(false);
+  };
+
+  const searchDrawerWidth = searchRect ? clampDrawerWidth(drawerWidth, searchRect.width) : 0;
+  const statsDrawerWidth = statsRect ? clampDrawerWidth(drawerWidth, statsRect.width) : 0;
+
+  const applyDrawerWidth = (width) => {
+    const next = Math.max(DRAWER_MIN_WIDTH, Math.round(width));
+    if (next === drawerWidth) return;
+    setDrawerWidth(next);
+    writeUiPrefs({ drawerWidth: next });
+  };
+
+  const resetDrawerWidth = () => {
+    setDrawerWidth(DRAWER_DEFAULT_WIDTH);
+    writeUiPrefs({ drawerWidth: DRAWER_DEFAULT_WIDTH });
+  };
+
+  const startDrawerResize = (event, rect) => {
+    if (!rect) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = clampDrawerWidth(drawerWidth, rect.width);
+    const aside = event.currentTarget.parentElement;
+    let live = startWidth;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* pointer capture is best effort */
+    }
+    const move = (moveEvent) => {
+      live = clampDrawerWidth(startWidth - (moveEvent.clientX - startX), rect.width);
+      if (aside) {
+        aside.style.width = live + 'px';
+        aside.style.left = rect.left + rect.width - live + 'px';
+      }
+    };
+    const finish = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      const next = Math.round(live);
+      if (next !== drawerWidth) {
+        setDrawerWidth(next);
+        writeUiPrefs({ drawerWidth: next });
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  };
+
+  const onDrawerResizeKeyDown = (event, rect) => {
+    if (!rect) return;
+    const current = clampDrawerWidth(drawerWidth, rect.width);
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      applyDrawerWidth(clampDrawerWidth(current + 24, rect.width));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      applyDrawerWidth(clampDrawerWidth(current - 24, rect.width));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      applyDrawerWidth(clampDrawerWidth(DRAWER_MIN_WIDTH, rect.width));
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      applyDrawerWidth(clampDrawerWidth(DRAWER_MAX_WIDTH, rect.width));
+    }
+  };
+
+  const hideDrawerTip = () => {
+    if (drawerTipTimerRef.current) {
+      clearTimeout(drawerTipTimerRef.current);
+      drawerTipTimerRef.current = null;
+    }
+    setDrawerTip(null);
+  };
+
+  const showDrawerTip = (event) => {
+    drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
+    if (drawerTipTimerRef.current) clearTimeout(drawerTipTimerRef.current);
+    drawerTipTimerRef.current = setTimeout(() => {
+      drawerTipTimerRef.current = null;
+      setDrawerTip({ ...drawerTipPosRef.current });
+    }, 320);
+  };
+
+  const moveDrawerTip = (event) => {
+    drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
+    if (drawerTip) setDrawerTip({ x: event.clientX, y: event.clientY });
+  };
+
+  React.useEffect(() => () => {
+    if (drawerTipTimerRef.current) clearTimeout(drawerTipTimerRef.current);
+  }, []);
+
+  const searchScrimStyle = searchRect
+    ? { top: searchRect.top, left: searchRect.left, width: searchRect.width, height: searchRect.height }
+    : null;
+  const searchDrawerStyle = searchRect
+    ? {
+        top: searchRect.top,
+        left: searchRect.left + searchRect.width - searchDrawerWidth,
+        height: searchRect.height,
+        width: searchDrawerWidth,
+      }
+    : null;
+
+  const searchWorkspaceOptions = (() => {
+    const map = new Map();
+    for (const session of sessions) {
+      const id = session && session.workspaceId;
+      if (!id) continue;
+      if (!map.has(id)) map.set(id, session.workspaceTitle || id);
+    }
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+  })();
+
+  const searchGroups = (() => {
+    if (searchMatches.length === 0) return [];
+    const bySession = new Map();
+    for (const match of searchMatches) {
+      if (!match || typeof match.sessionId !== 'string') continue;
+      if (!bySession.has(match.sessionId)) bySession.set(match.sessionId, []);
+      bySession.get(match.sessionId).push(match);
+    }
+    return Array.from(bySession.entries()).map(([sessionId, matches]) => ({
+      sessionId,
+      matches,
+      session: sessions.find((session) => session.id === sessionId) || null,
+    }));
+  })();
+
+  const searchMetaText = (session, count) => {
+    const workspace = session ? session.workspaceTitle || session.workspaceId || '' : '';
+    const time = session ? fmtStamp(session.updatedAt) : '';
+    return t('searchSessionMeta')
+      .replace('{workspace}', workspace)
+      .replace('{time}', time)
+      .replace('{n}', String(count));
+  };
+
+  const highlightSearch = (text, query) => {
+    const needle = String(query || '').trim();
+    if (!needle) return text;
+    const lower = String(text).toLowerCase();
+    const target = needle.toLowerCase();
+    const parts = [];
+    let cursor = 0;
+    let at = lower.indexOf(target);
+    let key = 0;
+    while (at !== -1) {
+      if (at > cursor) parts.push(String(text).slice(cursor, at));
+      parts.push(React.createElement('mark', { key: key++ }, String(text).slice(at, at + needle.length)));
+      cursor = at + needle.length;
+      at = lower.indexOf(target, cursor);
+    }
+    if (cursor < String(text).length) parts.push(String(text).slice(cursor));
+    return parts;
+  };
+
+  const renderSearchBody = () =>
+    React.createElement(
+      'div',
+      { className: 'ss-searchbox' },
+      React.createElement(
+        'div',
+        { className: 'ss-searchrow' },
+        React.createElement(SearchIcon, { size: 14 }),
+        React.createElement('input', {
+          value: searchQuery,
+          placeholder: t('searchPlaceholder'),
+          'aria-label': t('searchTitle'),
+          autoFocus: true,
+          onChange: (event) => setSearchQuery(event.target.value),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void runSearch();
+            }
+          },
+        }),
+        searchBusy
+          ? React.createElement('span', { className: 'spinner', 'aria-hidden': 'true' })
+          : null,
+      ),
+      React.createElement(
+        'div',
+        { className: 'ss-searchfilters' },
+        React.createElement(MenuSelect, {
+          value: searchWorkspace,
+          options: [{ id: 'all', label: t('statsWorkspaceAll') }].concat(
+            searchWorkspaceOptions.map((option) => ({ id: option.id, label: option.title })),
+          ),
+          onChange: setSearchWorkspace,
+          ariaLabel: t('statsWorkspace'),
+        }),
+        ...[
+          { days: 0, label: t('searchAllTime') },
+          { days: 7, label: t('searchTime7') },
+          { days: 30, label: t('searchTime30') },
+        ].map((option) =>
+          React.createElement(
+            'button',
+            {
+              key: option.days,
+              type: 'button',
+              className: cx('ss-searchchip', searchDays === option.days && 'active'),
+              onClick: () => setSearchDays(option.days),
+            },
+            option.label,
+          ),
+        ),
+        React.createElement(
+          'button',
+          {
+            type: 'button',
+            className: cx('ss-searchchip', searchRoles === 'user' && 'active'),
+            title: t('searchRolesUser'),
+            onClick: () => setSearchRoles(searchRoles === 'user' ? 'all' : 'user'),
+          },
+          t('searchRolesUser'),
+        ),
+      ),
+      React.createElement('div', { className: 'ss-searchhint' }, t('searchHint')),
+      searchBusy
+        ? React.createElement(
+            'div',
+            { className: 'ss-searchstatus' },
+            React.createElement('span', { className: 'spinner', 'aria-hidden': 'true' }),
+            t('searchScanning'),
+            searchScanned > 0 ? ' · ' + t('searchScanned').replace('{n}', String(searchScanned)) : '',
+            React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn quiet', onClick: cancelSearch },
+              t('cancel'),
+            ),
+          )
+        : null,
+      searchTouched && !searchBusy
+        ? React.createElement(
+            'div',
+            { className: 'ss-searchsummary' },
+            React.createElement(
+              'span',
+              null,
+              t('searchSummary')
+                .replace('{n}', String(searchMatches.length))
+                .replace('{m}', String(searchGroups.length)),
+            ),
+            searchScanned > 0
+              ? React.createElement('span', null, t('searchScanned').replace('{n}', String(searchScanned)))
+              : null,
+            searchTruncated
+              ? React.createElement('div', { className: 'ss-searchtruncated' }, t('searchTruncated'))
+              : null,
+          )
+        : null,
+      searchTouched && !searchBusy && searchGroups.length > 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-searchgroups' },
+            ...searchGroups.map((group) =>
+              React.createElement(
+                'div',
+                { className: 'ss-searchgroup', key: group.sessionId },
+                React.createElement(
+                  'div',
+                  { className: 'ss-searchgrouphead' },
+                  React.createElement('span', { className: 'dot', 'aria-hidden': 'true' }),
+                  React.createElement(
+                    'span',
+                    { className: 't' },
+                    group.session ? group.session.title || group.session.id : group.sessionId,
+                  ),
+                  React.createElement('span', { className: 'meta' }, searchMetaText(group.session, group.matches.length)),
+                ),
+                React.createElement(
+                  'div',
+                  { className: 'ss-searchhits' },
+                  ...group.matches.map((match, index) =>
+                    React.createElement(
+                      'div',
+                      {
+                        className: 'ss-searchhit',
+                        key: index,
+                        role: 'button',
+                        tabIndex: 0,
+                        onClick: group.session
+                          ? () => {
+                              closeSearch();
+                              openSessionSafe(group.sessionId);
+                            }
+                          : undefined,
+                        onKeyDown: group.session
+                          ? (event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                closeSearch();
+                                openSessionSafe(group.sessionId);
+                              }
+                            }
+                          : undefined,
+                      },
+                      React.createElement(
+                        'span',
+                        { className: 'role ' + (match.role === 'user' ? 'user' : 'assistant') },
+                        match.role === 'user' ? t('searchRoleUser') : t('searchRoleAssistant'),
+                      ),
+                      React.createElement('span', { className: 'txt' }, highlightSearch(match.snippet, searchQuery)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null,
+      searchTouched && !searchBusy && searchGroups.length === 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-searchempty' },
+            React.createElement('h4', null, t('searchEmpty')),
+            React.createElement('div', null, t('searchEmptyHint')),
+          )
+        : null,
+      React.createElement(
+        'div',
+        { className: 'ss-searchfoot' },
+        React.createElement('span', null, t('searchFoot')),
+        React.createElement('span', { className: 'right' }, t('searchEscHint')),
+      ),
+    );
+
   const statsScrimStyle = statsRect
     ? { top: statsRect.top, left: statsRect.left, width: statsRect.width, height: statsRect.height }
     : null;
   const statsDrawerStyle = statsRect
     ? {
         top: statsRect.top,
-        left: statsRect.left + statsRect.width - Math.min(560, statsRect.width),
+        left: statsRect.left + statsRect.width - statsDrawerWidth,
         height: statsRect.height,
-        width: Math.min(560, statsRect.width),
+        width: statsDrawerWidth,
       }
     : null;
 
@@ -8596,6 +9270,25 @@ function MainPanel(props) {
               },
             },
             React.createElement(ResetIcon, { size: 15 }),
+          ),
+          React.createElement(
+            Tip,
+            { text: t('searchEntry') },
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                ref: searchBtnRef,
+                className: 'ss-btn quiet ss-iconbtn' + (searchOpen ? ' ss-activebtn' : ''),
+                'aria-label': t('searchEntry'),
+                'aria-expanded': searchOpen ? 'true' : 'false',
+                onClick: () => {
+                  if (searchOpen) closeSearch();
+                  else openSearch();
+                },
+              },
+              React.createElement(SearchIcon, { size: 15 }),
+            ),
           ),
           React.createElement(
             Tip,
@@ -11332,19 +12025,14 @@ function MainPanel(props) {
             option.label,
           ),
         ),
-        React.createElement(
-          'select',
-          {
-            className: 'ss-input ss-stats-select',
-            value: statsWorkspace,
-            onChange: (event) => setStatsWorkspace(event.target.value),
-            'aria-label': t('statsWorkspace'),
-          },
-          React.createElement('option', { value: 'all' }, t('statsWorkspaceAll')),
-          workspaceOptions.map((option) =>
-            React.createElement('option', { key: option.id, value: option.id }, option.title),
+        React.createElement(MenuSelect, {
+          value: statsWorkspace,
+          options: [{ id: 'all', label: t('statsWorkspaceAll') }].concat(
+            workspaceOptions.map((option) => ({ id: option.id, label: option.title })),
           ),
-        ),
+          onChange: setStatsWorkspace,
+          ariaLabel: t('statsWorkspace'),
+        }),
       ),
       React.createElement(
         'div',
@@ -11625,6 +12313,70 @@ function MainPanel(props) {
           ),
         )
       : null,
+    searchOpen || searchClosing
+      ? React.createElement(
+          React.Fragment,
+          null,
+          React.createElement('div', {
+            className: 'ss-drawerscrim' + (searchClosing ? ' is-closing' : ''),
+            style: searchScrimStyle || undefined,
+            onClick: closeSearch,
+          }),
+          React.createElement(
+            'aside',
+            {
+              className: 'ss-drawer' + (searchClosing ? ' is-closing' : ''),
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('searchTitle'),
+              style: searchDrawerStyle || undefined,
+            },
+            searchRect
+              ? React.createElement('div', {
+                  className: 'ss-drawerresize',
+                  role: 'separator',
+                  'aria-orientation': 'vertical',
+                  'aria-label': t('drawerResize'),
+                  onPointerEnter: showDrawerTip,
+                  onPointerMove: moveDrawerTip,
+                  onPointerLeave: hideDrawerTip,
+                  'aria-valuenow': searchDrawerWidth,
+                  'aria-valuemin': DRAWER_MIN_WIDTH,
+                  'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, searchRect.width - 100)),
+                  tabIndex: 0,
+                  onPointerDown: (event) => {
+                    hideDrawerTip();
+                    startDrawerResize(event, searchRect);
+                  },
+                  onDoubleClick: resetDrawerWidth,
+                  onKeyDown: (event) => onDrawerResizeKeyDown(event, searchRect),
+                })
+              : null,
+            React.createElement(
+              'div',
+              { className: 'ss-drawerhead' },
+              React.createElement('h3', null, t('searchTitle')),
+              React.createElement(
+                'div',
+                { className: 'ss-draweractions' },
+                Math.round(drawerWidth) !== DRAWER_DEFAULT_WIDTH
+                  ? React.createElement(
+                      'button',
+                      { type: 'button', className: 'ss-btn quiet ss-icontextbtn ss-drawerreset', onClick: resetDrawerWidth },
+                      t('drawerResetWidth'),
+                    )
+                  : null,
+                React.createElement(
+                  'button',
+                  { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeSearch },
+                  React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
+                ),
+              ),
+            ),
+            React.createElement('div', { className: 'ss-drawerbody' }, renderSearchBody()),
+          ),
+        )
+      : null,
     statsOpen || statsClosing
       ? React.createElement(
           React.Fragment,
@@ -11643,6 +12395,27 @@ function MainPanel(props) {
               'aria-label': t('tabStats'),
               style: statsDrawerStyle || undefined,
             },
+            statsRect
+              ? React.createElement('div', {
+                  className: 'ss-drawerresize',
+                  role: 'separator',
+                  'aria-orientation': 'vertical',
+                  'aria-label': t('drawerResize'),
+                  onPointerEnter: showDrawerTip,
+                  onPointerMove: moveDrawerTip,
+                  onPointerLeave: hideDrawerTip,
+                  'aria-valuenow': statsDrawerWidth,
+                  'aria-valuemin': DRAWER_MIN_WIDTH,
+                  'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, statsRect.width - 100)),
+                  tabIndex: 0,
+                  onPointerDown: (event) => {
+                    hideDrawerTip();
+                    startDrawerResize(event, statsRect);
+                  },
+                  onDoubleClick: resetDrawerWidth,
+                  onKeyDown: (event) => onDrawerResizeKeyDown(event, statsRect),
+                })
+              : null,
             React.createElement(
               'div',
               { className: 'ss-drawerhead' },
@@ -11655,6 +12428,13 @@ function MainPanel(props) {
                   { type: 'button', className: 'ss-btn quiet ss-icontextbtn', onClick: exportStatsCsv },
                   t('statsExport'),
                 ),
+                Math.round(drawerWidth) !== DRAWER_DEFAULT_WIDTH
+                  ? React.createElement(
+                      'button',
+                      { type: 'button', className: 'ss-btn quiet ss-icontextbtn ss-drawerreset', onClick: resetDrawerWidth },
+                      t('drawerResetWidth'),
+                    )
+                  : null,
                 React.createElement(
                   'button',
                   { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeStats },
@@ -11664,6 +12444,23 @@ function MainPanel(props) {
             ),
             React.createElement('div', { className: 'ss-drawerbody' }, renderStatsTab()),
           ),
+        )
+      : null,
+    drawerTip
+      ? React.createElement(
+          'div',
+          {
+            className: 'ss-drawertip',
+            role: 'tooltip',
+            style: {
+              left: Math.min(
+                drawerTip.x + 14,
+                Math.max(8, (typeof window !== 'undefined' ? window.innerWidth : 0) - 230),
+              ),
+              top: drawerTip.y + 18,
+            },
+          },
+          t('drawerResizeHint'),
         )
       : null,
     toast
