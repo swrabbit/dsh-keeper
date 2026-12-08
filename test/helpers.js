@@ -115,3 +115,16 @@ export function loadNotify() {
   );
   return Object.assign(factory(fakeWindow, FakeCustomEvent), { storage, events });
 }
+
+export function loadCompareVersions() {
+  const code = extractFunction(hostSrc, 'compareVersionStrings');
+  return new Function(`${code}\nreturn compareVersionStrings;`)();
+}
+
+export function loadPluginUpdatePlan() {
+  const code = [
+    extractFunction(hostSrc, 'compareVersionStrings'),
+    extractFunction(hostSrc, 'latestCompatibleVersion'),
+  ].join('\n');
+  return new Function(`${code}\nreturn { compareVersionStrings, latestCompatibleVersion };`)();
+}

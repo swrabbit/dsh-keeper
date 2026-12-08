@@ -10,6 +10,7 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import https from 'node:https';
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
@@ -2222,6 +2223,236 @@ async function readPluginInventory(ctx) {
 }
 
 /**
+ * Compare two semver strings without pulling a dependency. Prerelease versions
+ * sort before their release and are compared segment by segment.
+ */
+function compareVersionStrings(a, b) {
+  const parsed = (value) => {
+    const clean = String(value || '').trim().replace(/^v/i, '').split('+')[0];
+    const dash = clean.indexOf('-');
+    const core = (dash === -1 ? clean : clean.slice(0, dash)).split('.');
+    const pre = dash === -1 ? [] : clean.slice(dash + 1).split('.');
+    return { core: core.map((part) => Number.parseInt(part, 10) || 0), pre };
+  };
+  const left = parsed(a);
+  const right = parsed(b);
+  const count = Math.max(left.core.length, right.core.length);
+  for (let i = 0; i < count; i += 1) {
+    const x = left.core[i] || 0;
+    const y = right.core[i] || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  if (left.pre.length === 0 && right.pre.length === 0) return 0;
+  if (left.pre.length === 0) return 1;
+  if (right.pre.length === 0) return -1;
+  const preCount = Math.max(left.pre.length, right.pre.length);
+  for (let i = 0; i < preCount; i += 1) {
+    const x = left.pre[i];
+    const y = right.pre[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    const nx = /^\d+$/.test(x);
+    const ny = /^\d+$/.test(y);
+    if (nx && ny) {
+      const dx = Number.parseInt(x, 10);
+      const dy = Number.parseInt(y, 10);
+      if (dx !== dy) return dx > dy ? 1 : -1;
+    } else if (nx !== ny) {
+      return nx ? -1 : 1;
+    } else if (x !== y) {
+      return x > y ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
+/** Fetch one package's latest dist-tag from the npm registry. */
+function fetchLatestPackageVersion(name, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const encoded = encodeURIComponent(name).replace(/^%40/i, '@');
+    const url = `https://registry.npmjs.org/${encoded}/latest`;
+    const request = https.get(url, { headers: { accept: 'application/json', 'user-agent': `dsh-keeper/${PLUGIN_VERSION}` } }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => {
+        body += chunk;
+        if (body.length > 200_000) request.destroy(new Error('registry response too large'));
+      });
+      response.on('end', () => {
+        if (response.statusCode !== 200) {
+          reject(new Error(`registry HTTP ${response.statusCode}`));
+          return;
+        }
+        try {
+          const parsed = JSON.parse(body);
+          resolve(typeof parsed?.version === 'string' ? parsed.version : null);
+        } catch {
+          reject(new Error('invalid registry response'));
+        }
+      });
+    });
+    request.setTimeout(timeoutMs, () => request.destroy(new Error('registry timeout')));
+    request.on('error', reject);
+  });
+}
+
+const updateCheckCache = { at: 0, value: null };
+const UPDATE_CHECK_TTL = 10 * 60 * 1000;
+
+/**
+ * Ask npm for the latest published version of every npm-managed third-party
+ * plugin in the profile. Read-only and manual: nothing installs or updates.
+ */
+async function checkPluginUpdates(ctx) {
+  const now = Date.now();
+  if (updateCheckCache.value && now - updateCheckCache.at < UPDATE_CHECK_TTL) return updateCheckCache.value;
+  const inventory = await readPluginInventory(ctx);
+  const candidates = (inventory.items || []).filter((item) => {
+    if (!item || typeof item.moduleName !== 'string' || !item.moduleName) return false;
+    if (typeof item.version !== 'string' || !item.version) return false;
+    if (item.official === true) return false;
+    if (/^@deepseek-ai\//i.test(item.moduleName)) return false;
+    if (item.readOnlyReason === 'management-required' || item.readOnlyReason === 'preset-managed') return false;
+    if (typeof item.source === 'string' && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return false;
+    return true;
+  });
+  const results = new Array(candidates.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < candidates.length) {
+      const index = cursor;
+      cursor += 1;
+      const item = candidates[index];
+      try {
+        const latest = await fetchLatestPackageVersion(item.moduleName, 7000);
+        results[index] = {
+          entryId: item.entryId,
+          moduleName: item.moduleName,
+          current: item.version,
+          latest,
+          updateAvailable: Boolean(latest) && compareVersionStrings(latest, item.version) > 0,
+        };
+      } catch (error) {
+        results[index] = {
+          entryId: item.entryId,
+          moduleName: item.moduleName,
+          current: item.version,
+          latest: null,
+          updateAvailable: false,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, worker));
+  const value = {
+    supported: inventory.supported !== false,
+    checkedAt: Date.now(),
+    items: results.filter(Boolean),
+  };
+  updateCheckCache.at = value.checkedAt;
+  updateCheckCache.value = value;
+  return value;
+}
+
+/** Highest semver among versions the host can install; listVersions may include incompatible prereleases. */
+function latestCompatibleVersion(versions) {
+  if (!Array.isArray(versions)) return '';
+  const list = versions
+    .filter((entry) => entry && typeof entry.version === 'string' && entry.version && entry.incompatible !== true)
+    .map((entry) => entry.version);
+  list.sort((a, b) => compareVersionStrings(b, a));
+  return list[0] || '';
+}
+
+function pluginManagerService(ctx) {
+  const pm = typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined;
+  if (!pm || typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
+    throw new Error('当前 DSH 未提供插件管理服务');
+  }
+  return pm;
+}
+
+async function planPluginUpdate(ctx, payload) {
+  const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+  if (!name) throw new Error('缺少插件包名');
+  const pm = pluginManagerService(ctx);
+  const bundles = await pm.listBundles();
+  const target = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle && bundle.name === name);
+  if (!target) throw new Error('未找到该插件');
+  if (target.official === true) throw new Error('官方插件不能在这里更新');
+  if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
+  const list = await pm.listVersions(name);
+  if (!list || list.status !== 'listed') {
+    throw new Error(list?.problem || list?.reason || '无法获取可用版本');
+  }
+  const to = latestCompatibleVersion(list.versions);
+  if (!to) throw new Error('没有兼容的更新版本');
+  return {
+    name,
+    from: typeof target.version === 'string' ? target.version : '',
+    to,
+    hmr: Boolean(ctx.get('hmr')),
+    versions: (list.versions || [])
+      .filter((entry) => entry && typeof entry.version === 'string' && entry.version && entry.incompatible !== true)
+      .map((entry) => entry.version)
+      .slice(0, 8),
+  };
+}
+
+const pendingUpdateProgress = new Map();
+
+function updateProgressOf(requestId) {
+  if (typeof requestId !== 'string' || requestId.length === 0 || requestId.length > 80) return null;
+  const entry = pendingUpdateProgress.get(requestId);
+  if (!entry) return null;
+  return { requestId, step: entry.step, startedAt: entry.startedAt, updatedAt: entry.updatedAt };
+}
+
+async function updatePlugin(ctx, payload) {
+  const plan = await planPluginUpdate(ctx, payload);
+  const pm = pluginManagerService(ctx);
+  const requestId =
+    typeof payload?.requestId === 'string' && payload.requestId.length > 0 && payload.requestId.length <= 80
+      ? payload.requestId
+      : '';
+  if (requestId) {
+    pendingUpdateProgress.set(requestId, { step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
+  }
+  let result = null;
+  try {
+    result = await pm.updateBundle(plan.name, plan.to, requestId ? { requestId } : undefined);
+  } catch (error) {
+    return {
+      ok: false,
+      ...plan,
+      error: { message: error instanceof Error ? error.message : String(error), code: error?.code ?? null },
+    };
+  } finally {
+    if (requestId) {
+      const timer = setTimeout(() => pendingUpdateProgress.delete(requestId), 5000);
+      if (typeof timer.unref === 'function') timer.unref();
+    }
+  }
+  let installed = '';
+  try {
+    const bundles = await pm.listBundles();
+    installed = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle && bundle.name === plan.name)?.version || '';
+  } catch {
+    /* best effort */
+  }
+  inventoryCache.at = 0;
+  scopeCache.at = 0;
+  updateCheckCache.at = 0;
+  return {
+    ok: installed === plan.to,
+    ...plan,
+    installed: installed || null,
+    result,
+  };
+}
+
+/**
  * Split every inventory row into its composition plane(s): rows mounted by the
  * host Loader are global, rows declared by an Agent preset are session-scoped,
  * and the same module can be both (the base composition mounts many tools that
@@ -3073,6 +3304,13 @@ function createApi(ctx) {
       }
       return readPluginScopes(ctx);
     },
+    checkPluginUpdates: (payload) => {
+      if (payload && payload.refresh === true) updateCheckCache.at = 0;
+      return checkPluginUpdates(ctx);
+    },
+    planPluginUpdate: (payload) => planPluginUpdate(ctx, payload),
+    updatePlugin: (payload) => updatePlugin(ctx, payload),
+    updateProgress: async (payload) => updateProgressOf(payload?.requestId),
     profileOverrides: () => ({ overrides: readProfileOverrides() }),
     notifications: async (payload) => readNotifications(ctx, payload),
     debugLog: async (payload) => {
@@ -3204,6 +3442,24 @@ export function apply(ctx) {
   }, 'dsh-keeper: storage directories');
 
   ctx.effect(() => installNotificationWatchers(ctx), 'dsh-keeper: notification watchers');
+
+  ctx.effect(() => {
+    const root = ctx.root;
+    const dispose = root && typeof root.on === 'function'
+      ? root.on('plugin-manager/update-state', (payload) => {
+          const requestId = payload && payload.requestId;
+          const step = payload && payload.step;
+          if (typeof requestId !== 'string' || typeof step !== 'string') return;
+          const entry = pendingUpdateProgress.get(requestId);
+          if (!entry) return;
+          entry.step = step;
+          entry.updatedAt = Date.now();
+        })
+      : undefined;
+    return () => {
+      if (typeof dispose === 'function') dispose();
+    };
+  }, 'dsh-keeper: plugin update progress');
 }
 
 /** Exported for tests and for the host package metadata. */

@@ -290,6 +290,31 @@ const DICT = {
     collapseGroup: '折叠分组',
     panelEntryHint: '控制该入口是否显示在侧栏（不影响插件是否启用）。',
     panelEntryToggle: '在侧栏显示「{name}」',
+    panelCheckUpdates: '检查更新',
+    panelUpdateCheckHint: '通过 npm 检查第三方插件的可用更新。',
+    panelUpdatesChecking: '检查中…',
+    panelUpdatesChecked: '检查完成：{n} 个插件可更新。',
+    panelUpdatesFailed: '检查更新失败，请稍后重试。',
+    panelUpdateAvailable: '可更新',
+    panelUpdateAction: '更新',
+    panelUpdating: '更新中…',
+    panelUpdatePhaseChecking: '检查版本',
+    panelUpdatePhaseRemoving: '移除旧版',
+    panelUpdatePhaseInstalling: '安装中',
+    panelUpdatePhaseRestoring: '回滚',
+    panelUpdateTitle: '更新插件',
+    panelUpdateBody: '将把「{name}」从 {from} 更新到 {to}。更新后立即生效；失败会保留当前版本。',
+    panelUpdateConfirm: '更新',
+    panelUpdateDone: '已更新到 v{to}',
+    panelUpdateFailed: '更新失败',
+    panelUpdateNoCompatible: '没有兼容的更新版本',
+    panelUpdatesFound: '可更新插件（{n}）',
+    panelUpdatesManualHint: '更新会直接安装新版本；失败时保留当前版本。',
+    panelUpdatesBanner: '发现 {n} 个可更新插件：{names}。可点击行内「更新」直接安装。',
+    panelUpdatesShowing: '正在显示 {n} 个可更新插件：{names}。',
+    panelUpdatesShowAll: '显示全部',
+    panelLatestVersion: '最新版本',
+    panelNoUpdates: '已是最新',
     selectAll: '全选',
     clearAll: '取消全选',
     clearSelection: '取消选择',
@@ -917,6 +942,31 @@ const DICT = {
   collapseGroup: 'Collapse group',
   panelEntryHint: 'Toggles whether this entry shows in the sidebar (plugin enablement is separate).',
   panelEntryToggle: 'Show “{name}” in the sidebar',
+  panelCheckUpdates: 'Check updates',
+  panelUpdateCheckHint: 'Check third-party plugins for newer versions on npm.',
+  panelUpdatesChecking: 'Checking…',
+  panelUpdatesChecked: 'Checked: {n} plugin(s) can be updated.',
+  panelUpdatesFailed: 'Update check failed. Try again later.',
+  panelUpdateAvailable: 'Update',
+  panelUpdateAction: 'Update',
+  panelUpdating: 'Updating…',
+  panelUpdatePhaseChecking: 'Checking',
+  panelUpdatePhaseRemoving: 'Removing old version',
+  panelUpdatePhaseInstalling: 'Installing',
+  panelUpdatePhaseRestoring: 'Restoring',
+  panelUpdateTitle: 'Update plugin',
+  panelUpdateBody: 'Update “{name}” from {from} to {to}. The new version applies immediately; a failed update keeps the current version.',
+  panelUpdateConfirm: 'Update',
+  panelUpdateDone: 'Updated to v{to}',
+  panelUpdateFailed: 'Update failed',
+  panelUpdateNoCompatible: 'No compatible version',
+  panelUpdatesFound: 'Updatable plugins ({n})',
+  panelUpdatesManualHint: 'Updates install the new version directly; a failure keeps the current one.',
+  panelUpdatesBanner: 'Found {n} updatable plugin(s): {names}. Click “Update” on a row to install.',
+  panelUpdatesShowing: 'Showing {n} updatable plugin(s): {names}.',
+  panelUpdatesShowAll: 'Show all',
+  panelLatestVersion: 'Latest',
+  panelNoUpdates: 'Up to date',
     sortTitle: 'Title',
     selectAll: 'Select all',
     clearAll: 'Clear all',
@@ -1350,11 +1400,32 @@ const CSS = `
 .ss-tag.off{color:color-mix(in srgb, var(--dsw-alias-label-secondary) 72%, transparent)}
 .ss-tag.disabled{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent)}
 .ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:var(--dsw-alias-label-secondary);background:var(--ss-surface);border-color:var(--dsw-alias-border-l1)}
+.ss-updatetag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;white-space:nowrap;color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent)}
+.ss-updatetagbtn{cursor:pointer;font-family:inherit;height:20px;padding:0 7px}
+.ss-updatetagbtn:hover{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 22%,transparent)}
+.ss-updatetagbtn:disabled{cursor:default;opacity:.65}
+.ss-updatetag.ss-updatetagbusy{display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent);cursor:default}
+.ss-minispin{width:9px;height:9px;flex:none;border:1.5px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent);border-top-color:var(--dsw-alias-state-warn-primary);border-radius:50%;animation:ss-spin .8s linear infinite}
 .ss-rowdivider{flex:none;width:1px;height:16px;margin:0 2px;background:var(--dsw-alias-border-l1)}
 .ss-scopefilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .ss-filterbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-right:8px}
 .ss-filterbar .ss-scopefilter{margin:0;flex:1;min-width:0}
 .ss-expandall{flex:none}
+.ss-filterbar .ss-chip.ss-checkupdates{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px}
+.ss-checkupdates.busy .ss-checkupdates-icon{animation:ss-spin .9s linear infinite}
+.ss-updatebanner{box-sizing:border-box;width:100%;max-width:968px;margin:0 auto;height:48px;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-left:0;border-right:0;border-top:0;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 22%,transparent);border-radius:0;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 7%,var(--dsw-alias-bg-layer-1));font-size:13px;line-height:20px;color:var(--dsw-alias-state-success-primary);cursor:default}
+.ss-updatebannertext{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px}
+.ss-updateclose{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer}
+.ss-updatebannerlink{flex:none;margin-left:auto;padding:0 8px;height:24px;display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.ss-updatebannerlink:hover{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent)}
+.ss-updateclose:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent)}
+.ss-tip.ss-updatepop{display:block;width:380px;max-width:calc(100vw - 24px);padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:0 18px 40px rgba(0,0,0,.35);white-space:normal;font-size:12px;line-height:18px;max-height:46vh;overflow:auto}
+.ss-updatepophead{font-weight:600;font-size:12px;margin-bottom:8px}
+.ss-updatepoplist{display:flex;flex-direction:column;gap:5px}
+.ss-updatepoprow{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.ss-updatepopname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-updatepopvers{flex:none;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.ss-updatepophint{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}
 .ss-filterdivider{flex:none;width:1px;height:18px;margin:0 2px;background:var(--dsw-alias-border-l2)}
 .ss-chip.active{background:var(--ss-surface-hover);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-weight:600}
 .ss-card.ss-plugincard{padding:0 14px;border:1px solid var(--dsw-alias-border-l1);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
@@ -3341,6 +3412,30 @@ function ResetIcon(props) {
   );
 }
 
+// Clockwise refresh glyph used by the session toolbar refresh button and the
+// plugin update check. Kept separate from ResetIcon so the "reset sound"
+// action keeps its circular-arrow-reset look.
+function RefreshIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.9,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' }),
+    React.createElement('path', { d: 'M21 3v5h-5' }),
+  );
+}
+
 function JumpIcon(props) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -3558,14 +3653,14 @@ function Tip(props) {
       'div',
       {
         ref: bubbleRef,
-        className: 'ss-tip',
+        className: ['ss-tip', props && props.bubbleClass].filter(Boolean).join(' '),
         role: 'tooltip',
         'data-side': layout ? layout.side : 'top',
         style: layout
           ? { left: layout.left + 'px', top: layout.top + 'px' }
           : { left: '0px', top: '0px', visibility: 'hidden' },
       },
-      text,
+      (props && props.bubbleContent) || text,
     ),
   );
 }
@@ -3576,6 +3671,79 @@ function Tip(props) {
  * the host remains the source of truth for sessions and plugins.
  */
 const UI_PREFS_KEY = 'dsh-keeper:ui-prefs';
+
+function UpdateBanner(props) {
+  const { t, rows, onClose, filtered, onShowAll } = props || {};
+  const list = Array.isArray(rows) ? rows : [];
+  const names = list.map((row) => row.name).join('、');
+  const line = (filtered ? t('panelUpdatesShowing') : t('panelUpdatesBanner'))
+    .replace('{n}', String(list.length))
+    .replace('{names}', names);
+  const tip = [
+    t('panelUpdatesFound').replace('{n}', String(list.length)),
+    ...list.map((row) => row.name + '  v' + String(row.current || '?') + ' → v' + String(row.latest || '?')),
+    t('panelUpdatesManualHint'),
+  ].join('\n');
+  const bubble = React.createElement(
+    'div',
+    { className: 'ss-updatepopbody' },
+    React.createElement('div', { className: 'ss-updatepophead' }, t('panelUpdatesFound').replace('{n}', String(list.length))),
+    React.createElement(
+      'div',
+      { className: 'ss-updatepoplist' },
+      list.map((row) =>
+        React.createElement(
+          'div',
+          { key: row.key, className: 'ss-updatepoprow' },
+          React.createElement('span', { className: 'ss-updatepopname' }, row.name),
+          React.createElement(
+            'span',
+            { className: 'ss-updatepopvers' },
+            'v' + String(row.current || '?') + ' → v' + String(row.latest || '?'),
+          ),
+        ),
+      ),
+    ),
+    React.createElement('div', { className: 'ss-updatepophint' }, t('panelUpdatesManualHint')),
+  );
+  return React.createElement(
+    Tip,
+    { text: tip, bubbleClass: 'ss-updatepop', bubbleContent: bubble },
+    React.createElement(
+      'div',
+      { className: 'ss-updatebanner' },
+      React.createElement('span', { className: 'ss-updatebannertext' }, line),
+      filtered && onShowAll
+        ? React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-updatebannerlink',
+              onClick: (event) => {
+                event.stopPropagation();
+                onShowAll();
+              },
+            },
+            t('panelUpdatesShowAll'),
+          )
+        : null,
+      React.createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'ss-updateclose',
+          title: t('close'),
+          'aria-label': t('close'),
+          onClick: (event) => {
+            event.stopPropagation();
+            if (onClose) onClose();
+          },
+        },
+        '×',
+      ),
+    ),
+  );
+}
 
 function readUiPrefs() {
   try {
@@ -6924,6 +7092,16 @@ function MainPanel(props) {
   const bootJsonRef = React.useRef('');
   const [hidden, setHidden] = React.useState(() => new Set());
   const [inventory, setInventory] = React.useState(null);
+  const [pluginUpdates, setPluginUpdates] = React.useState(null);
+  const [updatesBannerClosed, setUpdatesBannerClosed] = React.useState(false);
+  // After checking, temporarily show only plugins with updates; the snapshot
+  // restores the user's previous filters when they leave the view.
+  const [updatesOnly, setUpdatesOnly] = React.useState(false);
+  const updatesOnlySnapshotRef = React.useRef(null);
+  const [updatesBusy, setUpdatesBusy] = React.useState(false);
+  const [updatesError, setUpdatesError] = React.useState('');
+  const [updatingKey, setUpdatingKey] = React.useState('');
+  const [updatePhase, setUpdatePhase] = React.useState(null);
   const [profileOverrides, setProfileOverrides] = React.useState([]);
   const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
   // Collapsing keeps the detail block mounted for one short transition so the
@@ -9269,7 +9447,7 @@ function MainPanel(props) {
                 notifyNote(event.currentTarget, t('refreshed'));
               },
             },
-            React.createElement(ResetIcon, { size: 15 }),
+            React.createElement(RefreshIcon, { size: 15 }),
           ),
           React.createElement(
             Tip,
@@ -9821,10 +9999,46 @@ function MainPanel(props) {
   const renderPanelInlineMeta = (panelId, item) => {
     const version = item && item.version ? 'v' + item.version : '';
     const origin = panelOrigin(item);
+    const update = updateRowOf(item);
+    const busy = Boolean(updatePhase) && updatingKey === (item.entryId || item.moduleName);
+    const phaseKey =
+      updatePhase && updatePhase.step === 'removing'
+        ? 'panelUpdatePhaseRemoving'
+        : updatePhase && updatePhase.step === 'installing'
+          ? 'panelUpdatePhaseInstalling'
+          : updatePhase && updatePhase.step === 'restoring'
+            ? 'panelUpdatePhaseRestoring'
+            : 'panelUpdatePhaseChecking';
+    const elapsed = busy ? Math.max(1, Math.round((Date.now() - (updatePhase.startedAt || Date.now())) / 1000)) : 0;
     return React.createElement(
       'span',
       { className: 'ss-meta ss-panelinline' },
       version ? version + ' · ' + origin : origin,
+      update && update.updateAvailable
+        ? busy
+          ? React.createElement(
+              'span',
+              { className: 'ss-updatetag ss-updatetagbusy', role: 'status', 'aria-live': 'polite' },
+              React.createElement('span', { className: 'ss-minispin', 'aria-hidden': 'true' }),
+              t(phaseKey) + ' ' + elapsed + 's',
+            )
+          : React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === (item.entryId || item.moduleName) ? ' busy' : ''),
+                disabled: Boolean(updatingKey),
+                title: `${t('panelLatestVersion')} v${update.latest}`,
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                  planUpdatePlugin(item, event);
+                },
+              },
+              updatingKey === (item.entryId || item.moduleName)
+                ? t('panelUpdating')
+                : `${t('panelUpdateAvailable')} ${update.latest}`,
+            )
+        : null,
     );
   };
 
@@ -10144,6 +10358,141 @@ function MainPanel(props) {
     return React.createElement('span', { className: 'ss-idline' }, parts);
   };
 
+  const updateMap = React.useMemo(() => {
+    const map = new Map();
+    for (const row of (pluginUpdates && pluginUpdates.items) || []) {
+      if (row && row.entryId) map.set(row.entryId, row);
+    }
+    return map;
+  }, [pluginUpdates]);
+
+  const updateRowOf = (item) => (item && item.entryId ? updateMap.get(item.entryId) : null) || null;
+
+  const exitUpdatesOnly = (restore) => {
+    setUpdatesOnly(false);
+    const snapshot = updatesOnlySnapshotRef.current;
+    updatesOnlySnapshotRef.current = null;
+    if (!restore || !snapshot) return;
+    setPanelQuery(snapshot.panelQuery);
+    setScopeFilter(snapshot.scopeFilter);
+    setStatusFilter(snapshot.statusFilter);
+    setOriginFilter(snapshot.originFilter);
+    setOthersOpen(snapshot.othersOpen);
+  };
+
+  const runUpdateCheck = (event) => {
+    if (updatesBusy) return;
+    setUpdatesBusy(true);
+    setUpdatesError('');
+    void bridge
+      .api('checkPluginUpdates', { refresh: true })
+      .then((result) => {
+        setPluginUpdates(result || null);
+        setUpdatesBannerClosed(false);
+        const pending = ((result && result.items) || []).filter((row) => row && row.updateAvailable);
+        const count = pending.length;
+        if (count > 0) {
+          if (!updatesOnly) {
+            updatesOnlySnapshotRef.current = {
+              panelQuery,
+              scopeFilter,
+              statusFilter,
+              originFilter,
+              othersOpen,
+            };
+          }
+          setUpdatesOnly(true);
+        } else {
+          exitUpdatesOnly(true);
+        }
+        notifyNote(event && event.currentTarget, t('panelUpdatesChecked').replace('{n}', String(count)));
+      })
+      .catch((error) => {
+        setUpdatesError(error && error.message ? String(error.message) : String(error));
+        notifyNote(event && event.currentTarget, t('panelUpdatesFailed'), 'error');
+      })
+      .finally(() => setUpdatesBusy(false));
+  };
+
+  const planUpdatePlugin = (item, event) => {
+    if (!item || !item.moduleName || updatingKey) return;
+    const key = item.entryId || item.moduleName;
+    setUpdatingKey(key);
+    void bridge
+      .api('planPluginUpdate', { name: item.moduleName })
+      .then((plan) => {
+        setUpdatingKey('');
+        const zhName =
+          localizeText(item.titleZh) ||
+          (item.title && typeof item.title === 'object' && typeof item.title.zh === 'string' ? item.title.zh : '');
+        const enName =
+          (item.title && typeof item.title === 'object' && typeof item.title.en === 'string' && item.title.en) ||
+          item.shortName ||
+          localizeText(item.title) ||
+          item.moduleName;
+        const base = zhName || enName || item.moduleName;
+        const displayName = base && item.moduleName && !base.includes(item.moduleName) ? base + ' (' + item.moduleName + ')' : base;
+        setConfirm({
+          title: t('panelUpdateTitle'),
+          body: t('panelUpdateBody')
+            .replace('{name}', displayName)
+            .replace('{from}', plan.from ? 'v' + plan.from : '—')
+            .replace('{to}', 'v' + plan.to),
+          confirmLabel: t('panelUpdateConfirm'),
+          onConfirm: () => {
+            setConfirm(null);
+            runUpdatePlugin(item, plan);
+          },
+        });
+      })
+      .catch((error) => {
+        setUpdatingKey('');
+        notifyNote(event && event.currentTarget, (error && error.message) || t('panelUpdateFailed'), 'error');
+      });
+  };
+
+  const runUpdatePlugin = (item, plan) => {
+    const key = item.entryId || item.moduleName;
+    const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    setUpdatingKey(key);
+    setUpdatePhase({ requestId, step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
+    const timer = setInterval(() => {
+      void bridge
+        .api('updateProgress', { requestId })
+        .then((progress) => {
+          if (progress && typeof progress.step === 'string') setUpdatePhase(progress);
+        })
+        .catch(() => {});
+    }, 500);
+    void bridge
+      .api('updatePlugin', { name: item.moduleName, requestId })
+      .then((result) => {
+        if (!result || result.ok !== true) {
+          throw new Error((result && result.error && result.error.message) || t('panelUpdateFailed'));
+        }
+        setPluginUpdates((prev) => {
+          if (!prev || !Array.isArray(prev.items)) return prev;
+          return { ...prev, items: prev.items.filter((row) => !row || row.entryId !== item.entryId) };
+        });
+        const remaining = pendingUpdates.filter(
+          (row) => row.entryId !== item.entryId && row.moduleName !== item.moduleName,
+        ).length;
+        if (remaining === 0 && updatesOnly) exitUpdatesOnly(true);
+        return bridge.api('pluginInventory', { refresh: true }).then((next) => {
+          if (next) setInventory(next);
+          notifyNote(null, t('panelUpdateDone').replace('{to}', result.installed || plan.to));
+        });
+      })
+      .catch((error) => {
+        notifyNote(null, (error && error.message) || t('panelUpdateFailed'), 'error');
+      })
+      .finally(() => {
+        clearInterval(timer);
+        setUpdatePhase(null);
+        setUpdatingKey('');
+      });
+  };
+
   const panelDetails = (panel, item) => {
     const compat = compatInfo(panel.id, item);
     const compatDetail = compatDetailNode(compat);
@@ -10151,6 +10500,10 @@ function MainPanel(props) {
       [t('panelPkgFull'), (item && item.moduleName) || panel.registrant || '—'],
       [t('panelEntryId'), copyIdNode(panel.id)],
       [t('panelVersion'), (item && item.version) || '—'],
+      [t('panelLatestVersion'), (() => {
+        const update = updateRowOf(item);
+        return update && update.latest ? 'v' + update.latest : '—';
+      })()],
       [t('panelOrigin'), panelOrigin(item)],
       [t('panelSource'), (item && (shortSource(item.source) || item.bundle)) || '—'],
       [t('scopeTitle'), scopeDetail(item)],
@@ -10394,9 +10747,20 @@ function MainPanel(props) {
   const renderPanelsTab = () => {
     const hiddenIds = hidden;
     const needle = panelQuery.trim().toLowerCase();
-    const filtering = Boolean(needle) || scopeFilter !== 'all' || statusFilter !== 'all' || originFilter !== 'all';
+    const filtering = Boolean(needle) || scopeFilter !== 'all' || statusFilter !== 'all' || originFilter !== 'all' || updatesOnly;
     // 默认收起；搜索/筛选时临时展开，方便直接看到命中的条目。
     const othersExpanded = othersOpen || filtering;
+    const updateMatches = (item) => {
+      if (!updatesOnly) return true;
+      if (!item) return false;
+      const rows = (pluginUpdates && pluginUpdates.items) || [];
+      return rows.some(
+        (row) =>
+          row &&
+          row.updateAvailable &&
+          ((row.entryId && row.entryId === item.entryId) || (row.moduleName && row.moduleName === item.moduleName)),
+      );
+    };
     const searchText = (...values) =>
       values
         .filter((value) => typeof value === 'string' && value)
@@ -10444,7 +10808,7 @@ function MainPanel(props) {
     };
     const visiblePanels = panels.filter((panel) => {
       const item = findInventory(panel);
-      return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item);
+      return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item) && updateMatches(item);
     });
     const matchedPluginKeys = new Set();
     const registerKey = (value) => {
@@ -10496,6 +10860,7 @@ function MainPanel(props) {
       const memory = identities.map((identity) => panelMemory.get(identity)).find(Boolean);
       if (!memory) continue;
       if (!pluginMatches(item) || !scopeMatches(item) || !statusMatches(item) || !originMatches(item)) continue;
+      if (!updateMatches(item)) continue;
       for (const identity of identities) seenOrphans.add(identity);
       orphanPanels.push({ item, memory });
       registerKey(item.key);
@@ -10515,10 +10880,25 @@ function MainPanel(props) {
       if (!scopeMatches(item)) return false;
       if (!statusMatches(item)) return false;
       if (!originMatches(item)) return false;
+      if (!updateMatches(item)) return false;
       const identity = normalizeName(item.entryId || item.key || item.moduleName);
       if (!identity || seenOtherKeys.has(identity)) return false;
       seenOtherKeys.add(identity);
       return true;
+    });
+    const pendingUpdates = ((pluginUpdates && pluginUpdates.items) || []).filter(
+      (row) => row && row.updateAvailable,
+    );
+    const pendingUpdateRows = pendingUpdates.map((row) => {
+      const item =
+        inventoryItems.find((entry) => entry.entryId === row.entryId) ||
+        inventoryItems.find((entry) => entry.moduleName === row.moduleName);
+      return {
+        key: row.entryId || row.moduleName,
+        name: item ? pluginDisplayName(item) : row.moduleName || '—',
+        current: row.current,
+        latest: row.latest,
+      };
     });
     const noMatches =
       filtering && visiblePanels.length === 0 && otherPlugins.length === 0 && orphanPanels.length === 0;
@@ -10771,7 +11151,10 @@ function MainPanel(props) {
               value: panelQuery,
               placeholder: t('panelsSearchPlaceholder'),
               'aria-label': t('panelsSearchPlaceholder'),
-              onChange: (event) => setPanelQuery(event.target.value),
+              onChange: (event) => {
+                if (updatesOnly) exitUpdatesOnly(false);
+                setPanelQuery(event.target.value);
+              },
             }),
           ),
           React.createElement(
@@ -10792,7 +11175,10 @@ function MainPanel(props) {
                     type: 'button',
                     className: scopeFilter === id ? 'ss-chip active' : 'ss-chip',
                     'aria-pressed': scopeFilter === id ? 'true' : 'false',
-                    onClick: () => setScopeFilter(id),
+                    onClick: () => {
+                      if (updatesOnly) exitUpdatesOnly(false);
+                      setScopeFilter(id);
+                    },
                   },
                   t(key),
                 ),
@@ -10809,7 +11195,10 @@ function MainPanel(props) {
                     type: 'button',
                     className: statusFilter === id ? 'ss-chip active' : 'ss-chip',
                     'aria-pressed': statusFilter === id ? 'true' : 'false',
-                    onClick: () => setStatusFilter((current) => (current === id ? 'all' : id)),
+                    onClick: () => {
+                      if (updatesOnly) exitUpdatesOnly(false);
+                      setStatusFilter((current) => (current === id ? 'all' : id));
+                    },
                   },
                   t(key),
                 ),
@@ -10830,11 +11219,26 @@ function MainPanel(props) {
                     type: 'button',
                     className: originFilter === id ? 'ss-chip active' : 'ss-chip',
                     'aria-pressed': originFilter === id ? 'true' : 'false',
-                    onClick: () => setOriginFilter(id),
+                    onClick: () => {
+                      if (updatesOnly) exitUpdatesOnly(false);
+                      setOriginFilter(id);
+                    },
                   },
                   t(key),
                 ),
               ),
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-chip ss-checkupdates' + (updatesBusy ? ' busy' : ''),
+                disabled: updatesBusy || inventoryBroken,
+                title: updatesError || t('panelUpdateCheckHint'),
+                onClick: runUpdateCheck,
+              },
+              React.createElement(RefreshIcon, { size: 14, className: 'ss-checkupdates-icon' }),
+              t(updatesBusy ? 'panelUpdatesChecking' : 'panelCheckUpdates'),
             ),
             React.createElement(
               'button',
@@ -10848,12 +11252,24 @@ function MainPanel(props) {
               t(anyDetailsExpanded ? 'collapseAllDetails' : 'expandAllDetails'),
             ),
           ),
-          ),
         ),
+        ),
+        pendingUpdates.length > 0 && !updatesBannerClosed
+          ? React.createElement(UpdateBanner, {
+              t,
+              rows: pendingUpdateRows,
+              filtered: updatesOnly,
+              onShowAll: () => exitUpdatesOnly(true),
+              onClose: () => {
+                setUpdatesBannerClosed(true);
+                if (updatesOnly) exitUpdatesOnly(true);
+              },
+            })
+          : null,
         React.createElement(
         'div',
         { className: cx('ss-card ss-plugincard', !othersExpanded && otherPlugins.length > 0 && 'ss-plugincard-collapsed') },
-        !filtering || visiblePanels.length + orphanPanels.length > 0
+        pendingUpdates.length === 0 && (!filtering || visiblePanels.length + orphanPanels.length > 0)
           ? React.createElement('div', { className: 'ss-band' })
           : null,
         !filtering || visiblePanels.length + orphanPanels.length > 0
