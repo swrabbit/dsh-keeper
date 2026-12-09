@@ -95,7 +95,7 @@ const DICT = {
     searchRolesAll: '所有消息',
     searchRolesUser: '仅用户消息',
     searchHint: '扫描会话正文，不搜索思考过程；结果最多 100 条。',
-    searchScanning: '正在扫描会话…',
+    searchScanning: '正在搜索对话内容…',
     searchScanned: '已扫描 {n} 个会话',
     searchSummary: '找到 {n} 条结果 · 涉及 {m} 个会话',
     searchEmpty: '没有找到匹配内容',
@@ -112,13 +112,18 @@ const DICT = {
     drawerResetWidth: '恢复默认宽度',
     quickJump: '快速跳转',
     quickJumpTitle: 'DSH 管家 · 快速跳转',
-    quickJumpPlaceholder: '搜索会话、工作区、设置或操作…',
+    quickJumpPlaceholder: '搜索会话、对话内容、工作区、设置或操作…',
     quickJumpHint: 'Esc 关闭 · Enter 打开 · ↑↓ 选择',
     quickJumpEmpty: '没有匹配结果',
     quickJumpGroupActions: 'DSH 管家',
   quickJumpGroupSettings: '设置',
     quickJumpGroupWorkspaces: '工作区',
     quickJumpGroupSessions: '会话',
+    quickJumpGroupContent: '对话内容',
+    quickJumpSearching: '正在搜索对话内容…',
+    quickJumpScanned: '已扫描 {n} 个会话',
+    quickJumpRoleUser: '用户',
+    quickJumpRoleAssistant: '助手',
     quickJumpGroupPlugins: '其他插件',
     quickJumpGroupTrash: '回收站',
     quickJumpArchived: '已归档',
@@ -757,7 +762,7 @@ const DICT = {
     searchRolesAll: 'All messages',
     searchRolesUser: 'User messages only',
     searchHint: 'Scans session text, not reasoning. Up to 100 matches.',
-    searchScanning: 'Scanning sessions…',
+    searchScanning: 'Searching conversation text…',
     searchScanned: 'Scanned {n} sessions',
     searchSummary: '{n} matches in {m} sessions',
     searchEmpty: 'No matches found',
@@ -774,13 +779,18 @@ const DICT = {
     drawerResetWidth: 'Reset width',
     quickJump: 'Quick jump',
     quickJumpTitle: 'DSH Keeper · Quick jump',
-    quickJumpPlaceholder: 'Search sessions, workspaces, settings, or commands…',
+    quickJumpPlaceholder: 'Search sessions, conversation text, workspaces, settings, or commands…',
     quickJumpHint: 'Esc close · Enter open · ↑↓ select',
     quickJumpEmpty: 'No matches',
     quickJumpGroupActions: 'DSH Keeper',
   quickJumpGroupSettings: 'Settings',
     quickJumpGroupWorkspaces: 'Workspaces',
     quickJumpGroupSessions: 'Sessions',
+    quickJumpGroupContent: 'Conversation',
+    quickJumpSearching: 'Searching conversation text…',
+    quickJumpScanned: '{n} sessions scanned',
+    quickJumpRoleUser: 'User',
+    quickJumpRoleAssistant: 'Assistant',
     quickJumpGroupPlugins: 'Other plugins',
     quickJumpGroupTrash: 'Trash',
     quickJumpArchived: 'Archived',
@@ -1426,7 +1436,7 @@ const CSS = `
 .ss-updatetagbtn:disabled{cursor:default;opacity:.65}
 .ss-effecttag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;white-space:nowrap;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 32%,transparent)}
 .ss-updatetag.ss-updatetagbusy{display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent);cursor:default}
-.ss-minispin{width:9px;height:9px;flex:none;border:1.5px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent);border-top-color:var(--dsw-alias-state-warn-primary);border-radius:50%;animation:ss-spin .8s linear infinite}
+.ss-minispin{width:9px;height:9px;flex:none;corner-shape:round;border:1.5px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent);border-top-color:var(--dsw-alias-state-warn-primary);border-radius:50%;animation:ss-spin .8s linear infinite}
 .ss-rowdivider{flex:none;width:1px;height:16px;margin:0 2px;background:var(--dsw-alias-border-l1)}
 .ss-scopefilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .ss-filterbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-right:8px}
@@ -1570,7 +1580,7 @@ const CSS = `
 .ss-stats-filters .ss-menuselect .ss-menu-btn{height:28px;padding:0 11px;font-size:12px;gap:6px;border-radius:999px}
 .ss-searchhint{margin-top:8px;font-size:11px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}
 .ss-searchstatus{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
-.ss-searchstatus .spinner{width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);border-top-color:var(--dsw-alias-label-primary);animation:ss-spin .8s linear infinite;flex:none}
+.ss-searchstatus .spinner{width:12px;height:12px;border-radius:50%;corner-shape:round;border:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);border-top-color:var(--dsw-alias-label-primary);animation:ss-spin .8s linear infinite;flex:none}
 @keyframes ss-spin{to{transform:rotate(360deg)}}
 .ss-searchsummary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
 .ss-searchsummary b{color:var(--dsw-alias-label-secondary);font-weight:500}
@@ -2151,7 +2161,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
    registered as slot content instead of being patched into the shell's DOM. --- */
 /* --- quick jump palette (session-wide Ctrl+Alt+K) --- */
 .ss-qj-overlay{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:12vh 24px 24px}
-.ss-qj-panel{width:min(620px,100%);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
+.ss-qj-panel{width:min(720px,100%);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
 .ss-qj-head{padding:12px 16px 16px;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ss-qj-input{margin:0 12px 8px;padding:8px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;box-sizing:border-box}
 .ss-qj-input:focus,.ss-qj-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
@@ -2160,6 +2170,9 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-qj-chip:hover{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,var(--dsw-alias-bg-base))}
 .ss-qj-chip.on{border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,var(--dsw-alias-bg-base));font-weight:500}
 .ss-qj-loading{padding:8px;text-align:center;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-qj-loading-content{display:flex;align-items:center;justify-content:center;gap:6px}
+.ss-qj-spinner{width:16px;height:16px;flex:none;display:block;aspect-ratio:1;box-sizing:border-box;corner-shape:round;border:2px solid color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);border-top-color:var(--dsw-alias-label-primary);border-radius:50%;animation:ss-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.ss-qj-spinner{animation:none}}
 .ss-qj-list{flex:1;min-height:0;overflow:auto;padding:4px 8px 8px;scrollbar-gutter:stable}
 .ss-qj-list::-webkit-scrollbar{width:5px}
 .ss-qj-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:8px}
@@ -2171,6 +2184,10 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-qj-item:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}
 .ss-qj-kind{flex:none;width:64px;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-qj-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-qj-label mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 26%,transparent);color:var(--dsw-alias-label-primary);border-radius:3px;padding:0 2px}
+.ss-qj-role{flex:none;margin-left:2px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
+.ss-qj-role.user{color:#c9c3ff;border-color:#4a3f9e}
+.ss-qj-role.assistant{color:#9fd8b6;border-color:#2f5f45}
 .ss-qj-meta{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-qj-copy{flex:none;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:14px;padding:1px 6px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-tertiary);cursor:pointer;opacity:0;transition:opacity .15s ease,border-color .15s ease,color .15s ease}
 .ss-qj-item:hover .ss-qj-copy,.ss-qj-item.active .ss-qj-copy,.ss-qj-copy:focus-visible{opacity:1}
@@ -5518,6 +5535,12 @@ function createQuickJump(bridge, t) {
   let loadingTimer = null;
   let chipsEl = null;
   let confirmOpen = false;
+  let contentRows = [];
+  let contentBusy = false;
+  let contentScanned = 0;
+  let contentQuery = '';
+  let contentSeq = 0;
+  let contentTimer = null;
   const PAGE = 12;
   const STEP = 10;
   const MRU_KEY = 'dsh-keeper:qj-mru';
@@ -5556,7 +5579,7 @@ function createQuickJump(bridge, t) {
   }
 
   function rowChip(row) {
-    if (row.kind === 'session' || row.kind === 'trash') return 'session';
+    if (row.kind === 'session' || row.kind === 'trash' || row.kind === 'content') return 'session';
     if (row.kind === 'plugin') return 'plugin';
     if (row.kind === 'setting') return 'setting';
     if (row.kind === 'workspace') return 'workspace';
@@ -5594,6 +5617,7 @@ function createQuickJump(bridge, t) {
     active = 0;
     if (panelEl) panelEl.style.height = '';
     if (input) input.value = '';
+    scheduleContentSearch('');
     rows = filterRows('');
     renderChips();
     paint();
@@ -5638,6 +5662,13 @@ function createQuickJump(bridge, t) {
     document.removeEventListener('keydown', onKeyDown, true);
     if (loadingTimer) clearTimeout(loadingTimer);
     loadingTimer = null;
+    if (contentTimer) clearTimeout(contentTimer);
+    contentTimer = null;
+    contentSeq += 1;
+    contentRows = [];
+    contentBusy = false;
+    contentScanned = 0;
+    contentQuery = '';
     chipsEl = null;
     chip = 'all';
     limit = PAGE;
@@ -5844,7 +5875,78 @@ function createQuickJump(bridge, t) {
     if (row.kind === 'trash') return t('quickJumpGroupTrash');
     if (row.kind === 'plugin') return t('quickJumpGroupPlugins');
     if (row.kind === 'setting') return t('quickJumpGroupSettings');
+    if (row.kind === 'content') return t('quickJumpGroupContent');
     return t('quickJumpGroupActions');
+  }
+
+  function scheduleContentSearch(value) {
+    const query = String(value ?? '').trim();
+    if (contentTimer) {
+      clearTimeout(contentTimer);
+      contentTimer = null;
+    }
+    contentSeq += 1;
+    const seq = contentSeq;
+    if (query.length < 2) {
+      contentRows = [];
+      contentBusy = false;
+      contentScanned = 0;
+      contentQuery = '';
+      return;
+    }
+    contentQuery = query;
+    contentRows = [];
+    contentBusy = true;
+    contentScanned = 0;
+    contentTimer = setTimeout(() => {
+      contentTimer = null;
+      const sessionIds = sessions.map((row) => row.id).slice(0, 500);
+      let request;
+      try {
+        request = Promise.resolve(bridge.api('searchSessions', { query, roles: 'all', sessionIds }));
+      } catch (error) {
+        request = Promise.reject(error);
+      }
+      request
+        .then((result) => {
+          if (seq !== contentSeq || !root) return;
+          const titleById = new Map();
+          for (const row of sessions) titleById.set(row.id, row);
+          const matches = Array.isArray(result?.matches) ? result.matches : [];
+          contentScanned = Number(result?.scanned) || 0;
+          contentRows = matches
+            .slice(0, 12)
+            .map((match, index) => {
+              const sessionId = String(match?.sessionId ?? '');
+              const session = titleById.get(sessionId);
+              const role = match?.role === 'user'
+                ? t('quickJumpRoleUser')
+                : t('quickJumpRoleAssistant');
+              return {
+                kind: 'content',
+                id: `content:${sessionId}:${index}`,
+                sessionId,
+                snippet: String(match?.snippet ?? '').trim(),
+                role,
+                title: String(session?.title || sessionId),
+                workspaceTitle: String(session?.workspaceTitle || ''),
+              };
+            })
+            .filter((row) => row.sessionId !== '' && row.snippet !== '');
+        })
+        .catch(() => {
+          if (seq !== contentSeq || !root) return;
+          contentScanned = 0;
+          contentRows = [];
+        })
+        .then(() => {
+          if (seq !== contentSeq || !root) return;
+          contentBusy = false;
+          rows = filterRows(input ? input.value : '');
+          active = Math.max(0, Math.min(active, rows.length - 1));
+          paint();
+        });
+    }, 350);
   }
 
   function filterRows(value) {
@@ -5863,6 +5965,7 @@ function createQuickJump(bridge, t) {
     } else {
       list = [
         ...sessions.filter((session) => match(session.title) || match(session.workspaceTitle)).slice(0, 50),
+        ...contentRows,
         ...trashes.filter((row) => match(row.title) || match(row.workspaceTitle)).slice(0, 20),
         ...plugins.filter((row) => match(row.title) || match(row.panelId) || match(row.registrant)),
         ...settingsSections.filter((row) => match(row.title) || match(row.sectionId)),
@@ -5876,6 +5979,32 @@ function createQuickJump(bridge, t) {
     return sortByMru(list);
   }
 
+  function appendHighlighted(container, text, query) {
+    const value = String(text ?? '');
+    const needle = String(query ?? '').trim();
+    if (!needle) {
+      container.append(document.createTextNode(value));
+      return;
+    }
+    const haystack = value.toLowerCase();
+    const target = needle.toLowerCase();
+    let start = 0;
+    let index = haystack.indexOf(target);
+    if (index < 0) {
+      container.append(document.createTextNode(value));
+      return;
+    }
+    while (index >= 0) {
+      if (index > start) container.append(document.createTextNode(value.slice(start, index)));
+      const mark = document.createElement('mark');
+      mark.textContent = value.slice(index, index + target.length);
+      container.append(mark);
+      start = index + target.length;
+      index = haystack.indexOf(target, start);
+    }
+    if (start < value.length) container.append(document.createTextNode(value.slice(start)));
+  }
+
   function appendRow(row, index) {
     const item = document.createElement('button');
     item.type = 'button';
@@ -5887,12 +6016,28 @@ function createQuickJump(bridge, t) {
     kind.textContent = kindLabel(row);
     const label = document.createElement('span');
     label.className = 'ss-qj-label';
-    label.textContent = row.kind === 'action' ? row.label : row.title;
+    const query = String((input && input.value) || '').trim();
+    if (row.kind === 'content') {
+      appendHighlighted(label, row.snippet, query);
+    } else if (row.kind === 'session' || row.kind === 'trash') {
+      appendHighlighted(label, row.title, query);
+    } else {
+      label.textContent = row.kind === 'action' ? row.label : row.title;
+    }
     item.append(kind, label);
+    if (row.kind === 'content' && row.role) {
+      const role = document.createElement('span');
+      role.className = `ss-qj-role ${row.role === '用户' ? 'user' : 'assistant'}`;
+      role.textContent = row.role;
+      item.append(role);
+    }
     const metaParts = [];
     if (row.kind === 'session') {
       if (row.archived) metaParts.push(t('quickJumpArchived'));
       if (row.parentSession) metaParts.push(t('quickJumpSubagent'));
+      if (row.workspaceTitle) metaParts.push(row.workspaceTitle);
+    } else if (row.kind === 'content') {
+      if (row.title) metaParts.push(row.title);
       if (row.workspaceTitle) metaParts.push(row.workspaceTitle);
     } else if (row.kind === 'trash') {
       metaParts.push(t('quickJumpGroupTrash'));
@@ -5947,11 +6092,27 @@ function createQuickJump(bridge, t) {
     if (height > 0) panelEl.style.height = `${height}px`;
   }
 
+  function appendContentLoading() {
+    if (!list) return;
+    const row = document.createElement('div');
+    row.className = 'ss-qj-loading ss-qj-loading-content';
+    const spin = document.createElement('span');
+    spin.className = 'ss-qj-spinner';
+    spin.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = t('quickJumpSearching')
+      + (contentScanned > 0
+        ? ' · ' + t('quickJumpScanned').replace('{n}', String(contentScanned))
+        : '');
+    row.append(spin, text);
+    list.append(row);
+  }
+
   function paint() {
     if (!list) return;
     const scrollTop = list.scrollTop;
     list.textContent = '';
-    if (rows.length === 0) {
+    if (rows.length === 0 && !contentBusy) {
       const empty = document.createElement('div');
       empty.className = 'ss-qj-empty';
       empty.textContent = t('quickJumpEmpty');
@@ -5960,6 +6121,7 @@ function createQuickJump(bridge, t) {
       return;
     }
     rows.slice(0, limit).forEach((row, index) => appendRow(row, index));
+    if (contentBusy) appendContentLoading();
     // Freeze the whole palette height on the first page, so loading more rows
     // scrolls inside the list instead of growing the panel.
     lockPanelHeight();
@@ -5970,6 +6132,11 @@ function createQuickJump(bridge, t) {
   function runRow(row) {
     if (!row) return;
     touchMru(row.id);
+    if (row.kind === 'content') {
+      close();
+      Promise.resolve(bridge.openSession(row.sessionId)).catch(() => {});
+      return;
+    }
     if (row.kind === 'session') {
       close();
       Promise.resolve(bridge.openSession(row.id)).catch(() => {});
@@ -6036,7 +6203,9 @@ function createQuickJump(bridge, t) {
     active = 0;
     limit = PAGE;
     if (panelEl) panelEl.style.height = '';
-    rows = filterRows(input ? input.value : '');
+    const value = input ? input.value : '';
+    scheduleContentSearch(value);
+    rows = filterRows(value);
     paint();
   }
 
@@ -6114,6 +6283,7 @@ function createQuickJump(bridge, t) {
     settingsSections = sectionList;
     actions = buildActions();
     if (input) {
+      scheduleContentSearch(input.value);
       rows = filterRows(input.value);
       paint();
     }
@@ -6124,6 +6294,13 @@ function createQuickJump(bridge, t) {
       close();
       return;
     }
+    if (contentTimer) clearTimeout(contentTimer);
+    contentTimer = null;
+    contentSeq += 1;
+    contentRows = [];
+    contentBusy = false;
+    contentScanned = 0;
+    contentQuery = '';
     const overlay = document.createElement('div');
     overlay.className = 'ss-qj-overlay';
     overlay.addEventListener('mousedown', (event) => {
