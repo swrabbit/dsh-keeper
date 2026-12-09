@@ -2,7 +2,7 @@
 
 DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.2.0] - 2026-12-10
 
 ### 新增
 

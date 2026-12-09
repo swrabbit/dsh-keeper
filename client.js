@@ -13242,7 +13242,7 @@ function SettingsPage(props) {
   const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
   const hidden = new Set(boot?.state?.hiddenPanels ?? []);
   const paths = boot?.paths ?? {};
-  const version = boot?.version ?? '0.1.9';
+  const version = boot?.version ?? '0.2.0';
   const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
