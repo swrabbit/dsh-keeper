@@ -9836,7 +9836,7 @@ function MainPanel(props) {
               React.createElement(
                 Tip,
                 { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
-                React.createElement('button', { type: 'button', className: 'ss-btn tiny ghost', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
+                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
               ),
               React.createElement(
                 Tip,
