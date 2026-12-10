@@ -298,7 +298,9 @@ const DICT = {
     panelCheckUpdates: '检查更新',
     panelUpdateCheckHint: '通过 npm 检查第三方插件的可用更新。',
     panelUpdatesChecking: '检查中…',
-    panelUpdatesChecked: '检查完成：{n} 个插件包可更新。',
+    panelUpdatesUpToDate: '检查完成：所有插件包都已是最新。',
+    panelUpdatesToastFound: '检查完成：发现 {n} 个可更新插件包。',
+    panelUpdatesToastFoundOne: '检查完成：发现 1 个可更新插件包。',
     panelUpdatesFailed: '检查更新失败，请稍后重试。',
     panelUpdateAvailable: '可更新',
     panelUpdateAction: '更新',
@@ -965,7 +967,9 @@ const DICT = {
   panelCheckUpdates: 'Check updates',
   panelUpdateCheckHint: 'Check third-party plugins for newer versions on npm.',
   panelUpdatesChecking: 'Checking…',
-  panelUpdatesChecked: 'Checked: {n} plugin package(s) can be updated.',
+  panelUpdatesUpToDate: 'Check complete: all plugin packages are up to date.',
+  panelUpdatesToastFound: 'Check complete: {n} plugin packages have updates.',
+  panelUpdatesToastFoundOne: 'Check complete: 1 plugin package has an update.',
   panelUpdatesFailed: 'Update check failed. Try again later.',
   panelUpdateAvailable: 'Update',
   panelUpdateAction: 'Update',
@@ -10660,7 +10664,16 @@ function MainPanel(props) {
         } else {
           exitUpdatesOnly(true);
         }
-        notifyNote(event && event.currentTarget, t('panelUpdatesChecked').replace('{n}', String(count)));
+        if (count > 0) {
+          notifyNote(
+            event && event.currentTarget,
+            count === 1
+              ? t('panelUpdatesToastFoundOne')
+              : t('panelUpdatesToastFound').replace('{n}', String(count)),
+          );
+        } else {
+          notifyNote(event && event.currentTarget, t('panelUpdatesUpToDate'));
+        }
       })
       .catch((error) => {
         setUpdatesError(error && error.message ? String(error.message) : String(error));
