@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -114,6 +115,34 @@ export function loadNotify() {
     `${code}\nreturn { NOTIFY_LOG_KEY, NOTIFY_LOG_LIMIT, readNotifyLog, publishNotifyLog, pruneNotifyLogEntries, sweepNotifyLog, appendNotifyLog, markNotifyLogRead };`,
   );
   return Object.assign(factory(fakeWindow, FakeCustomEvent), { storage, events });
+}
+
+export function loadBackup(dataDirPath) {
+  const code = [
+    extractConst(hostSrc, 'BACKUP_FORMAT'),
+    extractFunction(hostSrc, 'fail'),
+    extractFunction(hostSrc, 'backupStamp'),
+    extractFunction(hostSrc, 'backupFileName'),
+    extractFunction(hostSrc, 'backupDir'),
+    extractFunction(hostSrc, 'backupPathOf'),
+    extractFunction(hostSrc, 'backupImport'),
+    extractFunction(hostSrc, 'tarOctal'),
+    extractFunction(hostSrc, 'tarHeader'),
+    extractFunction(hostSrc, 'tarPack'),
+    extractFunction(hostSrc, 'tarUnpack'),
+    extractFunction(hostSrc, 'backupFileOf'),
+    extractFunction(hostSrc, 'readBackupArchive'),
+    extractFunction(hostSrc, 'isBackupPlugin'),
+    extractFunction(hostSrc, 'inventoryItemsOf'),
+  ].join('\n');
+  const factory = new Function(
+    'fs',
+    'path',
+    'zlib',
+    'dataDir',
+    `${code}\nreturn { BACKUP_FORMAT, backupDir, backupFileName, backupPathOf, backupImport, tarPack, tarUnpack, readBackupArchive, isBackupPlugin, inventoryItemsOf };`,
+  );
+  return factory(fs, path, zlib, () => dataDirPath);
 }
 
 export function loadCompareVersions() {
