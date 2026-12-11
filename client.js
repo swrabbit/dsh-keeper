@@ -107,6 +107,103 @@ const DICT = {
     searchFoot: '结果上限 100 条 · 仅扫描本机会话',
     searchEscHint: 'Esc 关闭',
     searchFailed: '搜索失败，请重试。',
+    backupTitle: '备份与恢复',
+    backupHint: '把插件设置、回收站、通知历史和第三方插件清单打包；恢复前会校验并预览内容。',
+    backupExportButton: '导出备份',
+    backupCardMeta: '不含会话日志与插件安装包',
+    backupExportNow: '现在导出',
+    backupExportAgain: '再导出一次',
+    backupExport: '立即导出',
+    backupRestore: '从备份恢复',
+    backupNever: '还没有做过备份，建议先导出一次。',
+    backupLast: '上次备份：{time} · {size}',
+    backupNeverHint: '建议导出一份，避免重装后丢设置。',
+    backupOpenFolder: '打开文件夹',
+    backupExportTitle: '导出备份',
+    backupExportIntro: '生成一个 {fmt} 备份文件，默认保存到 DSH 管家的备份目录。不包含会话日志和插件安装包。',
+    backupExportSave: '导出并保存',
+    backupEstimateHint: '导出后可在「从备份恢复」中选择该文件，先预览内容再恢复。',
+    backupSaveDirLabel: '备份文件存储位置：',
+    backupRestoreDefault: '恢复默认',
+    backupChange: '更改',
+    backupPickDirFailed: '无法打开目录选择器，已恢复默认路径。',
+    backupConfirm: '确定',
+    backupTrashHintLine: '条目与元数据，恢复后可继续还原',
+    backupNotificationsHintLine: '当前浏览器保存的通知记录与已读状态',
+    backupPluginsHintLine: '仅名称、版本和启用状态；恢复时不会自动安装',
+    backupSettings: '插件设置',
+    backupSettingsHint: '删除行为、侧栏隐藏项、通知设置、自动整理规则等',
+    backupMust: '必含',
+    backupTrash: '回收站',
+    backupTrashHint: '{n} 项 · {size}',
+    backupNotifications: '通知历史',
+    backupNotificationsHint: '{n} 条',
+    backupPlugins: '第三方插件清单',
+    backupPluginsHint: '{n} 个',
+    backupEstimate: '预计备份大小约 {size}。',
+    backupSaveTo: '保存到：{path}',
+    backupExported: '已导出备份：{path}',
+    backupExportedToast: '备份成功：{name}',
+    backupExportFailed: '导出失败：{message}',
+    backupRestoreTitle: '从备份恢复',
+    backupRestoreIntro: '先校验备份，再选择要恢复的内容。恢复不会包含会话日志。',
+    backupSelect: '选择要恢复的备份',
+    backupListHint: '共 {n} 份备份，按时间倒序；已默认选中最新一份，点选后按「确定」查看详情。',
+    backupDelete: '删除',
+    backupDeleteAria: '删除备份 {name}',
+    backupDeleteConfirm: '删除备份「{name}」？删除后不可恢复。',
+    backupDeleteTitle: '删除备份？',
+    backupDeleteHint: '删除后不可恢复。',
+    backupDeleteFailed: '删除失败：{message}',
+    backupEmpty: '备份目录里还没有备份。',
+    backupFromOther: '导入其他位置的备份…',
+    backupPickOther: '选择备份文件',
+    backupPickOtherPath: '输入备份文件的完整路径（仅支持本插件导出的 .tar.gz）',
+    backupNeedRestart: '宿主还未加载新版本，请完全退出并重启 DSH 后再试。',
+    backupPickOtherInvalid: '请选择本插件导出的 .tar.gz 备份文件。',
+    backupSize: '大小',
+    backupFileLabel: '备份文件',
+    backupInfo: '备份信息',
+    backupTime: '备份时间',
+    backupSource: '备份来源',
+    backupSourceValue: 'DSH 管家 v{v} · 宿主 {host}',
+    backupContents: '恢复内容',
+    backupConflict: '回收站冲突',
+    backupConflictHint: '备份中的条目与当前回收站同名时的处理方式。',
+    backupSkip: '跳过（推荐）',
+    backupOverwrite: '覆盖',
+    backupRename: '重命名',
+    backupPluginsTitle: '备份中的第三方插件',
+    backupPluginsHint2: '只安装备份中「未安装」的插件；已安装不同版本保持现状，失败会继续并显示原因。',
+    backupSettingsMeta: '覆盖当前设置',
+    backupNotificationsMeta: '合并去重',
+    backupCopyInstall: '复制安装命令',
+    backupCopied: '已复制',
+    backupNoMissingPlugins: '没有需要安装的插件',
+    backupAlready: '已存在',
+    backupInstall: '待安装',
+    backupKeep: '保持现状（{v}）',
+    backupInstalled: '已安装',
+    backupInstallFailed: '安装失败：{reason}',
+    backupProgress: '恢复进度',
+    backupStageSettings: '插件设置',
+    backupStageTrash: '回收站',
+    backupStageNotifications: '通知历史',
+    backupStagePlugins: '插件安装',
+    backupWarn: '恢复会覆盖当前设置并写入回收站条目；建议恢复前先导出一次当前状态。安装插件需要联网，失败不影响已恢复的数据。',
+    backupInspectFailed: '读取备份失败：{message}',
+    backupRestoreFailed: '恢复失败：{message}',
+    backupRestored: '恢复完成',
+    backupCancelRemaining: '取消剩余安装',
+    backupClose: '关闭',
+    backupDone: '完成',
+    backupBack: '返回',
+    backupStart: '开始恢复',
+    backupSelectFirst: '请先选择一个备份。',
+    backupOk: '确定',
+    backupCheckOk: '校验通过',
+    backupReselect: '重新选择文件',
+    backupCancelled: '已取消',
     drawerResize: '拖动调整宽度',
     drawerResizeHint: '拖动调整宽度，双击恢复默认',
     drawerResetWidth: '恢复默认宽度',
@@ -776,6 +873,102 @@ const DICT = {
     searchFoot: 'Up to 100 matches · scans local sessions only',
     searchEscHint: 'Esc to close',
     searchFailed: 'Search failed; try again.',
+    backupTitle: 'Backup & restore',
+    backupHint: 'Packs plugin settings, trash, notification history, and the third-party plugin list; everything is validated and previewed before restoring.',
+    backupExportButton: 'Export backup',
+    backupCardMeta: 'No session logs or plugin packages',
+    backupExportNow: 'Export now',
+    backupExportAgain: 'Export again',
+    backupExport: 'Export now',
+    backupRestore: 'Restore from backup',
+    backupNever: 'No backup yet — export one first.',
+    backupLast: 'Last backup: {time} · {size}',
+    backupNeverHint: 'Export one to avoid losing settings after a reinstall.',
+    backupOpenFolder: 'Open folder',
+    backupExportTitle: 'Export backup',
+    backupExportIntro: 'Creates a {fmt} backup in DSH Keeper\'s backup directory. Session logs and plugin packages are excluded.',
+    backupExportSave: 'Export and save',
+    backupEstimateHint: 'After exporting, pick this file in Restore from backup to preview it before restoring.',
+    backupSaveDirLabel: 'Backup file location:',
+    backupRestoreDefault: 'Restore default',
+    backupChange: 'Change',
+    backupPickDirFailed: 'Could not open the directory picker; reverted to the default path.',
+    backupConfirm: 'OK',
+    backupTrashHintLine: 'Entries and metadata; restored entries stay recoverable',
+    backupNotificationsHintLine: 'Notification records and read state saved in this browser',
+    backupPluginsHintLine: 'Name, version, and enabled state only; restoring does not install them',
+    backupSettings: 'Plugin settings',
+    backupSettingsHint: 'Delete behavior, hidden sidebar entries, notification settings, auto-clean rules',
+    backupMust: 'Required',
+    backupTrash: 'Trash',
+    backupTrashHint: '{n} items · {size}',
+    backupNotifications: 'Notification history',
+    backupNotificationsHint: '{n} entries',
+    backupPlugins: 'Third-party plugin list',
+    backupPluginsHint: '{n}',
+    backupEstimate: 'Estimated backup size: {size}.',
+    backupSaveTo: 'Save to: {path}',
+    backupExported: 'Backup exported: {path}',
+    backupExportedToast: 'Backup created: {name}',
+    backupExportFailed: 'Export failed: {message}',
+    backupRestoreTitle: 'Restore from backup',
+    backupRestoreIntro: 'Validate a backup, then choose what to restore. Session logs are never included.',
+    backupSelect: 'Choose a backup to restore',
+    backupListHint: '{n} backups, newest first; the newest is selected. Click one and choose View details.',
+    backupDelete: 'Delete',
+    backupDeleteAria: 'Delete backup {name}',
+    backupDeleteConfirm: 'Delete backup "{name}"? This cannot be undone.',
+    backupDeleteTitle: 'Delete backup?',
+    backupDeleteHint: 'This cannot be undone.',
+    backupDeleteFailed: 'Delete failed: {message}',
+    backupEmpty: 'No backups in the backup directory.',
+    backupFromOther: 'Import a backup from another location…',
+    backupPickOther: 'Choose a backup file',
+    backupPickOtherPath: 'Enter the full path to a DSH Keeper .tar.gz backup',
+    backupNeedRestart: 'The host has not loaded this version yet. Quit and restart DSH, then try again.',
+    backupPickOtherInvalid: 'Choose a .tar.gz backup created by DSH Keeper.',
+    backupSize: 'Size',
+    backupInfo: 'Backup info',
+    backupTime: 'Backup time',
+    backupSource: 'Source',
+    backupSourceValue: 'DSH Keeper v{v} · host {host}',
+    backupContents: 'Restore contents',
+    backupConflict: 'Trash conflicts',
+    backupConflictHint: 'How entries with the same name as existing trash should be handled.',
+    backupSkip: 'Skip (recommended)',
+    backupOverwrite: 'Overwrite',
+    backupRename: 'Rename',
+    backupPluginsTitle: 'Third-party plugins in this backup',
+    backupPluginsHint2: 'Only missing plugins are installed; existing versions are kept. Failures continue and show a reason.',
+    backupSettingsMeta: 'Overwrite current settings',
+    backupNotificationsMeta: 'Merged and deduplicated',
+    backupCopyInstall: 'Copy install commands',
+    backupCopied: 'Copied',
+    backupNoMissingPlugins: 'No missing plugins',
+    backupAlready: 'Already present',
+    backupInstall: 'Will install',
+    backupKeep: 'Keep current ({v})',
+    backupInstalled: 'Installed',
+    backupInstallFailed: 'Install failed: {reason}',
+    backupProgress: 'Restore progress',
+    backupStageSettings: 'Plugin settings',
+    backupStageTrash: 'Trash',
+    backupStageNotifications: 'Notification history',
+    backupStagePlugins: 'Plugin installs',
+    backupWarn: 'Restore overwrites current settings and writes trash entries; export the current state first. Plugin installs need network access; failures do not affect restored data.',
+    backupInspectFailed: 'Failed to read backup: {message}',
+    backupRestoreFailed: 'Restore failed: {message}',
+    backupRestored: 'Restore complete',
+    backupCancelRemaining: 'Cancel remaining installs',
+    backupClose: 'Close',
+    backupDone: 'Done',
+    backupBack: 'Back',
+    backupStart: 'Start restore',
+    backupSelectFirst: 'Choose a backup first.',
+    backupOk: 'OK',
+    backupCheckOk: 'Verified',
+    backupReselect: 'Choose another',
+    backupCancelled: 'Cancelled',
     drawerResize: 'Drag to resize',
     drawerResizeHint: 'Drag to resize; double-click to reset',
     drawerResetWidth: 'Reset width',
@@ -2016,7 +2209,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-othercard{margin-top:4px}
 .ss-hint{font-size:11px;color:var(--dsw-alias-label-secondary);margin-top:8px;line-height:1.55}
 /* --- motion: short fades, within the host's own 150-200ms easing range --- */
-.ss-actionnote{position:fixed;z-index:1400;left:0;top:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;height:46px;padding:0 14px;pointer-events:none;border-radius:10px;border:1px solid transparent;background:var(--dsw-alias-toast-bg);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translate(-50%,-20px);transition:transform .32s cubic-bezier(.2,0,0,1),top .18s ease}
+.ss-actionnote{position:fixed;z-index:2000;left:0;top:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;height:46px;padding:0 14px;pointer-events:none;border-radius:10px;border:1px solid transparent;background:var(--dsw-alias-toast-bg);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translate(-50%,-20px);transition:transform .32s cubic-bezier(.2,0,0,1),top .18s ease}
 .ss-actionnote-icon{display:inline-flex;flex:none;width:14px;height:14px;align-items:center;justify-content:center;color:var(--dsw-alias-state-success-primary)}
 .ss-actionnote-icon svg{display:block}
 .ss-actionnote-text{display:inline-block}
@@ -2215,6 +2408,129 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-kbdrow .ss-btn.ghost.ss-kbdreset:hover:not(:disabled){background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .ss-kbdrow .ss-btn.ghost.ss-kbdreset:active:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 84%,var(--dsw-alias-label-primary) 16%);border-color:var(--dsw-alias-border-l2)}
 .ss-kbdbtn:focus-visible{outline:none;border-color:var(--dsw-alias-state-business-primary);box-shadow:none}
+/* backup & restore */
+.ss-backupcard{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
+.ss-field:has(+ .ss-backupcard){border-bottom:none}
+.ss-backupcard h4{margin:0;font-size:13px;font-weight:600}
+.ss-bkcardhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ss-bkchip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:11px}
+.ss-bkcardmeta{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkbar{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.5}
+.ss-bkbar.warn{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 38%,transparent);color:var(--dsw-alias-state-warn-label,var(--dsw-alias-state-warn-primary))}
+.ss-bkbar.ok{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent);color:var(--dsw-alias-label-secondary)}
+.ss-bkbar .ss-bkdotline{width:6px;height:6px;border-radius:50%;flex:none;background:var(--dsw-alias-state-warn-primary)}
+.ss-bkbar.ok .ss-bkdotline{background:var(--dsw-alias-state-success-primary)}
+.ss-bkbar .ss-link{margin-left:auto;flex:none;color:inherit}
+.ss-backupcard .ss-link{color:var(--dsw-alias-label-primary);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ss-bkbar.warn .ss-link{color:inherit}
+.ss-bkhint{font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary)}
+.ss-bkactions{display:flex;gap:8px;flex-wrap:wrap}
+.ss-bknote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkmodal{width:min(680px,calc(100vw - 32px));max-height:88vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.ss-bkhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 10px}
+.ss-bkhead h3{margin:0;font-size:15px;font-weight:600}
+.ss-bkhead p{margin:4px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.7}
+.ss-bkclose{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;font-size:16px;line-height:1;padding:0;border-radius:6px;flex:none}
+.ss-bkclose:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-secondary)}
+.ss-bkclose svg{display:block}
+.ss-bkclose:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
+.ss-bkbody{flex:1;min-height:0;overflow:auto;padding:4px 20px 12px}
+.ss-bkkv{display:grid;grid-template-columns:92px 1fr;gap:8px 12px;font-size:12px;margin:4px 0 10px}
+.ss-bkkv dt{color:var(--dsw-alias-label-tertiary)}
+.ss-bkkv dd{margin:0}
+.ss-bkfile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ss-bkrule{height:1px;background:color-mix(in srgb,var(--dsw-alias-border-l1) 68%,transparent);margin:12px 0}
+.ss-bkgroup{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 6px;font-size:12px;font-weight:600}
+.ss-bkcheck{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
+.ss-bkcheck input{width:14px;height:14px;margin-top:2px;accent-color:#fff}
+.ss-bkcheck .ss-bkmain{flex:1;min-width:0;font-size:12.5px}
+.ss-bkcheckmeta{margin-left:auto;flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;padding-left:10px}
+.ss-bkconflictrow{align-items:center}
+.ss-bkconflicthint{margin:4px 0 0;font-size:11px}
+.ss-bkpluginshint{margin:2px 0 6px;font-size:11px}
+.ss-bkmeta{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-bktag{display:inline-flex;align-items:center;height:18px;padding:0 7px;margin-left:6px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);color:var(--dsw-alias-state-success-primary);font-size:11px}
+.ss-bkmust{height:18px;padding:0 7px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);color:var(--dsw-alias-state-warn-primary);font-size:11px}
+.ss-bkradios{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;font-weight:400}
+.ss-bkradio{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:400;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.ss-bkselectcard{border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;padding:16px;margin-bottom:12px}
+.ss-bkselectcard .ss-bkgroup{margin-top:-6px}
+.ss-bkfoot .ss-btn.primary{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}
+.ss-bkfoot .ss-btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-label-primary) 88%,var(--dsw-alias-bg-base));border-color:var(--dsw-alias-label-primary)}
+.ss-bkfoot .ss-btn.primary:disabled{opacity:.45}
+.ss-bklist{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;max-height:208px;overflow-y:auto;padding-right:4px}
+.ss-bkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer}
+.ss-bkrow:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,var(--dsw-alias-bg-layer-2))}
+.ss-bkrow.on{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-border-l2)}
+.ss-bkname{flex:1;min-width:0}
+.ss-bkname{min-width:0;flex:1}
+.ss-bkpick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dsw-alias-border-l2);flex:none;position:relative;box-sizing:border-box}
+.ss-bkrow.on .ss-bkpick{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary)}
+.ss-bkrow.on .ss-bkpick::after{content:"";position:absolute;left:5px;top:2px;width:4px;height:7px;border:solid var(--dsw-alias-bg-layer-1);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.ss-bkpickerfoot{margin-top:10px;font-size:11px;line-height:1.7;color:var(--dsw-alias-label-tertiary)}
+.ss-bkpickerfoot .ss-link{display:inline-block;margin-top:4px}
+.ss-bkname{flex:1;min-width:0;font-size:12px}
+.ss-bkrowmeta{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.6;opacity:.82}
+.ss-bkdel{width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;border-radius:6px;padding:0}
+.ss-bkdel:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary)}
+.ss-bkdel:disabled{opacity:.45;cursor:default}
+.ss-bkdeletepop{position:fixed;z-index:1400;width:280px;max-width:calc(100vw - 24px);padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);box-shadow:0 14px 34px rgba(0,0,0,.38);font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ss-bkdeletepop::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2)}
+.ss-bkdeletepop.bottom::after{top:-6px;bottom:auto;transform:translateX(-50%) rotate(225deg)}
+.ss-bkdeletepoptitle{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-bkdeletepopname{margin-top:6px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-all}
+.ss-bkdeletepophint{margin-top:4px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkdeletepopactions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.ss-bkdeletepopactions .ss-btn{height:26px;padding:0 10px;font-size:12px;border-radius:6px}
+.ss-bkdeletepopactions .ss-btn.danger{color:var(--dsw-alias-state-error-primary);border-color:transparent;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}
+.ss-bkdeletepopactions .ss-btn.danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent)}
+.ss-bkdeletepopactions .ss-btn.danger:disabled{opacity:.45}
+.ss-bkconfirm{margin-top:10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);border-radius:8px;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+.ss-bkconfirmactions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.ss-bkplugins{max-height:220px;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:8px}
+.ss-bkplugin{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:14px;align-items:center;padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 55%,transparent);font-size:12px}
+.ss-bkplugin:last-child{border-bottom:none}
+.ss-bkplugin .pnamecell{display:flex;align-items:center;min-width:0}
+.ss-bkplugin .pnamemain{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-bkplugin .pkg{color:var(--dsw-alias-label-tertiary)}
+.ss-tip.ss-tip-name{display:block;width:max-content;min-width:0;max-width:360px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:0 18px 40px rgba(0,0,0,.35);white-space:normal;overflow-wrap:break-word;font-size:12px;line-height:18px;max-height:none;overflow:visible;z-index:2000}
+.ss-tip.ss-tip-name::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:translateX(-50%) rotate(45deg)}
+.ss-tip.ss-tip-name[data-side=bottom]::after{top:-6px;bottom:auto;transform:translateX(-50%) rotate(225deg)}
+.ss-bkplugin .pver{font-size:11px;color:var(--dsw-alias-label-tertiary);text-align:right;white-space:nowrap}
+.ss-bkplugin .pstate{font-size:10.5px;line-height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 13%,transparent);color:var(--dsw-alias-state-success-primary);white-space:nowrap}
+.ss-bkplugin .pstate.off{background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-tertiary)}
+.ss-bkplugin .pstatus{font-size:11px;color:var(--dsw-alias-label-secondary);justify-self:end;text-align:right;white-space:nowrap;min-width:64px}
+.ss-bkplugin .pstatus.ok{color:var(--dsw-alias-state-success-primary)}
+.ss-bkplugin .pstatus.err{color:var(--dsw-alias-state-error-primary)}
+.ss-bkprogress{margin-top:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
+.ss-bkstage{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px 0;color:var(--dsw-alias-label-secondary)}
+.ss-bkstage .sicon{width:16px;height:16px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary)}
+.ss-bkstage.done .sicon{border-color:transparent;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 16%,transparent);color:var(--dsw-alias-state-success-primary)}
+.ss-bkstage.fail .sicon{border-color:transparent;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 16%,transparent);color:var(--dsw-alias-state-error-primary)}
+.ss-bkstage .smeta{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkstage.done .smeta{color:var(--dsw-alias-state-success-primary)}
+.ss-bkstage.fail .smeta{color:var(--dsw-alias-state-error-primary)}
+.ss-bkwarn{margin-top:12px;padding:9px 11px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 40%,transparent);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);color:var(--dsw-alias-state-warn-label,var(--dsw-alias-state-warn-primary));font-size:11px;line-height:1.7}
+.ss-bkfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-bkempty{padding:18px 0;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkdir{font-size:11px;color:var(--dsw-alias-label-tertiary);margin:2px 0 6px;word-break:break-all}
+.ss-bkoption{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--dsw-alias-border-l1);min-height:38px;box-sizing:border-box}
+.ss-bkoption:first-child{border-top:none}
+.ss-bkoption input{width:14px;height:14px;flex:none;margin:0;accent-color:#fff}
+.ss-bkoptionlabel{font-size:12.5px;color:var(--dsw-alias-label-primary);flex:none;white-space:nowrap}
+.ss-bkoptionhint{font-size:11px;color:var(--dsw-alias-label-tertiary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ss-bkoptionmeta{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);margin-left:auto}
+.ss-bkestimate{margin-top:14px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);display:flex;flex-direction:column;gap:5px}
+.ss-bkestmain{font-size:12px;color:var(--dsw-alias-label-primary);line-height:1.6}
+.ss-bkesthint{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.6}
+.ss-bkpath{margin-top:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:transparent}
+.ss-bkpathhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ss-bkpathlabel{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ss-bkfiletype{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.6;font-family:ui-monospace,Consolas,monospace}
+.ss-bkpathactions{margin-left:auto;display:flex;gap:6px}
+.ss-bkpathactions .ss-btn{height:22px;padding:0 7px;font-size:11px;border-radius:6px}
+.ss-bkpathvalue{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.7;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+.ss-link{color:var(--dsw-alias-state-business-primary);cursor:pointer;font-size:11.5px}
 `;
 
 /* ------------------------------------------------------------- primitives */
@@ -3624,6 +3940,7 @@ function Tip(props) {
     (event) => {
       const target = event && event.currentTarget;
       if (!text || !target) return;
+      if (props && props.overflowOnly && target.scrollWidth <= target.clientWidth + 1) return;
       anchorRef.current = target;
       if (props && props.followPointer && event && typeof event.clientX === 'number') {
         pointerRef.current = { x: event.clientX, y: event.clientY };
@@ -4806,7 +5123,10 @@ const ACTION_NOTE_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill=
 const ACTION_NOTE_WARNING = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.4"/><path d="M12 16.4v.1"/></svg>';
 const ACTION_NOTE_ERROR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6"/><path d="M14.8 9.2l-5.6 5.6"/></svg>';
 function actionNoteAnchor(target) {
-  const root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
+  let root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
+  if (!root && typeof document !== 'undefined') {
+    root = document.querySelector('.ss-settings');
+  }
   let base = root;
   // 插件页没有 .ss-settings 包裹层：以插件主页面根容器（.ss-root.ss-main）为锚点，
   // 即侧边栏右侧、标题栏下方的可视页面区域；入场从该区域顶边开始下移。
@@ -4829,10 +5149,10 @@ function actionNoteAnchor(target) {
     }
   }
   const rect = base && typeof base.getBoundingClientRect === 'function' ? base.getBoundingClientRect() : null;
-  if (!rect || rect.width <= 0) return { left: window.innerWidth / 2, top: 16 };
+  if (!rect || rect.width <= 0) return { left: window.innerWidth / 2, top: 16, mount: root || document.body };
   // 设置页以设置面板正中为锚点；插件页以 .ss-main 可视区域正中为锚点，
   // 垂直先下移 20px，配合 transform -20px 让入场起点正好落在页面顶边。
-  return { left: rect.left + rect.width / 2, top: rect.top + 20 };
+  return { left: rect.left + rect.width / 2, top: Math.max(16, rect.top + 20), mount: root || document.body };
 }
 function actionNoteBottomLimit() {
   if (typeof window === 'undefined' || !Number.isFinite(window.innerHeight)) return Infinity;
@@ -4897,7 +5217,7 @@ function showActionNote(target, text, tone) {
   el.setAttribute('role', level === 'error' ? 'alert' : 'status');
   el.style.left = `${position.left}px`;
   el.style.top = `${top}px`;
-  document.body.appendChild(el);
+  (position.mount || document.body).appendChild(el);
   const item = { el, text: message, tone: level, anchorTop: position.top, timer: null, fadeTimer: null, hidden: false };
   actionNotes.push(item);
   layoutActionNotes();
@@ -5421,6 +5741,7 @@ function startNotifier(bridge, t, ctx) {
  * same promise at startup, which also feeds the hidden-panel CSS.
  */
 let bootstrapCache = null;
+let settingsBootstrapCache = null;
 let bootstrapInflight = null;
 
 function readBootstrapCache() {
@@ -13212,27 +13533,468 @@ function MainPanel(props) {
 
 /* ---------------------------------------------------------- settings page */
 
+function backupFileNameNow() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `dsh-keeper-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.tar.gz`;
+}
+
+function BackupDialog(props) {
+  const { t, bridge, pickDirectory, mode, preview, fallbackDir, onClose, onChanged } = props;
+  const [panel, setPanel] = React.useState(mode === 'export' ? 'export' : 'list');
+  const [list, setList] = React.useState([]);
+  const [selected, setSelected] = React.useState('');
+  const [info, setInfo] = React.useState(null);
+  const [include, setInclude] = React.useState({ settings: true, trash: true, notifications: true, plugins: true });
+  const [conflict, setConflict] = React.useState('skip');
+  const [busy, setBusy] = React.useState(false);
+  const [stages, setStages] = React.useState(null);
+  const [pluginStates, setPluginStates] = React.useState({});
+  const [done, setDone] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [saveDir, setSaveDir] = React.useState('');
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteAnchor, setDeleteAnchor] = React.useState(null);
+  const [deletePos, setDeletePos] = React.useState(null);
+  const deletePopRef = React.useRef(null);
+  const deleteCancelRef = React.useRef(null);
+  const fileInputRef = React.useRef(null);
+  const [installCopied, setInstallCopied] = React.useState(false);
+  const installCopiedRef = React.useRef(null);
+  const closeDelete = () => { setDeleteTarget(null); setDeleteAnchor(null); setDeletePos(null); };
+  const [backupName] = React.useState(() => backupFileNameNow());
+  const [pathError, setPathError] = React.useState('');
+  const cancelRef = React.useRef(false);
+
+  let noticeCount = 0;
+  try { noticeCount = readNotifyLog().length; } catch { noticeCount = 0; }
+  const trashSize = Number(preview?.trash?.size) || 0;
+  const estimate = 0.2 + trashSize / 1048576 + (include.notifications ? 0.05 : 0) + (include.plugins ? 0.02 : 0);
+  const defaultDir = preview?.backupDir || fallbackDir || '';
+  const effectiveDir = saveDir || defaultDir;
+  const introParts = String(t('backupExportIntro')).split('{fmt}');
+
+  React.useEffect(() => {
+    if (mode !== 'restore') return undefined;
+    let alive = true;
+    (async () => {
+      try {
+        const files = await bridge.api('backupList', {});
+        if (!alive) return;
+        setList(Array.isArray(files) ? files : []);
+        if (files && files[0]) setSelected(files[0].name);
+      } catch (e) { if (alive) setError(e?.message || String(e)); }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  React.useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape' && !busy) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
+
+  React.useEffect(() => {
+    if (!deleteTarget) return undefined;
+    const onDown = (event) => {
+      if (deletePopRef.current && deletePopRef.current.contains(event.target)) return;
+      if (deleteAnchor && deleteAnchor.contains && deleteAnchor.contains(event.target)) return;
+      closeDelete();
+    };
+    const onKey = (event) => { if (event.key === 'Escape') { event.stopPropagation(); closeDelete(); } };
+    const onScroll = () => closeDelete();
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [deleteTarget, deleteAnchor]);
+
+  React.useLayoutEffect(() => {
+    if (!deleteTarget || !deleteAnchor || !deletePopRef.current) return;
+    const a = deleteAnchor.getBoundingClientRect();
+    const b = deletePopRef.current.getBoundingClientRect();
+    const margin = 8;
+    let left = a.left + a.width / 2 - b.width / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - b.width - margin));
+    let top = a.top - b.height - margin;
+    let side = 'top';
+    if (top < margin) { top = a.bottom + margin; side = 'bottom'; }
+    setDeletePos({ left, top, side });
+  }, [deleteTarget, deleteAnchor, deleting]);
+
+  React.useEffect(() => {
+    if (deleteTarget && deleteCancelRef.current) deleteCancelRef.current.focus();
+  }, [deleteTarget]);
+
+  const doExport = async () => {
+    setBusy(true); setError('');
+    try {
+      const result = await bridge.api('backupCreate', {
+        trash: include.trash,
+        notifications: include.notifications,
+        notificationLog: include.notifications ? readNotifyLog() : [],
+        plugins: include.plugins,
+        dir: effectiveDir || undefined,
+        name: backupName,
+      });
+      if (onChanged) onChanged();
+      onClose();
+      showActionNote(
+        null,
+        t('backupExportedToast').replace('{name}', String(result?.name || t('backupExportTitle'))),
+        false,
+      );
+    } catch (e) { setError(e?.message || String(e)); }
+    finally { setBusy(false); }
+  };
+
+  const deleteBackup = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true); setError('');
+    try {
+      await bridge.api('backupDelete', { name: deleteTarget.name });
+      closeDelete();
+      const files = await bridge.api('backupList', {});
+      const next = Array.isArray(files) ? files : [];
+      setList(next);
+      setSelected((current) => next.some((file) => file.name === current) ? current : (next[0]?.name || ''));
+      if (onChanged) onChanged();
+    } catch (e) { setError(e?.message || String(e)); }
+    finally { setDeleting(false); }
+  };
+
+  const pick = async (name) => {
+    setSelected(name);
+    if (mode !== 'restore') return;
+    setBusy(true); setError('');
+    try {
+      const value = await bridge.api('backupInspect', { name });
+      setInfo(value);
+      setPanel('preview');
+    } catch (e) { setError(e?.message || String(e)); }
+    finally { setBusy(false); }
+  };
+
+  const chooseOtherFile = () => {
+    if (busy) return;
+    if (!fileInputRef.current) return;
+    fileInputRef.current.value = '';
+    fileInputRef.current.click();
+  };
+
+  const onFilePicked = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files && input.files[0];
+    if (input) input.value = '';
+    if (!file) return;
+    if (!/\.tar\.gz$/i.test(file.name)) { setError(t('backupPickOtherInvalid')); return; }
+    setSelected('');
+    setBusy(true); setError('');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error || new Error('read failed'));
+        reader.readAsDataURL(file);
+      });
+      const base64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
+      if (!base64) throw new Error(t('backupPickOtherInvalid'));
+      const imported = await bridge.api('backupImport', { name: file.name, data: base64 });
+      const inspected = await bridge.api('backupInspect', { name: imported.name });
+      setList((current) => [{ name: imported.name, size: imported.size, mtime: Date.now() }].concat(current.filter((item) => item.name !== imported.name)));
+      setInfo(inspected);
+      setPanel('preview');
+      if (onChanged) onChanged();
+    } catch (e) {
+      const message = e?.message || String(e);
+      setError(/Unknown method:\s*backupImport/.test(message) ? t('backupNeedRestart') : message);
+    }
+    finally { setBusy(false); }
+  };
+
+  const copyInstallCommands = () => {
+    const missing = (info?.plugins || []).filter((item) => !item.installed);
+    const text = missing.length
+      ? missing.map((item) => `pnpm add ${item.name}@${item.version || 'latest'}`).join('\n')
+      : t('backupNoMissingPlugins');
+    void copyPlainText(text).then(() => {
+      setInstallCopied(true);
+      if (installCopiedRef.current) clearTimeout(installCopiedRef.current);
+      installCopiedRef.current = setTimeout(() => setInstallCopied(false), 1800);
+    });
+  };
+
+  const chooseDir = async () => {
+    if (busy) return;
+    if (typeof pickDirectory !== 'function') {
+      setSaveDir(defaultDir);
+      setPathError(t('backupPickDirFailed'));
+      return;
+    }
+    try {
+      const picked = await pickDirectory();
+      if (typeof picked === 'string' && picked.trim()) {
+        setSaveDir(picked.trim());
+        setPathError('');
+        return;
+      }
+      // 用户取消：保持当前路径，不报错。
+      setPathError('');
+    } catch {
+      setSaveDir(defaultDir);
+      setPathError(t('backupPickDirFailed'));
+    }
+  };
+
+  const runRestore = async () => {
+    setBusy(true); setError(''); setPanel('progress');
+    cancelRef.current = false;
+    setStages({ settings: 'pending', trash: 'pending', notifications: 'pending', plugins: 'pending' });
+    setPluginStates({});
+    setDone(false);
+    try {
+      const result = await bridge.api('backupRestore', {
+        name: selected,
+        path: info?.source || undefined,
+        settings: include.settings,
+        trash: include.trash,
+        notifications: include.notifications,
+        plugins: include.plugins,
+        conflict,
+      });
+      setStages((s) => ({ ...s, settings: 'done', trash: 'done', notifications: 'done', plugins: 'pending' }));
+      if (include.notifications && Array.isArray(result?.notifications) && result.notifications.length > 0) {
+        try {
+          const current = readNotifyLog();
+          const ids = new Set(current.map((item) => item.id));
+          const incoming = result.notifications.filter((item) => item && item.id && !ids.has(item.id));
+          if (incoming.length > 0) publishNotifyLog([...incoming, ...current].slice(0, 500));
+        } catch {
+          /* notification merge is best-effort */
+        }
+      }
+      const plugins = Array.isArray(result?.plugins) ? result.plugins : [];
+      let failed = 0;
+      for (const item of plugins) {
+        if (cancelRef.current) {
+          setPluginStates((s) => ({ ...s, [item.name]: { status: 'cancelled' } }));
+          continue;
+        }
+        if (item.installed) {
+          setPluginStates((s) => ({ ...s, [item.name]: { status: 'keep', version: item.currentVersion } }));
+          continue;
+        }
+        setPluginStates((s) => ({ ...s, [item.name]: { status: 'installing' } }));
+        try {
+          const value = await bridge.api('installPlugin', { name: item.name, version: item.version, enabled: item.enabled !== false });
+          if (value?.ok) setPluginStates((s) => ({ ...s, [item.name]: { status: 'ok' } }));
+          else { failed += 1; setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: value?.result?.message || '' } })); }
+        } catch (e) {
+          failed += 1;
+          setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: e?.message || String(e) } }));
+        }
+      }
+      setStages((s) => ({ ...s, plugins: failed ? 'fail' : 'done' }));
+      setDone(true);
+      if (onChanged) onChanged();
+    } catch (e) {
+      setError(e?.message || String(e));
+      setStages((s) => (s ? { ...s, plugins: 'fail' } : s));
+    } finally { setBusy(false); }
+  };
+
+  const h = React.createElement;
+  const closeBtn = h('button', { type: 'button', className: 'ss-bkclose', 'aria-label': t('backupClose'), onClick: () => { if (!busy) onClose(); } },
+    h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' },
+      h('path', { d: 'M3 3l6 6M9 3l-6 6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' })));
+
+  const backupPluginName = (item) => item?.titleZh || item?.titleEn || (typeof item?.title === 'string' ? item.title : '') || item?.name || '';
+  const backupPluginLabel = (item) => {
+    const title = backupPluginName(item);
+    const name = String(item?.name || '');
+    const withPkg = Boolean(name) && title !== name && !title.toLowerCase().includes(name.toLowerCase());
+    const text = withPkg ? `${title}（${name}）` : title;
+    return h(Tip, { text, overflowOnly: true, delay: 300, bubbleClass: 'ss-tip-name' },
+      h('span', { className: 'pnamemain' }, title, withPkg ? h('span', { className: 'pkg' }, `（${name}）`) : null));
+  };
+
+  const checkbox = (key, label, hint, meta, disabled) => h('label', { className: 'ss-bkcheck' },
+    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (e) => setInclude((s) => ({ ...s, [key]: e.target.checked })) }),
+    h('span', { className: 'ss-bkmain' }, label,
+      hint ? h('span', { className: 'ss-bkmeta', style: { display: 'block', marginTop: 2 } }, hint) : null),
+    meta ? h('span', { className: 'ss-bkcheckmeta' }, meta) : null);
+
+  const stageRow = (label, status, meta) => h('div', { className: 'ss-bkstage' + (status === 'done' ? ' done' : status === 'fail' ? ' fail' : '') },
+    h('span', { className: 'sicon' }, status === 'done' ? '✓' : status === 'fail' ? '!' : ''),
+    h('span', null, label),
+    h('span', { className: 'smeta' }, meta || ''));
+
+  const optionRow = (key, label, hint, meta, disabled) => h('label', { className: 'ss-bkoption' },
+    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (e) => setInclude((s) => ({ ...s, [key]: e.target.checked })) }),
+    h('span', { className: 'ss-bkoptionlabel' }, label),
+    hint ? h('span', { className: 'ss-bkoptionhint' }, hint) : null,
+    meta ? h('span', { className: 'ss-bkoptionmeta' }, meta) : null);
+
+  const exportPanel = h(React.Fragment, null,
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupExportTitle')), h('p', null, introParts[0], h('span', { className: 'ss-bkfiletype' }, '.tar.gz'), introParts[1])), closeBtn),
+    h('div', { className: 'ss-bkbody' },
+      optionRow('settings', t('backupSettings'), t('backupSettingsHint'), h('span', { className: 'ss-bktag' }, t('backupMust')), true),
+      optionRow('trash', t('backupTrash'), t('backupTrashHintLine'), t('backupTrashHint').replace('{n}', String(preview?.trash?.count ?? 0)).replace('{size}', fmtBytes(trashSize))),
+      optionRow('notifications', t('backupNotifications'), t('backupNotificationsHintLine'), t('backupNotificationsHint').replace('{n}', String(noticeCount))),
+      optionRow('plugins', t('backupPlugins'), t('backupPluginsHintLine'), t('backupPluginsHint').replace('{n}', String(preview?.plugins?.length ?? 0))),
+      h('div', { className: 'ss-bkestimate' },
+        h('div', { className: 'ss-bkestmain' }, t('backupEstimate').replace('{size}', estimate.toFixed(1) + ' MB')),
+        h('div', { className: 'ss-bkesthint' }, t('backupEstimateHint'))),
+      h('div', { className: 'ss-bkpath' },
+        h('div', { className: 'ss-bkpathhead' },
+          h('span', { className: 'ss-bkpathlabel' }, t('backupSaveDirLabel')),
+          h('span', { className: 'ss-bkpathactions' },
+            h('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => setSaveDir(defaultDir) }, t('backupRestoreDefault')),
+            h('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => { if (!busy) void chooseDir(); } }, t('backupChange')))),
+        h('div', { className: 'ss-bkpathvalue' }, effectiveDir ? `${effectiveDir.replace(/[\\/]+$/, '')}\\${backupName}` : backupName)),
+      pathError ? h('div', { className: 'ss-bkwarn' }, pathError) : null,
+      error ? h('div', { className: 'ss-bkwarn' }, error) : null),
+    h('div', { className: 'ss-bkfoot' },
+      h('button', { type: 'button', className: 'ss-btn', onClick: () => { if (!busy) onClose(); } }, t('cancel')),
+      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: doExport }, busy ? t('loading') : t('backupExportSave'))));
+
+  const listPanel = h(React.Fragment, null,
+    h('input', { ref: fileInputRef, type: 'file', accept: '.tar.gz,.tgz,application/gzip', style: { display: 'none' }, onChange: onFilePicked }),
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitle')), h('p', null, t('backupRestoreIntro'))), closeBtn),
+    h('div', { className: 'ss-bkbody' },
+      h('div', { className: 'ss-bkselectcard' },
+        h('div', { className: 'ss-bkgroup' }, t('backupSelect')),
+        list.length === 0 ? h('div', { className: 'ss-bkempty' }, t('backupEmpty')) : h('div', { className: 'ss-bklist' }, list.map((item) => h('div', { key: item.name, className: 'ss-bkrow' + (selected === item.name ? ' on' : ''), onClick: () => { if (!busy) setSelected(item.name); }, onDoubleClick: () => { if (!busy) void pick(item.name); } },
+          h('div', { className: 'ss-bkname' }, item.name, h('div', { className: 'ss-bkrowmeta' }, fmtBytes(item.size) + ' · ' + new Date(item.mtime).toLocaleString())),
+          h('button', { type: 'button', className: 'ss-bkdel', disabled: busy, 'aria-label': t('backupDeleteAria').replace('{name}', item.name), title: t('backupDelete'), onClick: (event) => { event.stopPropagation(); if (busy) return; if (deleteTarget && deleteTarget.name === item.name) { closeDelete(); return; } setDeletePos(null); setDeleteAnchor(event.currentTarget); setDeleteTarget(item); } },
+            h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+              h('path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
+          h('span', { className: 'ss-bkpick' })))),
+        h('div', { className: 'ss-bkpickerfoot' },
+          h('div', null, t('backupListHint').replace('{n}', String(list.length))),
+          h('span', { className: 'ss-link', onClick: () => { if (!busy) void chooseOtherFile(); } }, t('backupFromOther')))),
+      error ? h('div', { className: 'ss-bkwarn' }, error) : null),
+    h('div', { className: 'ss-bkfoot' },
+      h('button', { type: 'button', className: 'ss-btn', onClick: () => { if (!busy) onClose(); } }, t('cancel')),
+      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy || !selected, onClick: () => { if (selected) void pick(selected); } }, t('backupOk'))));
+
+  const previewPanel = h(React.Fragment, null,
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitle')), h('p', null, t('backupRestoreIntro'))), closeBtn),
+    h('div', { className: 'ss-bkbody' },
+      h('dl', { className: 'ss-bkkv' },
+        h('dt', null, t('backupFileLabel')), h('dd', { className: 'ss-bkfile' }, h('span', null, info?.name || ''), h('span', { className: 'ss-link', onClick: () => { if (!busy) setPanel('list'); } }, t('backupReselect'))),
+        h('dt', null, t('backupInfo')), h('dd', null, fmtBytes(info?.size || 0), ' ', h('span', { className: 'ss-bktag' }, t('backupCheckOk')), ' · ', info?.manifest?.createdAt ? new Date(info.manifest.createdAt).toLocaleString() : ''),
+        h('dt', null, t('backupSource')), h('dd', null, t('backupSourceValue').replace('{v}', info?.manifest?.pluginVersion || '').replace('{host}', info?.manifest?.dshVersion || ''))),
+      h('div', { className: 'ss-bkrule' }),
+      h('div', { className: 'ss-bkgroup' }, t('backupContents')),
+      checkbox('settings', t('backupSettings'), null, t('backupSettingsMeta'), !info?.manifest),
+      checkbox('trash', t('backupTrash'), null, info?.manifest?.contents?.trash ? t('backupTrashHint').replace('{n}', String(info.manifest.contents.trash.count)).replace('{size}', fmtBytes(info.manifest.contents.trash.size)) : null, !info?.manifest?.contents?.trash),
+      checkbox('notifications', t('backupNotifications'), null, info?.notificationCount ? t('backupNotificationsMeta') : null, !info?.notificationCount),
+      h('div', { className: 'ss-bkrule' }),
+      h('div', { className: 'ss-bkgroup ss-bkconflictrow' }, h('span', null, t('backupConflict')), h('div', { className: 'ss-bkradios' }, [['skip', t('backupSkip')], ['overwrite', t('backupOverwrite')], ['rename', t('backupRename')]].map(([id, label]) => h('label', { key: id, className: 'ss-bkradio' }, h('input', { type: 'radio', name: 'ss-bk-conflict', checked: conflict === id, disabled: busy, onChange: () => setConflict(id) }), label)))),
+      h('div', { className: 'ss-bkmeta ss-bkconflicthint' }, t('backupConflictHint')),
+      info?.plugins?.length ? h(React.Fragment, null,
+        h('div', { className: 'ss-bkrule' }),
+        h('div', { className: 'ss-bkgroup' }, h('span', null, t('backupPluginsTitle')), h('button', { type: 'button', className: 'ss-btn tiny', onClick: copyInstallCommands }, installCopied ? t('backupCopied') : t('backupCopyInstall'))),
+        h('div', { className: 'ss-bkmeta ss-bkpluginshint' }, t('backupPluginsHint2')),
+        h('div', { className: 'ss-bkplugins' }, info.plugins.map((item) => h('div', { key: item.name, className: 'ss-bkplugin' },
+          h('div', { className: 'pnamecell' }, backupPluginLabel(item)),
+          h('span', { className: 'pver' }, item.version || ''),
+          h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')),
+          h('span', { className: 'pstatus' }, !item.installed ? t('backupInstall') : item.currentVersion === item.version ? t('backupAlready') : t('backupKeep').replace('{v}', item.currentVersion || '')))))) : null,
+      h('div', { className: 'ss-bkwarn' }, t('backupWarn')),
+      error ? h('div', { className: 'ss-bkwarn' }, error) : null),
+    h('div', { className: 'ss-bkfoot' },
+      h('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => setPanel('list') }, t('backupBack')),
+      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: runRestore }, busy ? t('loading') : t('backupStart'))));
+
+  const progressPanel = h(React.Fragment, null,
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupProgress')), h('p', null, info?.name || '')), closeBtn),
+    h('div', { className: 'ss-bkbody' },
+      h('div', { className: 'ss-bkprogress' },
+        stageRow(t('backupStageSettings'), stages?.settings),
+        stageRow(t('backupStageTrash'), stages?.trash),
+        stageRow(t('backupStageNotifications'), stages?.notifications),
+        stageRow(t('backupStagePlugins'), stages?.plugins)),
+      info?.plugins?.length ? h('div', { className: 'ss-bkplugins', style: { marginTop: 10 } }, info.plugins.map((item) => {
+        const state = pluginStates[item.name]?.status || (item.installed ? 'keep' : 'pending');
+        const text = state === 'installing' ? t('loading') : state === 'ok' ? t('backupInstalled') : state === 'err' ? t('backupInstallFailed').replace('{reason}', pluginStates[item.name]?.message || '') : state === 'cancelled' ? t('backupCancelled') : state === 'keep' ? t('backupKeep').replace('{v}', item.currentVersion || '') : t('backupInstall');
+        return h('div', { key: item.name, className: 'ss-bkplugin' }, h('div', { className: 'pnamecell' }, backupPluginLabel(item)), h('span', { className: 'pver' }, item.version || ''), h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')), h('span', { className: 'pstatus' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '') }, text));
+      })) : null,
+      done ? stageRow(t('backupRestored'), 'done') : null,
+      error ? h('div', { className: 'ss-bkwarn' }, error) : null),
+    h('div', { className: 'ss-bkfoot' },
+      !done && stages?.plugins === 'pending' ? h('button', { type: 'button', className: 'ss-btn', onClick: () => { cancelRef.current = true; } }, t('backupCancelRemaining')) : null,
+      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy || !done, onClick: () => { if (onChanged) onChanged(); onClose(); } }, t('backupDone'))));
+
+  const body = panel === 'export' ? exportPanel : panel === 'list' ? listPanel : panel === 'preview' ? previewPanel : progressPanel;
+  const deleteBubble = deleteTarget ? h('div', { ref: deletePopRef, className: 'ss-bkdeletepop' + (deletePos?.side === 'bottom' ? ' bottom' : ''), style: { left: deletePos?.left ?? 0, top: deletePos?.top ?? 0, visibility: deletePos ? 'visible' : 'hidden' }, role: 'dialog', 'aria-modal': 'false', 'aria-label': t('backupDeleteTitle') },
+    h('div', { className: 'ss-bkdeletepoptitle' }, t('backupDeleteTitle')),
+    h('div', { className: 'ss-bkdeletepopname' }, deleteTarget.name),
+    h('div', { className: 'ss-bkdeletepophint' }, t('backupDeleteHint')),
+    h('div', { className: 'ss-bkdeletepopactions' },
+      h('button', { ref: deleteCancelRef, type: 'button', className: 'ss-btn', onClick: closeDelete }, t('cancel')),
+      h('button', { type: 'button', className: 'ss-btn danger', disabled: deleting, onClick: () => void deleteBackup() }, deleting ? t('loading') : t('backupDelete')))) : null;
+  return h('div', { className: 'ss-overlay', onMouseDown: (e) => { if (e.target === e.currentTarget && !busy) onClose(); } }, h('div', { className: 'ss-bkmodal' }, body, deleteBubble));
+}
+
 function SettingsPage(props) {
-  const { t, bridge } = props;
-  const [boot, setBoot] = React.useState(null);
+  const { t, bridge, pickDirectory } = props;
+  const [boot, setBoot] = React.useState(() => settingsBootstrapCache || readBootstrapCache());
   const [error, setError] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [toast, setToast] = React.useState(null);
   const [confirm, setConfirm] = React.useState(null);
   const [settingsDraft, setSettingsDraft] = React.useState(null);
   const [trashDraft, setTrashDraft] = React.useState(null);
+  const [backupInfo, setBackupInfo] = React.useState(null);
+  const [backupOpen, setBackupOpen] = React.useState(null);
+  const [backupTick, setBackupTick] = React.useState(0);
+
+  React.useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(async () => {
+      try {
+        const value = await bridge.api('backupPreview', {});
+        if (alive) setBackupInfo(value);
+      } catch {
+        /* backup preview is optional */
+      }
+    }, 80);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [backupTick]);
 
   React.useEffect(() => {
     let alive = true;
     const load = async () => {
       try {
-        const value = await bridge.api('bootstrap', {});
+        const value = await bridge.api('settingsBootstrap', {});
         if (alive) {
+          settingsBootstrapCache = value;
           setBoot(value);
           setError(null);
         }
-      } catch (loadError) {
-        if (alive) setError(loadError?.message || String(loadError));
+      } catch {
+        try {
+          const value = await loadBootstrap(bridge, {});
+          if (alive) {
+            settingsBootstrapCache = value;
+            setBoot(value);
+            setError(null);
+          }
+        } catch (loadError) {
+          if (alive) setError(loadError?.message || String(loadError));
+        }
       }
     };
     load();
@@ -13277,7 +14039,11 @@ function SettingsPage(props) {
 
   const applyServerState = (value) => {
     if (!value || !value.state) return;
-    setBoot((previous) => (previous ? { ...previous, state: value.state } : previous));
+    setBoot((previous) => {
+      const next = previous ? { ...previous, state: value.state } : previous;
+      if (next) settingsBootstrapCache = next;
+      return next;
+    });
   };
 
   const saveSettings = async (patch) => {
@@ -13729,6 +14495,58 @@ function SettingsPage(props) {
                 { type: 'button', className: 'ss-btn', disabled: busy || !paths.dataDir, onClick: openDataDirectory },
                 t('openDataDir'),
               ),
+            ),
+            React.createElement(
+              'div',
+              { className: 'ss-backupcard' },
+              React.createElement(
+                'div',
+                { className: 'ss-bkcardhead' },
+                React.createElement('h4', null, t('backupTitle')),
+                React.createElement(
+                  'div',
+                  { className: 'ss-bkcardmeta' },
+                  React.createElement('span', { className: 'ss-bkchip' }, '.tar.gz'),
+                  React.createElement('span', null, t('backupCardMeta')),
+                ),
+              ),
+              React.createElement('div', { className: 'ss-bkhint' }, t('backupHint')),
+              React.createElement(
+                'div',
+                { className: 'ss-bkactions' },
+                React.createElement('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: () => setBackupOpen('export') }, t('backupExportButton')),
+                React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => setBackupOpen('restore') }, t('backupRestore')),
+              ),
+              backupInfo?.lastBackup
+                ? React.createElement(
+                    'div',
+                    { className: 'ss-bkbar ok' },
+                    React.createElement('span', { className: 'ss-bkdotline' }),
+                    React.createElement('span', null, t('backupLast').replace('{time}', new Date(backupInfo.lastBackup.mtime).toLocaleString()).replace('{size}', fmtBytes(backupInfo.lastBackup.size))),
+                    React.createElement('span', { className: 'ss-link', onClick: (event) => {
+                      const dir = backupInfo?.backupDir || (paths.dataDir ? paths.dataDir + '\\backups' : '');
+                      if (!dir) return;
+                      bridge.api('openWorkspacePath', { path: dir }).catch(() => {});
+                    } }, t('backupOpenFolder')),
+                  )
+                : React.createElement(
+                    'div',
+                    { className: 'ss-bkbar warn' },
+                    React.createElement('span', { className: 'ss-bkdotline' }),
+                    React.createElement('span', null, t('backupNever')),
+                    React.createElement('span', { className: 'ss-link', onClick: () => setBackupOpen('export') }, t('backupExportNow')),
+                  ),
+              backupOpen ? React.createElement(BackupDialog, {
+                t, bridge, pickDirectory, mode: backupOpen, preview: backupInfo,
+                fallbackDir: paths.dataDir ? paths.dataDir + '\\backups' : '',
+                onClose: () => setBackupOpen(null),
+                onChanged: () => {
+                  setBackupTick((value) => value + 1);
+                  setSettingsDraft(null);
+                  setTrashDraft(null);
+                  bridge.api('bootstrap', {}).then((value) => setBoot(value)).catch(() => {});
+                },
+              }) : null,
             ),
             field(
               iconLabel(React.createElement(TrashIcon), t('tabTrash')),
@@ -14540,7 +15358,14 @@ let pendingTabSwitch = null;
           order: 60,
           label: () => t('settingsNav'),
           locale: NS,
-          inject: () => ({ t, bridge }),
+          inject: () => ({
+            t,
+            bridge,
+            pickDirectory: () =>
+              ctx.uiWorkspace && typeof ctx.uiWorkspace.pickDirectory === 'function'
+                ? ctx.uiWorkspace.pickDirectory()
+                : Promise.reject(new Error('directory picker is unavailable')),
+          }),
         },
         SettingsPage,
       ),
