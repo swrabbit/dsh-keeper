@@ -71,3 +71,41 @@ test('zh and en entries use the same number of placeholders, and every placehold
   assert.deepEqual(mismatched, [], `placeholder count mismatch: ${mismatched.join(', ')}`);
   assert.deepEqual([...missingReplacement], [], `placeholder not replaced in code: ${[...missingReplacement].join(', ')}`);
 });
+
+function dictString(dictionary, key) {
+  const raw = dictionary.entries.get(key) ?? '';
+  const match = /^\s*'([^']*)'/.exec(raw);
+  return match ? match[1] : '';
+}
+
+function readLocale(name) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, 'locale', name), 'utf8'));
+}
+
+const localeZh = readLocale('zh.json');
+const localeEn = readLocale('en.json');
+
+test('locale meta files are valid and have the same shape', () => {
+  for (const [name, locale] of [['zh', localeZh], ['en', localeEn]]) {
+    assert.deepEqual(Object.keys(locale), ['meta'], `${name} locale top-level keys`);
+    assert.deepEqual(Object.keys(locale.meta).sort(), ['description', 'title'], `${name} meta keys`);
+    assert.equal(typeof locale.meta.title, 'string', `${name} meta.title type`);
+    assert.ok(locale.meta.title.trim(), `${name} meta.title is empty`);
+    assert.equal(typeof locale.meta.description, 'string', `${name} meta.description type`);
+    assert.ok(locale.meta.description.trim(), `${name} meta.description is empty`);
+  }
+});
+
+test('locale meta title matches the panel name used by the plugin', () => {
+  assert.equal(localeZh.meta.title, dictString(dict.zh, 'panelName'), 'zh locale title must match DICT.zh.panelName');
+  assert.equal(localeEn.meta.title, dictString(dict.en, 'panelName'), 'en locale title must match DICT.en.panelName');
+});
+
+test('locale meta descriptions are single-line and reasonably short', () => {
+  for (const [name, locale] of [['zh', localeZh], ['en', localeEn]]) {
+    const description = locale.meta.description;
+    assert.ok(!description.includes('\n'), `${name} meta.description must be a single line`);
+    assert.equal(description, description.trim(), `${name} meta.description must not have surrounding whitespace`);
+    assert.ok(description.length <= 300, `${name} meta.description is too long (${description.length} chars)`);
+  }
+});
