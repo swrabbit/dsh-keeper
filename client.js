@@ -167,15 +167,28 @@ const DICT = {
     backupAlready: '已存在',
     backupInstall: '待安装',
     backupKeep: '保持现状（{v}）',
+    backupKept: '保持现状',
     backupInstalled: '已安装',
     backupInstallFailed: '安装失败：{reason}',
     backupProgress: '恢复进度',
+    backupInProgress: '正在恢复…',
+    backupDataRestored: '数据已恢复',
+    backupFailedCount: ' · {n} 个插件失败',
     backupStageSettings: '插件设置',
     backupStageTrash: '回收站',
     backupStageNotifications: '通知历史',
     backupStagePlugins: '插件安装',
+    backupStageDone: '完成',
+    backupMergedCount: '已合并 {n} 条',
+    backupInstalledCount: '{n} 个已安装',
+    backupStageWaiting: '等待',
+    backupStageRunning: '进行中…',
+    backupStageMerging: '合并中',
+    backupStageInstalling: '安装中…',
+    backupStageSkipped: '未选择',
+    backupStageFailed: '失败',
+    backupInterrupted: '恢复中断',
     backupWarn: '恢复会覆盖当前设置并写入回收站条目；建议恢复前先导出一次当前状态。安装插件需要联网，失败不影响已恢复的数据。',
-    backupRestored: '恢复完成',
     backupCancelRemaining: '取消剩余安装',
     backupClose: '关闭',
     backupDone: '完成',
@@ -856,15 +869,28 @@ const DICT = {
     backupAlready: 'Already present',
     backupInstall: 'Will install',
     backupKeep: 'Keep current ({v})',
+    backupKept: 'Kept as is',
     backupInstalled: 'Installed',
     backupInstallFailed: 'Install failed: {reason}',
     backupProgress: 'Restore progress',
+    backupInProgress: 'Restoring…',
+    backupDataRestored: 'Data restored',
+    backupFailedCount: ' · {n} plugin(s) failed',
     backupStageSettings: 'Plugin settings',
     backupStageTrash: 'Trash',
     backupStageNotifications: 'Notification history',
     backupStagePlugins: 'Plugin installs',
+    backupStageDone: 'Done',
+    backupMergedCount: 'Merged {n}',
+    backupInstalledCount: '{n} installed',
+    backupStageWaiting: 'Waiting',
+    backupStageRunning: 'Working…',
+    backupStageMerging: 'Merging',
+    backupStageInstalling: 'Installing…',
+    backupStageSkipped: 'Not selected',
+    backupStageFailed: 'Failed',
+    backupInterrupted: 'Restore interrupted',
     backupWarn: 'Restore overwrites current settings and writes trash entries; export the current state first. Plugin installs need network access; failures do not affect restored data.',
-    backupRestored: 'Restore complete',
     backupCancelRemaining: 'Cancel remaining installs',
     backupClose: 'Close',
     backupDone: 'Done',
@@ -2335,7 +2361,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-bkconfirm{margin-top:10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);border-radius:8px;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
 .ss-bkconfirmactions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .ss-bkplugins{max-height:220px;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:8px}
-.ss-bkplugin{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:14px;align-items:center;padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 55%,transparent);font-size:12px}
+.ss-bkplugin{display:grid;grid-template-columns:minmax(0,1fr) 72px 46px 108px;column-gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 55%,transparent);font-size:12px}
 .ss-bkplugin:last-child{border-bottom:none}
 .ss-bkplugin .pnamecell{display:flex;align-items:center;min-width:0}
 .ss-bkplugin .pnamemain{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2344,19 +2370,27 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-tip.ss-tip-name::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);border-bottom:1px solid var(--dsw-alias-border-l2);transform:translateX(-50%) rotate(45deg)}
 .ss-tip.ss-tip-name[data-side=bottom]::after{top:-6px;bottom:auto;transform:translateX(-50%) rotate(225deg)}
 .ss-bkplugin .pver{font-size:11px;color:var(--dsw-alias-label-tertiary);text-align:right;white-space:nowrap}
-.ss-bkplugin .pstate{font-size:10.5px;line-height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 13%,transparent);color:var(--dsw-alias-state-success-primary);white-space:nowrap}
+.ss-bkplugin .pstate{width:46px;box-sizing:border-box;justify-self:end;text-align:center;font-size:10.5px;line-height:18px;padding:0;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 13%,transparent);color:var(--dsw-alias-state-success-primary);white-space:nowrap}
 .ss-bkplugin .pstate.off{background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-tertiary)}
-.ss-bkplugin .pstatus{font-size:11px;color:var(--dsw-alias-label-secondary);justify-self:end;text-align:right;white-space:nowrap;min-width:64px}
+.ss-bkplugin .pstatus{width:108px;min-width:0;font-size:11px;color:var(--dsw-alias-label-secondary);justify-self:end;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-bkplugin .pstatus.ok{color:var(--dsw-alias-state-success-primary)}
 .ss-bkplugin .pstatus.err{color:var(--dsw-alias-state-error-primary)}
-.ss-bkprogress{margin-top:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
-.ss-bkstage{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px 0;color:var(--dsw-alias-label-secondary)}
-.ss-bkstage .sicon{width:16px;height:16px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary)}
-.ss-bkstage.done .sicon{border-color:transparent;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 16%,transparent);color:var(--dsw-alias-state-success-primary)}
-.ss-bkstage.fail .sicon{border-color:transparent;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 16%,transparent);color:var(--dsw-alias-state-error-primary)}
+.ss-bkprogress{margin-top:10px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
+.ss-bkprogresshead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ss-bkprogressmeta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:400;color:var(--dsw-alias-label-tertiary)}
+.ss-bkprogressmeta .bad{color:var(--dsw-alias-state-error-primary)}
+.ss-bkprogressbar{margin:8px 0 4px;height:3px;border-radius:999px;background:var(--dsw-alias-border-l1);overflow:hidden}
+.ss-bkprogressbar i{display:block;height:100%;background:var(--dsw-alias-state-success-primary);transition:width .3s ease}
+.ss-bkstage{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;color:var(--dsw-alias-label-secondary)}
+.ss-bkstage .sicon{width:14px;height:14px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary)}
+.ss-bkstage.done .sicon{border-color:transparent;background:var(--dsw-alias-state-success-primary);color:#0d2414}
+.ss-bkstage.fail .sicon{border-color:transparent;background:var(--dsw-alias-state-error-primary);color:#2a0c0f;font-weight:700}
+.ss-bkstage.running .sicon{border-color:var(--dsw-alias-state-warn-primary);border-top-color:transparent;animation:ss-spin .8s linear infinite;color:transparent}
+.ss-bkstage.skip .sicon{opacity:.5}
 .ss-bkstage .smeta{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.ss-bkstage.done .smeta{color:var(--dsw-alias-state-success-primary)}
+.ss-bkstage.done .smeta{color:var(--dsw-alias-label-tertiary)}
 .ss-bkstage.fail .smeta{color:var(--dsw-alias-state-error-primary)}
+.ss-bkprogressactions{display:flex;justify-content:flex-end;margin-top:8px}
 .ss-bkwarn{margin-top:12px;padding:9px 11px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 40%,transparent);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);color:var(--dsw-alias-state-warn-label,var(--dsw-alias-state-warn-primary));font-size:11px;line-height:1.7}
 .ss-bkfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--dsw-alias-border-l1)}
 .ss-bkempty{padding:18px 0;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
@@ -13398,6 +13432,7 @@ function BackupDialog(props) {
   const [stages, setStages] = React.useState(null);
   const [pluginStates, setPluginStates] = React.useState({});
   const [done, setDone] = React.useState(false);
+  const [restoreResult, setRestoreResult] = React.useState(null);
   const [error, setError] = React.useState('');
   const [saveDir, setSaveDir] = React.useState('');
   const [deleteTarget, setDeleteTarget] = React.useState(null);
@@ -13601,59 +13636,81 @@ function BackupDialog(props) {
   };
 
   const runRestore = async () => {
-    setBusy(true); setError(''); setPanel('progress');
+    setBusy(true); setError('');
     cancelRef.current = false;
-    setStages({ settings: 'pending', trash: 'pending', notifications: 'pending', plugins: 'pending' });
     setPluginStates({});
     setDone(false);
+    setRestoreResult(null);
+    const plan = {
+      settings: include.settings ? 'pending' : 'skip',
+      trash: include.trash ? 'pending' : 'skip',
+      notifications: include.notifications ? 'pending' : 'skip',
+      plugins: include.plugins && Array.isArray(info?.plugins) && info.plugins.length > 0 ? 'pending' : 'skip',
+    };
+    setStages({ ...plan });
+    const base = { name: selected, path: info?.source || undefined, conflict };
+    const merged = { settings: false, trash: { added: 0, skipped: 0, overwritten: 0, renamed: 0 }, notifications: [], plugins: [] };
+    const publish = () => setRestoreResult({ ...merged, trash: { ...merged.trash }, notifications: [...merged.notifications], plugins: [...merged.plugins] });
+    const runStep = async (step, flags) => {
+      if (plan[step] === 'skip') return null;
+      setStages((s) => ({ ...s, [step]: 'running' }));
+      try {
+        const value = await bridge.api('backupRestore', { ...base, ...flags, step });
+        setStages((s) => ({ ...s, [step]: 'done' }));
+        return value;
+      } catch (e) {
+        setStages((s) => ({ ...s, [step]: 'fail' }));
+        throw e;
+      }
+    };
     try {
-      const result = await bridge.api('backupRestore', {
-        name: selected,
-        path: info?.source || undefined,
-        settings: include.settings,
-        trash: include.trash,
-        notifications: include.notifications,
-        plugins: include.plugins,
-        conflict,
-      });
-      setStages((s) => ({ ...s, settings: 'done', trash: 'done', notifications: 'done', plugins: 'pending' }));
-      if (include.notifications && Array.isArray(result?.notifications) && result.notifications.length > 0) {
+      const settingsValue = await runStep('settings', { settings: true });
+      if (settingsValue) { merged.settings = true; publish(); }
+      const trashValue = await runStep('trash', { trash: true });
+      if (trashValue?.trash) { merged.trash = { ...merged.trash, ...trashValue.trash }; publish(); }
+      const notifyValue = await runStep('notifications', { notifications: true });
+      if (notifyValue) {
+        merged.notifications = Array.isArray(notifyValue.notifications) ? notifyValue.notifications : [];
+        publish();
         try {
           const current = readNotifyLog();
           const ids = new Set(current.map((item) => item.id));
-          const incoming = result.notifications.filter((item) => item && item.id && !ids.has(item.id));
+          const incoming = merged.notifications.filter((item) => item && item.id && !ids.has(item.id));
           if (incoming.length > 0) publishNotifyLog([...incoming, ...current].slice(0, 500));
         } catch {
           /* notification merge is best-effort */
         }
       }
-      const plugins = Array.isArray(result?.plugins) ? result.plugins : [];
-      let failed = 0;
-      for (const item of plugins) {
-        if (cancelRef.current) {
-          setPluginStates((s) => ({ ...s, [item.name]: { status: 'cancelled' } }));
-          continue;
+      if (plan.plugins !== 'skip') {
+        setStages((s) => ({ ...s, plugins: 'running' }));
+        const plugins = Array.isArray(info?.plugins) ? info.plugins : [];
+        let failed = 0;
+        for (const item of plugins) {
+          if (cancelRef.current) {
+            setPluginStates((s) => ({ ...s, [item.name]: { status: 'cancelled' } }));
+            continue;
+          }
+          if (item.installed) {
+            setPluginStates((s) => ({ ...s, [item.name]: { status: 'keep', version: item.currentVersion } }));
+            continue;
+          }
+          setPluginStates((s) => ({ ...s, [item.name]: { status: 'installing' } }));
+          try {
+            const value = await bridge.api('installPlugin', { name: item.name, version: item.version, enabled: item.enabled !== false });
+            if (value?.ok) setPluginStates((s) => ({ ...s, [item.name]: { status: 'ok' } }));
+            else { failed += 1; setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: value?.result?.message || '' } })); }
+          } catch (e) {
+            failed += 1;
+            setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: e?.message || String(e) } }));
+          }
         }
-        if (item.installed) {
-          setPluginStates((s) => ({ ...s, [item.name]: { status: 'keep', version: item.currentVersion } }));
-          continue;
-        }
-        setPluginStates((s) => ({ ...s, [item.name]: { status: 'installing' } }));
-        try {
-          const value = await bridge.api('installPlugin', { name: item.name, version: item.version, enabled: item.enabled !== false });
-          if (value?.ok) setPluginStates((s) => ({ ...s, [item.name]: { status: 'ok' } }));
-          else { failed += 1; setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: value?.result?.message || '' } })); }
-        } catch (e) {
-          failed += 1;
-          setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: e?.message || String(e) } }));
-        }
+        setStages((s) => ({ ...s, plugins: failed ? 'fail' : 'done' }));
       }
-      setStages((s) => ({ ...s, plugins: failed ? 'fail' : 'done' }));
       setDone(true);
       if (onChanged) onChanged();
     } catch (e) {
       setError(e?.message || String(e));
-      setStages((s) => (s ? { ...s, plugins: 'fail' } : s));
+      setDone(true);
     } finally { setBusy(false); }
   };
 
@@ -13678,10 +13735,58 @@ function BackupDialog(props) {
       hint ? h('span', { className: 'ss-bkmeta', style: { display: 'block', marginTop: 2 } }, hint) : null),
     meta ? h('span', { className: 'ss-bkcheckmeta' }, meta) : null);
 
-  const stageRow = (label, status, meta) => h('div', { className: 'ss-bkstage' + (status === 'done' ? ' done' : status === 'fail' ? ' fail' : '') },
+  const stageRow = (label, status, meta) => h('div', { className: 'ss-bkstage' + (status ? ' ' + status : '') },
     h('span', { className: 'sicon' }, status === 'done' ? '✓' : status === 'fail' ? '!' : ''),
     h('span', null, label),
     h('span', { className: 'smeta' }, meta || ''));
+
+  const restoreStarted = Boolean(stages);
+  const failedPluginCount = Object.values(pluginStates).filter((value) => value.status === 'err').length;
+  const keepText = (item) => (item.currentVersion ? t('backupKeep').replace('{v}', item.currentVersion) : t('backupKept'));
+  const pluginStatusOf = (item) => {
+    if (!restoreStarted) {
+      return !item.installed ? t('backupInstall') : item.currentVersion === item.version ? t('backupAlready') : keepText(item);
+    }
+    const state = pluginStates[item.name]?.status || (item.installed ? 'keep' : 'pending');
+    if (state === 'installing') return t('loading');
+    if (state === 'ok') return t('backupInstalled');
+    if (state === 'err') return t('backupInstallFailed').replace('{reason}', pluginStates[item.name]?.message || '');
+    if (state === 'cancelled') return t('backupCancelled');
+    if (state === 'keep') return keepText(item);
+    return t('backupInstall');
+  };
+  const pluginStatusClass = (item) => {
+    if (!restoreStarted) return '';
+    const state = pluginStates[item.name]?.status;
+    return state === 'ok' ? ' ok' : state === 'err' ? ' err' : '';
+  };
+  const installedNow = Object.values(pluginStates).filter((value) => value.status === 'ok').length;
+  const failedNow = Object.values(pluginStates).filter((value) => value.status === 'err').length;
+  const trashRestored = restoreResult
+    ? (Number(restoreResult.trash?.added || 0) + Number(restoreResult.trash?.overwritten || 0) + Number(restoreResult.trash?.renamed || 0))
+    : 0;
+  const trashTotal = Number(info?.manifest?.contents?.trash?.count || 0);
+  const mergedCount = Number(restoreResult?.notifications?.length || 0);
+  const stageMetaFor = (name, status) => {
+    if (status === 'running') {
+      if (name === 'notifications') return t('backupStageMerging');
+      if (name === 'plugins') return t('backupStageInstalling');
+      return t('backupStageRunning');
+    }
+    if (status === 'skip') return t('backupStageSkipped');
+    if (status === 'fail') return t('backupStageFailed');
+    if (status !== 'done') return t('backupStageWaiting');
+    if (name === 'settings') return t('backupStageDone');
+    if (name === 'trash') return trashTotal > 0 ? `${trashRestored}/${trashTotal}` : t('backupStageDone');
+    if (name === 'notifications') return mergedCount > 0 ? t('backupMergedCount').replace('{n}', String(mergedCount)) : t('backupStageDone');
+    return (installedNow > 0 || failedNow > 0)
+      ? (installedNow > 0 ? t('backupInstalledCount').replace('{n}', String(installedNow)) : '') + (failedNow > 0 ? t('backupFailedCount').replace('{n}', String(failedNow)) : '')
+      : t('backupStageDone');
+  };
+  const stageStatuses = stages ? [stages.settings, stages.trash, stages.notifications, stages.plugins] : [];
+  const progressPct = done ? 100 : stages
+    ? Math.min(99, stageStatuses.filter((status) => status === 'done' || status === 'skip').length * 25 + (stageStatuses.includes('running') ? 12 : 0))
+    : 0;
 
   const optionRow = (key, label, hint, meta, disabled) => h('label', { className: 'ss-bkoption' },
     h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (e) => setInclude((s) => ({ ...s, [key]: e.target.checked })) }),
@@ -13755,33 +13860,33 @@ function BackupDialog(props) {
           h('div', { className: 'pnamecell' }, backupPluginLabel(item)),
           h('span', { className: 'pver' }, item.version || ''),
           h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')),
-          h('span', { className: 'pstatus' }, !item.installed ? t('backupInstall') : item.currentVersion === item.version ? t('backupAlready') : t('backupKeep').replace('{v}', item.currentVersion || '')))))) : null,
+          h('span', { className: 'pstatus' + pluginStatusClass(item) }, pluginStatusOf(item)))))) : null,
+      restoreStarted ? h('div', { className: 'ss-bkprogress' },
+        h('div', { className: 'ss-bkprogresshead' },
+          h('span', null, t('backupProgress')),
+          h('span', { className: 'ss-bkprogressmeta' },
+            done
+              ? (error ? t('backupInterrupted') : h(React.Fragment, null, t('backupDataRestored'), failedPluginCount ? h('span', { className: 'bad' }, t('backupFailedCount').replace('{n}', String(failedPluginCount))) : null))
+              : t('backupInProgress'))),
+        stageRow(t('backupStageSettings'), stages.settings, stageMetaFor('settings', stages.settings)),
+        stageRow(t('backupStageTrash'), stages.trash, stageMetaFor('trash', stages.trash)),
+        stageRow(t('backupStageNotifications'), stages.notifications, stageMetaFor('notifications', stages.notifications)),
+        stageRow(t('backupStagePlugins'), stages.plugins, stageMetaFor('plugins', stages.plugins)),
+        h('div', { className: 'ss-bkprogressbar' }, h('i', { style: { width: progressPct + '%' } })),
+        stages.plugins === 'running' && !cancelRef.current ? h('div', { className: 'ss-bkprogressactions' }, h('button', { type: 'button', className: 'ss-btn tiny', onClick: () => { cancelRef.current = true; } }, t('backupCancelRemaining'))) : null) : null,
       h('div', { className: 'ss-bkwarn' }, t('backupWarn')),
       error ? h('div', { className: 'ss-bkwarn' }, error) : null),
     h('div', { className: 'ss-bkfoot' },
-      h('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => setPanel('list') }, t('backupBack')),
-      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: runRestore }, busy ? t('loading') : t('backupStart'))));
+      !restoreStarted ? h(React.Fragment, null,
+        h('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => setPanel('list') }, t('backupBack')),
+        h('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: runRestore }, busy ? t('loading') : t('backupStart')))
+      : done ? h(React.Fragment, null,
+        h('button', { type: 'button', className: 'ss-btn', onClick: onClose }, t('backupClose')),
+        h('button', { type: 'button', className: 'ss-btn primary', onClick: onClose }, t('backupDone')))
+      : h(React.Fragment, null,
+        h('button', { type: 'button', className: 'ss-btn primary', disabled: true }, t('backupInProgress')))));
 
-  const progressPanel = h(React.Fragment, null,
-    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupProgress')), h('p', null, info?.name || '')), closeBtn),
-    h('div', { className: 'ss-bkbody' },
-      h('div', { className: 'ss-bkprogress' },
-        stageRow(t('backupStageSettings'), stages?.settings),
-        stageRow(t('backupStageTrash'), stages?.trash),
-        stageRow(t('backupStageNotifications'), stages?.notifications),
-        stageRow(t('backupStagePlugins'), stages?.plugins)),
-      info?.plugins?.length ? h('div', { className: 'ss-bkplugins', style: { marginTop: 10 } }, info.plugins.map((item) => {
-        const state = pluginStates[item.name]?.status || (item.installed ? 'keep' : 'pending');
-        const text = state === 'installing' ? t('loading') : state === 'ok' ? t('backupInstalled') : state === 'err' ? t('backupInstallFailed').replace('{reason}', pluginStates[item.name]?.message || '') : state === 'cancelled' ? t('backupCancelled') : state === 'keep' ? t('backupKeep').replace('{v}', item.currentVersion || '') : t('backupInstall');
-        return h('div', { key: item.name, className: 'ss-bkplugin' }, h('div', { className: 'pnamecell' }, backupPluginLabel(item)), h('span', { className: 'pver' }, item.version || ''), h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')), h('span', { className: 'pstatus' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '') }, text));
-      })) : null,
-      done ? stageRow(t('backupRestored'), 'done') : null,
-      error ? h('div', { className: 'ss-bkwarn' }, error) : null),
-    h('div', { className: 'ss-bkfoot' },
-      !done && stages?.plugins === 'pending' ? h('button', { type: 'button', className: 'ss-btn', onClick: () => { cancelRef.current = true; } }, t('backupCancelRemaining')) : null,
-      h('button', { type: 'button', className: 'ss-btn primary', disabled: busy || !done, onClick: () => { if (onChanged) onChanged(); onClose(); } }, t('backupDone'))));
-
-  const body = panel === 'export' ? exportPanel : panel === 'list' ? listPanel : panel === 'preview' ? previewPanel : progressPanel;
+  const body = panel === 'export' ? exportPanel : panel === 'list' ? listPanel : previewPanel;
   const deleteBubble = deleteTarget ? h('div', { ref: deletePopRef, className: 'ss-bkdeletepop' + (deletePos?.side === 'bottom' ? ' bottom' : ''), style: { left: deletePos?.left ?? 0, top: deletePos?.top ?? 0, visibility: deletePos ? 'visible' : 'hidden' }, role: 'dialog', 'aria-modal': 'false', 'aria-label': t('backupDeleteTitle') },
     h('div', { className: 'ss-bkdeletepoptitle' }, t('backupDeleteTitle')),
     h('div', { className: 'ss-bkdeletepopname' }, deleteTarget.name),

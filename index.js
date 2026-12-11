@@ -3633,12 +3633,14 @@ async function backupRestore(ctx, payload) {
     plugins: [],
     errors: [],
   };
-  if (payload?.settings !== false) {
+  const step = typeof payload?.step === 'string' ? payload.step : '';
+  const want = (name) => !step || step === name;
+  if (want('settings') && payload?.settings !== false) {
     if (!state || typeof state !== 'object') throw fail('BAD_BACKUP', 'Backup state is missing');
     writeState(state);
     result.settings = true;
   }
-  if (payload?.trash !== false) {
+  if (want('trash') && payload?.trash !== false) {
     const groups = new Map();
     for (const entry of map.keys()) {
       if (!entry.startsWith('trash/')) continue;
@@ -3691,10 +3693,10 @@ async function backupRestore(ctx, payload) {
       }
     }
   }
-  if (payload?.notifications !== false) {
+  if (want('notifications') && payload?.notifications !== false) {
     result.notifications = Array.isArray(notifications) ? notifications : [];
   }
-  if (payload?.plugins !== false) {
+  if (want('plugins') && payload?.plugins !== false) {
     const list = Array.isArray(plugins) ? plugins : [];
     const inventory = await readPluginInventory(ctx);
     const installed = new Map(inventoryItemsOf(inventory).map((item) => [item.moduleName, item]));
