@@ -145,6 +145,27 @@ export function loadBackup(dataDirPath) {
   return factory(fs, path, zlib, () => dataDirPath);
 }
 
+export function loadBackupRestore() {
+  const code = extractFunction(hostSrc, 'backupRestore');
+  const calls = { archive: null, writes: [], trashDir: '', pluginReads: 0 };
+  const factory = new Function(
+    'fs', 'path', 'readBackupArchive', 'writeState', 'trashRoot', 'sanitizeTrashId', 'fail', 'readPluginInventory', 'inventoryItemsOf',
+    `${code}\nreturn backupRestore;`,
+  );
+  const fn = factory(
+    fs,
+    path,
+    () => calls.archive,
+    (state) => { calls.writes.push(state); },
+    () => calls.trashDir,
+    (id) => id,
+    (codeName, message) => { const error = new Error(message || codeName); error.code = codeName; return error; },
+    async () => { calls.pluginReads += 1; return { items: [] }; },
+    (inventory) => inventory.items || [],
+  );
+  return { fn, calls };
+}
+
 export function loadCompareVersions() {
   const code = extractFunction(hostSrc, 'compareVersionStrings');
   return new Function(`${code}\nreturn compareVersionStrings;`)();

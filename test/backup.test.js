@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { loadBackup } from './helpers.js';
+import { loadBackup, loadBackupRestore } from './helpers.js';
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-keeper-backup-'));
@@ -99,4 +99,82 @@ test('isBackupPlugin only accepts third-party, removable, non-local plugins', ()
   assert.equal(backup.isBackupPlugin({}), false);
   assert.deepEqual(backup.inventoryItemsOf({ items: [{ name: 'a' }] }), [{ name: 'a' }]);
   assert.deepEqual(backup.inventoryItemsOf(null), []);
+});
+
+test('backupRestore step=settings applies settings only', async () => {
+  const { fn, calls } = loadBackupRestore();
+  calls.trashDir = tempDir();
+  calls.archive = {
+    manifest: { format: 1 },
+    map: new Map([
+      ['state.json', Buffer.from(JSON.stringify({ settings: { deleteMode: 'delete' } }))],
+      ['trash/t1/note.txt', Buffer.from('x')],
+      ['notifications.json', Buffer.from('[]')],
+    ]),
+  };
+  const result = await fn({}, { path: 'x', step: 'settings', settings: true, trash: true, notifications: true });
+  assert.equal(calls.writes.length, 1);
+  assert.equal(calls.writes[0].settings.deleteMode, 'delete');
+  assert.equal(result.settings, true);
+  assert.deepEqual(result.notifications, []);
+  assert.deepEqual(result.trash, { added: 0, skipped: 0, overwritten: 0, renamed: 0 });
+  assert.equal(fs.existsSync(path.join(calls.trashDir, 't1')), false);
+});
+
+test('backupRestore step=trash restores trash without touching state', async () => {
+  const { fn, calls } = loadBackupRestore();
+  calls.trashDir = tempDir();
+  calls.archive = {
+    manifest: { format: 1 },
+    map: new Map([
+      ['trash/t1/note.txt', Buffer.from('hello')],
+      ['notifications.json', Buffer.from('[]')],
+    ]),
+  };
+  const result = await fn({}, { path: 'x', step: 'trash', settings: true, trash: true, notifications: true });
+  assert.equal(calls.writes.length, 0);
+  assert.equal(result.settings, false);
+  assert.equal(result.trash.added, 1);
+  assert.deepEqual(result.notifications, []);
+  assert.equal(fs.readFileSync(path.join(calls.trashDir, 't1', 'note.txt'), 'utf8'), 'hello');
+});
+
+test('backupRestore step=notifications returns the log without writing state or trash', async () => {
+  const { fn, calls } = loadBackupRestore();
+  calls.trashDir = tempDir();
+  calls.archive = {
+    manifest: { format: 1 },
+    map: new Map([
+      ['notifications.json', Buffer.from(JSON.stringify([{ id: 'n1', text: 'hello' }]))],
+      ['trash/t1/note.txt', Buffer.from('x')],
+    ]),
+  };
+  const result = await fn({}, { path: 'x', step: 'notifications', settings: true, trash: true });
+  assert.equal(calls.writes.length, 0);
+  assert.equal(result.settings, false);
+  assert.deepEqual(result.trash, { added: 0, skipped: 0, overwritten: 0, renamed: 0 });
+  assert.equal(result.notifications.length, 1);
+  assert.equal(fs.existsSync(path.join(calls.trashDir, 't1')), false);
+});
+
+test('backupRestore without step still performs the full restore', async () => {
+  const { fn, calls } = loadBackupRestore();
+  calls.trashDir = tempDir();
+  calls.archive = {
+    manifest: { format: 1 },
+    map: new Map([
+      ['state.json', Buffer.from(JSON.stringify({ settings: { deleteMode: 'trash' } }))],
+      ['trash/t2/note.txt', Buffer.from('full')],
+      ['notifications.json', Buffer.from(JSON.stringify([{ id: 'n2' }]))],
+      ['plugins.json', Buffer.from('[]')],
+    ]),
+  };
+  const result = await fn({}, { path: 'x' });
+  assert.equal(calls.writes.length, 1);
+  assert.equal(result.settings, true);
+  assert.equal(result.trash.added, 1);
+  assert.equal(result.notifications.length, 1);
+  assert.deepEqual(result.plugins, []);
+  assert.equal(calls.pluginReads, 1);
+  assert.equal(fs.readFileSync(path.join(calls.trashDir, 't2', 'note.txt'), 'utf8'), 'full');
 });
