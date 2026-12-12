@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH Keeper",
-    "description": "Manage DSH sessions, plugins, sidebar entries, and notifications in one place, with archive, trash, restore and a settings page that follows the Harness theme."
+    "description": "Manage DSH sessions, plugins, and notifications in one place: workspace browsing, conversation search, archive/trash, auto-clean, stats and merged export, plugin updates, desktop notifications with quiet hours, and backup/restore."
   }
 }

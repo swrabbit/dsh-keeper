@@ -2401,6 +2401,21 @@ function latestCompatibleVersion(versions) {
   return list[0] || '';
 }
 
+function newestIncompatibleVersion(versions, currentVersion) {
+  if (!Array.isArray(versions)) return null;
+  const blocked = versions
+    .filter((entry) => entry && entry.incompatible === true && typeof entry.version === 'string')
+    .filter((entry) => compareVersionStrings(entry.version, currentVersion) > 0)
+    .sort((a, b) => compareVersionStrings(b.version, a.version))[0];
+  if (!blocked) return null;
+  return {
+    version: blocked.version,
+    reason: [blocked.reason, blocked.problem, blocked.message].find(
+      (value) => typeof value === 'string' && value.trim(),
+    )?.trim() || '',
+  };
+}
+
 function pluginManagerService(ctx) {
   const pm = typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined;
   if (!pm || typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
@@ -2423,7 +2438,21 @@ async function planPluginUpdate(ctx, payload) {
     throw new Error(list?.problem || list?.reason || '无法获取可用版本');
   }
   const to = latestCompatibleVersion(list.versions);
-  if (!to) throw new Error('没有兼容的更新版本');
+  if (!to) {
+    const blocked = newestIncompatibleVersion(list.versions, target.version);
+    throw new Error(
+      blocked
+        ? `最新版本 v${blocked.version} 与当前 DSH 不兼容${blocked.reason ? `：${blocked.reason}` : ''}`
+        : '没有兼容的更新版本',
+    );
+  }
+  if (compareVersionStrings(to, target.version) <= 0) {
+    const blocked = newestIncompatibleVersion(list.versions, target.version);
+    if (blocked) {
+      throw new Error(`最新版本 v${blocked.version} 与当前 DSH 不兼容${blocked.reason ? `：${blocked.reason}` : ''}`);
+    }
+    throw new Error(`当前已是最新的兼容版本 v${target.version}`);
+  }
   return {
     name,
     from: typeof target.version === 'string' ? target.version : '',
@@ -2480,12 +2509,83 @@ async function updatePlugin(ctx, payload) {
   inventoryCache.at = 0;
   scopeCache.at = 0;
   updateCheckCache.at = 0;
+  if (installed !== plan.to) {
+    debugLine(ctx, 'plugin-update-failed', {
+      name: plan.name,
+      from: plan.from,
+      to: plan.to,
+      installed,
+      result,
+    });
+    return {
+      ok: false,
+      ...plan,
+      installed: installed || null,
+      result,
+      error: {
+        message: updateFailureMessage(plan, installed, result),
+        code: (result && typeof result === 'object' && result.code) || null,
+      },
+    };
+  }
   return {
-    ok: installed === plan.to,
+    ok: true,
     ...plan,
     installed: installed || null,
     result,
   };
+}
+
+function updateFailureMessage(plan, installed, result) {
+  const parts = [];
+  const seen = new Set();
+  const add = (value) => {
+    if (typeof value === 'string') {
+      const text = value.trim();
+      if (text && !seen.has(text) && parts.join('；').length < 240) {
+        seen.add(text);
+        parts.push(text);
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.slice(0, 5).forEach(add);
+      return;
+    }
+    if (value && typeof value === 'object') {
+      if (Array.isArray(value.incompatible)) {
+        const rows = value.incompatible
+          .slice(0, 4)
+          .map((entry) => {
+            if (!entry || typeof entry !== 'object') return typeof entry === 'string' ? entry : '';
+            const bits = [entry.name, entry.version ? `v${entry.version}` : '', entry.reason || entry.requires || entry.range || entry.current, entry.problem]
+              .filter((part) => typeof part === 'string' && part.trim());
+            return bits.length ? bits.join(' ') : JSON.stringify(entry).slice(0, 120);
+          })
+          .filter(Boolean);
+        const text = rows.length ? `与当前 DSH 不兼容：${rows.join('；')}` : '';
+        if (text && !seen.has(text)) {
+          seen.add(text);
+          parts.push(text);
+        }
+      }
+      for (const key of ['reason', 'problem', 'message', 'detail', 'details', 'errors', 'reasons', 'error', 'check', 'engines', 'diagnostics', 'issues', 'cause', 'refusal', 'warnings', 'result']) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) add(value[key]);
+      }
+    }
+  };
+  add(result);
+  if (parts.length === 0 && result && typeof result === 'object') {
+    try {
+      const raw = JSON.stringify(result);
+      if (raw && raw !== '{}') parts.push(`服务返回 ${raw.slice(0, 240)}`);
+    } catch {
+      /* ignore */
+    }
+  }
+  const current = installed ? `当前 v${installed}` : '未检测到新版本';
+  const detail = parts.length ? '：' + parts.join('；') : '';
+  return `未能安装到 v${plan.to}（${current}）${detail}`;
 }
 
 /**
@@ -3919,7 +4019,14 @@ export function apply(ctx) {
   ctx.effect(() => installNotificationWatchers(ctx), 'dsh-keeper: notification watchers');
 
   ctx.effect(() => {
-    const root = ctx.root;
+    // DSH 0.3+ enforces `inject` on the root context; treat the progress
+    // subscription as best-effort so the plugin still loads without it.
+    let root = null;
+    try {
+      root = ctx.root;
+    } catch {
+      root = null;
+    }
     const dispose = root && typeof root.on === 'function'
       ? root.on('plugin-manager/update-state', (payload) => {
           const requestId = payload && payload.requestId;

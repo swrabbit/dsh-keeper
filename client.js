@@ -380,7 +380,7 @@ const DICT = {
     panelUpdatesToastFound: '检查完成：发现 {n} 个可更新插件包。',
     panelUpdatesToastFoundOne: '检查完成：发现 1 个可更新插件包。',
     panelUpdatesFailed: '检查更新失败，请稍后重试。',
-    panelUpdateAvailable: '可更新',
+    panelUpdateAvailable: '可更新至',
     panelUpdating: '更新中…',
     panelUpdatePhaseChecking: '检查版本',
     panelUpdatePhaseRemoving: '移除旧版',
@@ -390,6 +390,8 @@ const DICT = {
     panelUpdateBody: '将把「{name}」从 {from} 更新到 {to}。更新后立即生效；失败会保留当前版本。',
     panelUpdateConfirm: '更新',
     panelUpdateDoneTitle: '更新完成',
+  panelUpdateRunningTitle: '正在更新',
+  panelUpdateRunningBody: '正在把「{name}」更新到 v{to}，通常需要十几秒。',
     panelUpdateDoneBody:
       '「{name}」已更新到 v{to}。侧边栏入口正在重新加载，通常几秒内出现；若长时间未出现，可刷新页面。',
     panelUpdateDoneBodyGeneric:
@@ -1082,7 +1084,7 @@ const DICT = {
   panelUpdatesToastFound: 'Check complete: {n} plugin packages have updates.',
   panelUpdatesToastFoundOne: 'Check complete: 1 plugin package has an update.',
   panelUpdatesFailed: 'Update check failed. Try again later.',
-  panelUpdateAvailable: 'Update',
+  panelUpdateAvailable: 'Update to',
   panelUpdating: 'Updating…',
   panelUpdatePhaseChecking: 'Checking',
   panelUpdatePhaseRemoving: 'Removing old version',
@@ -1092,6 +1094,8 @@ const DICT = {
   panelUpdateBody: 'Update “{name}” from {from} to {to}. The new version applies immediately; a failed update keeps the current version.',
   panelUpdateConfirm: 'Update',
   panelUpdateDoneTitle: 'Update complete',
+  panelUpdateRunningTitle: 'Updating',
+  panelUpdateRunningBody: 'Updating "{name}" to v{to}; this usually takes a few seconds.',
   panelUpdateDoneBody:
     '“{name}” was updated to v{to}. The sidebar entry is reloading; it usually appears within a few seconds. If it does not, reload the page.',
   panelUpdateDoneBodyGeneric:
@@ -1492,7 +1496,7 @@ const CSS = `
 .ss-btn .ss-btnicon.ss-icon-muted{color:var(--dsw-alias-label-secondary)}
 .ss-btn .ss-btnicon.ss-icon-success{color:var(--dsw-alias-state-success-primary)}
 .ss-btn:disabled .ss-btnicon{color:inherit}
-.ss-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.ss-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap;cursor:default}
 .ss-tag.on{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent)}
 .ss-tag.loading{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent)}
 .ss-tag.failed{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 34%,transparent)}
@@ -1590,6 +1594,7 @@ const CSS = `
 .ss-plugintoolbar .ss-searchrow{margin:0;padding-right:0}
 .ss-plugintoolbar .ss-input{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2);padding:7px 10px}
 .ss-plugintoolbar .ss-filterbar{margin:12px 0 0;padding-right:0}
+.ss-plugintoolbar .ss-searchrow{background:color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l2)}
 .ss-chip:disabled{opacity:.5;cursor:not-allowed}
 .ss-tabs{display:flex;gap:2px;border-bottom:1px solid var(--dsw-alias-border-l1);margin-bottom:16px}
 .ss-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;color:var(--dsw-alias-label-secondary);padding:8px 12px;font-size:13px;font-family:inherit;cursor:pointer;transition:color .18s ease,border-color .18s ease}
@@ -1698,7 +1703,7 @@ const CSS = `
 .ss-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit;min-width:220px;outline:none}
 .ss-input:focus,.ss-input:focus-visible,.ss-plugintoolbar .ss-input:focus,.ss-plugintoolbar .ss-input:focus-visible{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 34%,var(--dsw-alias-bg-base));box-shadow:none;outline:none}
 .ss-searchrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px;padding-right:8px}
-.ss-searchrow .ss-input{flex:1;min-width:0}
+.ss-searchrow .ss-input{flex:1;min-width:0;border:none;background:transparent;padding:0;border-radius:0;box-shadow:none;height:auto}
 .ss-backtop{position:fixed;right:28px;bottom:28px;z-index:6;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 6px 18px rgba(0,0,0,.28));cursor:pointer;transition:background .15s ease,transform .1s ease}
 .ss-backtop:hover{background:var(--ss-surface-hover)}
 .ss-backtop:active{transform:translateY(1px)}
@@ -1834,6 +1839,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-modal h3.ss-modaltitle-withicon{display:flex;align-items:center;gap:8px}
 .ss-modalicon-badge{flex:0 0 auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:inherit}
 .ss-modalicon-badge.danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);color:var(--dsw-alias-state-error-primary)}
+.ss-modalspin{display:block;box-sizing:border-box;border-radius:50%;corner-shape:round;border:1.8px solid color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent);border-top-color:var(--dsw-alias-label-primary);animation:ss-spin .9s linear infinite}
 .ss-modal p{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.65;margin:0 0 18px}
 .ss-modalbody{display:flex;flex-direction:column;gap:4px;margin:-8px 0 18px;padding:10px 12px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6;word-break:break-word}
 .ss-previewtoggle{align-self:flex-start;margin-top:2px;padding:0;border:none;background:none;color:var(--dsw-alias-state-business-primary);font-family:inherit;font-size:12px;cursor:pointer}
@@ -3657,6 +3663,15 @@ function ResetIcon(props) {
 // Clockwise refresh glyph used by the session toolbar refresh button and the
 // plugin update check. Kept separate from ResetIcon so the "reset sound"
 // action keeps its circular-arrow-reset look.
+function SpinnerIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement('span', {
+    className: 'ss-modalspin',
+    style: { width: size, height: size },
+    'aria-hidden': 'true',
+  });
+}
+
 function RefreshIcon(props) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -3917,9 +3932,10 @@ function Tip(props) {
  * the host remains the source of truth for sessions and plugins.
  */
 const UI_PREFS_KEY = 'dsh-keeper:ui-prefs';
-// Silent update checks are throttled to six hours; manual checks always refresh.
+// Silent checks are coalesced to one per minute; manual checks always refresh.
 const UPDATE_CHECK_KEY = 'dsh-keeper:last-update-check';
-const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+const UPDATE_CHECK_INTERVAL = 60 * 1000;
+const UPDATE_CACHE_KEY = 'dsh-keeper:update-cache';
 function readLastUpdateCheck() {
   try {
     return Number(window.localStorage.getItem(UPDATE_CHECK_KEY)) || 0;
@@ -3930,6 +3946,24 @@ function readLastUpdateCheck() {
 function writeLastUpdateCheck(at) {
   try {
     window.localStorage.setItem(UPDATE_CHECK_KEY, String(at));
+  } catch (error) {
+    /* ignore */
+  }
+}
+function readUpdateCache() {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(UPDATE_CACHE_KEY) || 'null');
+    if (raw && raw.value && Array.isArray(raw.value.items)) return raw.value;
+  } catch (error) {
+    /* ignore */
+  }
+  return null;
+}
+function writeUpdateCache(value) {
+  try {
+    if (value && Array.isArray(value.items)) {
+      window.localStorage.setItem(UPDATE_CACHE_KEY, JSON.stringify({ at: Date.now(), value }));
+    }
   } catch (error) {
     /* ignore */
   }
@@ -4166,7 +4200,7 @@ function publishSettingsPatch(patch) {
 }
 
 function ConfirmDialog(props) {
-  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm } = props;
+  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
   const confirmRef = React.useRef(null);
@@ -4176,6 +4210,7 @@ function ConfirmDialog(props) {
   }, [focusConfirm]);
   React.useEffect(() => {
     const onKey = (event) => {
+      if (busy) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCancel();
@@ -4183,7 +4218,7 @@ function ConfirmDialog(props) {
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [onCancel]);
+  }, [onCancel, busy]);
   return React.createElement(
     'div',
     {
@@ -4266,12 +4301,20 @@ function ConfirmDialog(props) {
       React.createElement(
         'div',
         { className: 'ss-modalfoot' },
-        React.createElement('button', { type: 'button', className: 'ss-btn', onClick: onCancel, ref: cancelRef }, cancelLabel || t('cancel')),
-        React.createElement(
-          'button',
-          { type: 'button', className: cx('ss-btn', danger ? 'danger' : 'primary'), onClick: onConfirm, ref: confirmRef },
-          confirmLabel || t('confirm'),
-        ),
+        busy
+          ? React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn primary', disabled: true },
+              busyLabel || t('panelUpdatePhaseInstalling'),
+            )
+          : React.createElement('button', { type: 'button', className: 'ss-btn', onClick: onCancel, ref: cancelRef }, cancelLabel || t('cancel')),
+        busy
+          ? null
+          : React.createElement(
+              'button',
+              { type: 'button', className: cx('ss-btn', danger ? 'danger' : 'primary'), onClick: onConfirm, ref: confirmRef },
+              confirmLabel || t('confirm'),
+            ),
       ),
     ),
   );
@@ -7521,7 +7564,7 @@ function MainPanel(props) {
   const bootJsonRef = React.useRef('');
   const [hidden, setHidden] = React.useState(() => new Set());
   const [inventory, setInventory] = React.useState(null);
-  const [pluginUpdates, setPluginUpdates] = React.useState(null);
+  const [pluginUpdates, setPluginUpdates] = React.useState(() => readUpdateCache());
   const [updatesBannerClosed, setUpdatesBannerClosed] = React.useState(false);
   // After checking, temporarily show only plugins with updates; the snapshot
   // restores the user's previous filters when they leave the view.
@@ -8115,23 +8158,32 @@ function MainPanel(props) {
       .catch(() => {
         if (alive) setProfileOverrides([]);
       });
-    // Silent check on entering the plugin tab; at most once per six hours.
-    const now = Date.now();
-    if (now - readLastUpdateCheck() >= UPDATE_CHECK_INTERVAL) {
-      writeLastUpdateCheck(now);
-      bridge
-        .api('checkPluginUpdates', { refresh: false })
-        .then((value) => {
-          if (!alive || !value || !Array.isArray(value.items)) return;
-          setPluginUpdates(value);
-          setUpdatesBannerClosed(false);
-        })
-        .catch(() => {});
-    }
     return () => {
       alive = false;
     };
   }, [tab, reloadKey, tick]);
+
+  // Silent check on entering the plugin tab: coalesced to one per minute. The
+  // result is cached so tags survive remounts and can render before this check
+  // comes back. Manual checks always refresh.
+  React.useEffect(() => {
+    if (tab !== 'panels') return undefined;
+    if (Date.now() - readLastUpdateCheck() < UPDATE_CHECK_INTERVAL) return undefined;
+    let alive = true;
+    bridge
+      .api('checkPluginUpdates', { refresh: false })
+      .then((value) => {
+        if (!alive || !value || !Array.isArray(value.items)) return;
+        writeLastUpdateCheck(Date.now());
+        writeUpdateCache(value);
+        setPluginUpdates(value);
+        setUpdatesBannerClosed(false);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tab]);
 
   React.useEffect(() => {
     bridge.applyHide([...hidden], panels);
@@ -9496,6 +9548,7 @@ function MainPanel(props) {
   };
 
   const openSessionSafe = async (sessionId) => {
+    hideRowPreview();
     const opened = await bridge.openSession(sessionId);
     if (!opened) setToast({ text: t('openSessionFailed') });
   };
@@ -10840,6 +10893,14 @@ function MainPanel(props) {
     setOthersOpen(snapshot.othersOpen);
   };
 
+  // Entering 插件管理 always starts from the full list: keep the tags and the
+  // "发现 N 个…" banner, but drop any "只看可更新" filter left from a previous
+  // manual check.
+  React.useEffect(() => {
+    if (tab === 'panels' && updatesOnly) exitUpdatesOnly(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
   const runUpdateCheck = (event) => {
     if (updatesBusy) return;
     setUpdatesBusy(true);
@@ -10848,6 +10909,7 @@ function MainPanel(props) {
       .api('checkPluginUpdates', { refresh: true })
       .then((result) => {
         writeLastUpdateCheck(Date.now());
+        writeUpdateCache(result || null);
         setPluginUpdates(result || null);
         setUpdatesBannerClosed(false);
         const pending = ((result && result.items) || []).filter((row) => row && row.updateAvailable);
@@ -10926,6 +10988,17 @@ function MainPanel(props) {
     const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     setUpdatingKey(key);
     setUpdatePhase({ requestId, step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
+    setOutcome({
+      icon: SpinnerIcon,
+      title: t('panelUpdateRunningTitle'),
+      body: t('panelUpdateRunningBody')
+        .replace('{name}', pluginDisplayName(item))
+        .replace('{to}', String((plan && plan.to) || '')),
+      busy: true,
+      busyLabel: t('panelUpdateRunningTitle') + '…',
+      onCancel: () => {},
+      onConfirm: () => {},
+    });
     const timer = setInterval(() => {
       void bridge
         .api('updateProgress', { requestId })
@@ -10940,11 +11013,12 @@ function MainPanel(props) {
         if (!result || result.ok !== true) {
           throw new Error((result && result.error && result.error.message) || t('panelUpdateFailed'));
         }
-        setPluginUpdates((prev) => {
-          if (!prev || !Array.isArray(prev.items)) return prev;
-          return { ...prev, items: prev.items.filter((row) => !row || row.entryId !== item.entryId) };
-        });
-        const remaining = ((pluginUpdates && pluginUpdates.items) || []).filter(
+        const nextUpdates = pluginUpdates && Array.isArray(pluginUpdates.items)
+          ? { ...pluginUpdates, items: pluginUpdates.items.filter((row) => !row || row.entryId !== item.entryId) }
+          : pluginUpdates;
+        setPluginUpdates(nextUpdates);
+        writeUpdateCache(nextUpdates);
+        const remaining = ((nextUpdates && nextUpdates.items) || []).filter(
           (row) =>
             row &&
             row.updateAvailable &&
@@ -10952,39 +11026,38 @@ function MainPanel(props) {
             row.moduleName !== item.moduleName,
         ).length;
         if (remaining === 0 && updatesOnly) exitUpdatesOnly(true);
-        return bridge
+        const installed = result.installed || plan.to;
+        const doneBody = pluginHasSidebarPanel(item) ? t('panelUpdateDoneBody') : t('panelUpdateDoneBodyGeneric');
+        setOutcome({
+          title: t('panelUpdateDoneTitle'),
+          icon: CheckCircleIcon,
+          body: doneBody
+            .replace('{name}', pluginDisplayName(item))
+            .replace('{to}', String(installed)),
+          confirmLabel: t('panelUpdateOk'),
+          cancelLabel: t('reloadPage'),
+          focusConfirm: true,
+          onCancel: () => {
+            setOutcome(null);
+            if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
+              window.location.reload();
+            }
+          },
+          onConfirm: () => setOutcome(null),
+        });
+        void bridge
           .api('pluginInventory', { refresh: true })
           .then((next) => {
             if (next) setInventory(next);
           })
-          .catch(() => {})
-          .then(() => {
-            const installed = result.installed || plan.to;
-            const doneBody = pluginHasSidebarPanel(item) ? t('panelUpdateDoneBody') : t('panelUpdateDoneBodyGeneric');
-            if (pendingEffectTimerRef.current) clearTimeout(pendingEffectTimerRef.current);
-            setPendingEffect({ key, at: Date.now() });
-            pendingEffectTimerRef.current = setTimeout(() => {
-              setPendingEffect(null);
-              pendingEffectTimerRef.current = null;
-            }, 8000);
-            setOutcome({
-              title: t('panelUpdateDoneTitle'),
-              icon: CheckCircleIcon,
-              body: doneBody
-                .replace('{name}', pluginDisplayName(item))
-                .replace('{to}', String(installed)),
-              confirmLabel: t('panelUpdateOk'),
-              cancelLabel: t('reloadPage'),
-              focusConfirm: true,
-              onCancel: () => {
-                setOutcome(null);
-                if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
-                  window.location.reload();
-                }
-              },
-              onConfirm: () => setOutcome(null),
-            });
-          });
+          .catch(() => {});
+        if (pendingEffectTimerRef.current) clearTimeout(pendingEffectTimerRef.current);
+        setPendingEffect({ key, at: Date.now() });
+        pendingEffectTimerRef.current = setTimeout(() => {
+          setPendingEffect(null);
+          pendingEffectTimerRef.current = null;
+        }, 8000);
+        return undefined;
       })
       .catch((error) => {
         const message = (error && error.message) || t('panelUpdateFailed');
@@ -13128,6 +13201,7 @@ function MainPanel(props) {
               'aria-selected': tab === item.id ? 'true' : 'false',
               className: cx('ss-tab', tab === item.id && 'active'),
               onClick: () => {
+                hideRowPreview();
                 setTab(item.id);
                 setShowBackTop(false);
               },
@@ -13184,6 +13258,8 @@ function MainPanel(props) {
           confirmLabel: outcome.confirmLabel ?? t('close'),
           cancelLabel: outcome.cancelLabel ?? t('cancel'),
           focusConfirm: outcome.focusConfirm === true,
+          busy: outcome.busy === true,
+          busyLabel: outcome.busyLabel ?? null,
           onCancel: outcome.onCancel || (() => setOutcome(null)),
           onConfirm: outcome.onConfirm || (() => setOutcome(null)),
         })
@@ -14564,6 +14640,34 @@ function apply(ctx) {
   migrateLegacyStorage();
   const t = ctx.locale.bind(NS);
   ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-keeper: dictionaries');
+  ctx.effect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const write = (kind, value) => {
+      try {
+        const text = value && value.stack ? value.stack : typeof value === 'string' ? value : JSON.stringify(value);
+        void bridge.api('debugLog', { message: `client-${kind}: ${String(text).slice(0, 1800)}` });
+      } catch (error) {
+        /* ignore */
+      }
+    };
+    const onError = (event) => write('error', event.error || event.message);
+    const onRejection = (event) => write('rejection', event.reason);
+    const origError = console.error;
+    console.error = (...args) => {
+      try {
+        write('console', args.map((arg) => (arg && arg.stack) || String(arg)).join(' '));
+      } finally {
+        origError.apply(console, args);
+      }
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+      console.error = origError;
+    };
+  }, 'dsh-keeper: client error log');
 
   ctx.effect(
     () => {
