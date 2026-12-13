@@ -4,13 +4,16 @@
   "description": "DSH Keeper — manage DSH workspace sessions, plugins, sidebar entries, and notifications in one place. DSH 管家：集中管理 DSH 的会话、插件、侧栏入口与通知。",
   "icon": "icon.svg",
   "type": "module",
-  "main": "index.js",
+  "main": "dist/index.js",
   "author": "supaleyer <wl94011@163.com>",
   "license": "MIT",
   "private": false,
   "scripts": {
     "test": "node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js test/stats.test.js test/restore.test.js test/merge-export.test.js test/search.test.js test/update-check.test.js test/plugin-update.test.js test/backup.test.js test/release.test.js test/i18n.test.js",
     "check": "node --check index.js && node --check client.js",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
+    "prepack": "npm run build",
     "release:prepare": "node scripts/release.mjs"
   },
   "repository": {
@@ -54,20 +57,26 @@
     }
   },
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
     "./icon": "./icon.svg",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js",
-    "client.js",
+    "dist",
     "icon.svg",
     "cordis.patch.yml",
     "locale",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
 }

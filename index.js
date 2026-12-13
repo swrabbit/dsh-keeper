@@ -15,6 +15,7 @@ import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 export const name = 'dsh-keeper';
 
@@ -38,8 +39,28 @@ const LEGACY_META_NAME = '.sidebar-studio-trash.json';
 const LEGACY_BUNDLE = 'dsh-sidebar-studio';
 /** Bundle names the keeper may be installed under; every self-protection check must recognize all of them. */
 const SELF_BUNDLES = new Set(['dsh-keeper', 'dsh-keeper-plugin', LEGACY_BUNDLE]);
-const PACKAGE_META = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const PACKAGE_META = readPackageMeta();
 const ENGINE_RANGE = typeof PACKAGE_META?.engines?.dsh === 'string' ? PACKAGE_META.engines.dsh : '';
+
+/**
+ * 从当前文件所在目录向上找 package.json。
+ * 入口既可能在包根（开发/测试），也可能在 dist/（构建产物），不能写死相对层级。
+ */
+function readPackageMeta() {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (let i = 0; i < 6; i += 1) {
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      if (meta && meta.name) return meta;
+    } catch {
+      /* 继续向上一层找 */
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return {};
+}
 
 function detectHostVersion() {
   const fromEnv = process.env.DSH_VERSION || process.env.DSH_DESKTOP_VERSION || '';
