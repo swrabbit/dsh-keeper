@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.4.1) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.4.1) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.4.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.4.2) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.4.1) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.4.1) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.4.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.4.2) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.4.1) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.4.1) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.4.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.4.2) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.4.1) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.4.1) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.4.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.4.2) |
 
 </details>
 
@@ -249,7 +249,7 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 
 ## 更新日志
 
-### 未发布
+### 0.4.2 - 2026-12-13
 **优化**
 
 - 优化插件更新弹窗文案，去除重复提示并保留关键进度，改善使用体验。
@@ -261,21 +261,6 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 
 - 修复插件更新完成后管家页面白屏，优化更新弹窗交互。
 - 修复插件行效果标签在缺少插件信息时报错的问题。
-
-### 0.4.1 - 2026-12-13
-**优化**
-
-- 插件更新检查更及时：进入插件管理时会视情况自动检查，先展示上次结果再后台刷新；静默检查只标记可更新项并显示提示条，只有手动「检查更新」才切换到可更新过滤；更新成功后不再残留「可更新」标记。
-- 更新过程即时反馈：点击更新后立即显示「正在更新」，完成后原地显示「更新完成」，不再等插件加载完才弹结果。
-- 进入插件管理始终从完整列表开始，不再保留上次手动检查留下的「只看可更新」过滤。
-- 插件管理列表的更新标签文案更清晰，能看出将要更新到的版本。
-
-**修复**
-
-- 插件管理搜索框双层边框/背景错位，恢复为单层输入框。
-- 悬停会话预览卡片在打开会话或切换页签后未自动关闭。
-- 适配 DSH 主程序 0.3.0-rc.1：修复该版本下管家页面打不开、一进去就报错的问题，已跟随新版调整页面访问的校验方式。
-- 插件更新失败时补充具体原因与不兼容版本提示，不再只显示失败。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-keeper/releases)。
 
