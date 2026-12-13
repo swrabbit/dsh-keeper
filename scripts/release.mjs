@@ -76,9 +76,9 @@ function applyPackageJson(text, version) {
   return `${JSON.stringify(data, null, 2)}\n`;
 }
 
-function applyIndex(text, version) {
+function applyHostVersion(text, version) {
   const next = text.replace(/const PLUGIN_VERSION = '[^']+';/, `const PLUGIN_VERSION = '${version}';`);
-  if (next === text) fail('index.js: PLUGIN_VERSION not found');
+  if (next === text) fail('src/shared/constants.ts: PLUGIN_VERSION not found');
   return next;
 }
 
@@ -121,7 +121,7 @@ function main() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(`invalid --date "${date}" (expected YYYY-MM-DD)`);
 
   const root = args.root;
-  const names = ['package.json', 'index.js', 'client.js', 'README.md', 'CHANGELOG.md'];
+  const names = ['package.json', 'src/shared/constants.ts', 'client.js', 'README.md', 'CHANGELOG.md'];
   const before = Object.fromEntries(names.map((name) => [name, read(root, name)]));
 
   const current = JSON.parse(before['package.json']).version;
@@ -131,7 +131,7 @@ function main() {
 
   const after = {
     'package.json': applyPackageJson(before['package.json'], args.version),
-    'index.js': applyIndex(before['index.js'], args.version),
+    'src/shared/constants.ts': applyHostVersion(before['src/shared/constants.ts'], args.version),
     'client.js': applyClient(before['client.js'], args.version),
     'README.md': applyReadme(before['README.md'], args.version, date),
     'CHANGELOG.md': applyChangelog(before['CHANGELOG.md'], args.version, date),
@@ -160,7 +160,7 @@ function main() {
   }
 
   console.log(`\nOK: ${args.version} prepared. Next steps (manual):`);
-  console.log(`  git add package.json index.js client.js README.md CHANGELOG.md`);
+  console.log(`  git add package.json src/shared/constants.ts client.js README.md CHANGELOG.md`);
   console.log(`  git commit -m "chore: release ${args.version}"`);
   console.log(`  git tag v${args.version}`);
   console.log(`  git -c http.version=HTTP/1.1 -c http.sslBackend=openssl push origin main v${args.version}`);
@@ -171,7 +171,7 @@ function main() {
 export {
   applyChangelog,
   applyClient,
-  applyIndex,
+  applyHostVersion,
   applyPackageJson,
   applyReadme,
   compareVersions,

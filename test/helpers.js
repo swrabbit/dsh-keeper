@@ -6,7 +6,31 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const clientSrc = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
-const hostSrc = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
+
+/*
+ * 宿主侧源码已拆成 src/ 下的 TS；测试仍按「抠声明 + new Function」的方式做隔离，
+ * 所以改为读构建产物 dist 里的纯 JS 文本（去类型、可执行），并剥掉 ESM 语法。
+ * 需要先跑 npm run build —— package.json 的 test 脚本已串上。
+ */
+const hostParts = [
+  'shared/constants.js',
+  'shared/defaults.js',
+  'host/constants.js',
+  'host/paths.js',
+  'host/patch.js',
+  'host/state.js',
+  'host/index.js',
+];
+const hostSrc = hostParts
+  .map((rel) => {
+    const file = path.join(root, 'dist', rel);
+    if (!fs.existsSync(file)) throw new Error(`缺少构建产物 ${rel}，先跑 npm run build`);
+    return fs.readFileSync(file, 'utf8');
+  })
+  .join('\n')
+  .replace(/^export\s*\{[\s\S]*?\};$/gm, '')
+  .replace(/^import\s[^\n]*;$/gm, '')
+  .replace(/^export\s+/gm, '');
 
 function extractConst(source, name) {
   const start = source.indexOf(`const ${name} =`);

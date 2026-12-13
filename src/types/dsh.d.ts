@@ -17,6 +17,16 @@ interface Window {
   __ModuleLoader__: DshModuleLoader;
 }
 
+/**
+ * Electron 主进程在 process 上挂了 resourcesPath（@types/node 不声明）。
+ * 宿主版本探测只读这一个字段，缺失时按「探测不到」处理。
+ */
+declare namespace NodeJS {
+  interface Process {
+    resourcesPath?: string;
+  }
+}
+
 /** 宿主注入的 ctx：只声明当前用到的成员。@unknown 具体字段含义待实测补齐。 */
 interface DshCtx {
   effect(fn: () => void | (() => void), label?: string): void;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   applyChangelog,
   applyClient,
-  applyIndex,
+  applyHostVersion,
   applyPackageJson,
   applyReadme,
   compareVersions,
@@ -12,7 +12,7 @@ import {
 test('release helpers bump package, host and client versions', () => {
   const pkg = applyPackageJson('{"name":"x","version":"0.0.1"}', '0.0.2');
   assert.match(pkg, /"version": "0.0.2"/);
-  assert.match(applyIndex("const PLUGIN_VERSION = '0.0.1';\n", '0.0.2'), /PLUGIN_VERSION = '0.0.2'/);
+  assert.match(applyHostVersion("const PLUGIN_VERSION = '0.0.1';\n", '0.0.2'), /PLUGIN_VERSION = '0.0.2'/);
   assert.match(applyClient("const version = boot?.version ?? '0.0.1';\n", '0.0.2'), /boot\?\.version \?\? '0.0.2'/);
 });
 
