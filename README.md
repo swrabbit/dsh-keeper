@@ -231,7 +231,7 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 
 ## 更新日志
 
-### 未发布
+### 0.4.1 - 2026-12-13
 
 **优化**
 
