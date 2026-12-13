@@ -4,3 +4,10 @@ client.recovered.js
 docs/DEVELOPMENT.md
 .DS_Store
 Thumbs.db
+
+# 本地排查用的临时快照，不进仓库
+index.js.bak-bisect-20261213
+*.bak-*
+
+# 本地调试日志
+*.log

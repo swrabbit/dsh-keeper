@@ -381,6 +381,7 @@ const DICT = {
     panelUpdatesToastFoundOne: '检查完成：发现 1 个可更新插件包。',
     panelUpdatesFailed: '检查更新失败，请稍后重试。',
     panelUpdateAvailable: '可更新至',
+    panelUpdateClickHint: '点击进行更新',
     panelUpdating: '更新中…',
     panelUpdatePhaseChecking: '检查版本',
     panelUpdatePhaseRemoving: '移除旧版',
@@ -1085,6 +1086,7 @@ const DICT = {
   panelUpdatesToastFoundOne: 'Check complete: 1 plugin package has an update.',
   panelUpdatesFailed: 'Update check failed. Try again later.',
   panelUpdateAvailable: 'Update to',
+  panelUpdateClickHint: 'Click to update',
   panelUpdating: 'Updating…',
   panelUpdatePhaseChecking: 'Checking',
   panelUpdatePhaseRemoving: 'Removing old version',
@@ -1504,6 +1506,8 @@ const CSS = `
 .ss-tag.off{color:color-mix(in srgb, var(--dsw-alias-label-secondary) 72%, transparent)}
 .ss-tag.disabled{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent)}
 .ss-tag.scope-global,.ss-tag.scope-session,.ss-tag.scope-both{color:var(--dsw-alias-label-secondary);background:var(--ss-surface);border-color:var(--dsw-alias-border-l1)}
+.ss-updatetagwrap{display:inline-flex;align-items:center;margin-left:6px;line-height:0}
+.ss-updatetagwrap>.ss-updatetag{margin-left:0}
 .ss-updatetag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;white-space:nowrap;color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent)}
 .ss-updatetagbtn{cursor:pointer;font-family:inherit;height:20px;padding:0 7px}
 .ss-updatetagbtn:hover{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 22%,transparent)}
@@ -3816,6 +3820,7 @@ function Tip(props) {
   const text = props && props.text;
   const children = props && props.children;
   const delay = Number(props && props.delay) || TIP_DELAY;
+  const muted = Boolean(props && props.muted);
   const [open, setOpen] = React.useState(false);
   const [layout, setLayout] = React.useState(null);
   const bubbleRef = React.useRef(null);
@@ -3874,6 +3879,10 @@ function Tip(props) {
     [],
   );
 
+  React.useEffect(() => {
+    if (muted) hide();
+  }, [muted, hide]);
+
   React.useLayoutEffect(() => {
     if (!open) return undefined;
     const anchor = anchorRef.current;
@@ -3888,6 +3897,7 @@ function Tip(props) {
     return undefined;
   }, [open, text, props]);
 
+  if (muted) return children;
   if (!text) return children;
 
   const anchorPrimitive = React.cloneElement(children, {
@@ -5073,10 +5083,15 @@ function actionNoteAnchor(target) {
     }
   }
   const rect = base && typeof base.getBoundingClientRect === 'function' ? base.getBoundingClientRect() : null;
-  if (!rect || rect.width <= 0) return { left: window.innerWidth / 2, top: 16, mount: root || document.body };
+  // DSH 桌面端顶部有标题栏/菜单栏，轻提示的入场起点要算上这段高度，
+  // 否则会从标题栏中间冒出来。入场动画本身再上移 20px，所以底线取 16 + 52。
+  const titleBarInset = 52;
+  if (!rect || rect.width <= 0) {
+    return { left: window.innerWidth / 2, top: 16 + titleBarInset, mount: root || document.body };
+  }
   // 设置页以设置面板正中为锚点；插件页以 .ss-main 可视区域正中为锚点，
   // 垂直先下移 20px，配合 transform -20px 让入场起点正好落在页面顶边。
-  return { left: rect.left + rect.width / 2, top: Math.max(16, rect.top + 20), mount: root || document.body };
+  return { left: rect.left + rect.width / 2, top: Math.max(16 + titleBarInset, rect.top + 20), mount: root || document.body };
 }
 function actionNoteBottomLimit() {
   if (typeof window === 'undefined' || !Number.isFinite(window.innerHeight)) return Infinity;
@@ -5425,6 +5440,7 @@ function startNotifier(bridge, t, ctx) {
   let epoch = readNotifyEpoch();
   let seen = epoch !== '';
   let staleWarned = false;
+  let staleFailures = 0;
   let pollCount = 0;
   // Ids already written to the notification center, so a cursor reset or a
   // replay after a host restart cannot duplicate rows.
@@ -5639,13 +5655,17 @@ function startNotifier(bridge, t, ctx) {
         cursor = newest;
         writeNotifyCursor(newest);
       }
+      staleFailures = 0;
     } catch (error) {
       notifyDebug(bridge, 'poll-error', { message: String((error && error.message) || error) });
       // The host may still be the previous build (no notifications API). Say so
       // once instead of failing silently, because that looks like "no reminders".
-      if (!staleWarned) {
+      staleFailures += 1;
+      // 刚启动时客户端可能先于宿主就绪，连续失败几次再提示，避免误报。
+      if (!staleWarned && staleFailures >= 3) {
         staleWarned = true;
-        showInApp(t('notifyHostStale'));
+        // 顶部居中的操作提示，而不是窗口右下角的常驻 toast。
+        showActionNote(null, t('notifyHostStale'), 'warning');
       }
     }
   };
@@ -7573,6 +7593,9 @@ function MainPanel(props) {
   const [updatesBusy, setUpdatesBusy] = React.useState(false);
   const [updatesError, setUpdatesError] = React.useState('');
   const [updatingKey, setUpdatingKey] = React.useState('');
+  // Which row's "可更新至" tag the pointer is on. While it is on the tag the row
+  // tooltip goes silent, so only the tag's own hint is visible.
+  const [updateTagHoverKey, setUpdateTagHoverKey] = React.useState('');
   const [pendingEffect, setPendingEffect] = React.useState(null);
   const pendingEffectTimerRef = React.useRef(null);
   React.useEffect(
@@ -10505,10 +10528,13 @@ function MainPanel(props) {
     );
   };
 
+  const updateTagKeyOf = (panelId, item) => (item && (item.entryId || item.moduleName)) || panelId || '';
+
   const renderPanelInlineMeta = (panelId, item) => {
     const version = item && item.version ? 'v' + item.version : '';
     const origin = panelOrigin(item);
     const update = updateRowOf(item);
+    const tagKey = updateTagKeyOf(panelId, item);
     const busy = Boolean(updatePhase) && updatingKey === (item.entryId || item.moduleName);
     const phaseKey =
       updatePhase && updatePhase.step === 'removing'
@@ -10532,20 +10558,33 @@ function MainPanel(props) {
               t(phaseKey) + ' ' + elapsed + 's',
             )
           : React.createElement(
-              'button',
+              'span',
               {
-                type: 'button',
-                className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === (item.entryId || item.moduleName) ? ' busy' : ''),
-                disabled: Boolean(updatingKey),
-                title: `${t('panelLatestVersion')} v${update.latest}`,
-                onClick: (event) => {
-                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                  planUpdatePlugin(item, event);
+                className: 'ss-updatetagwrap',
+                onMouseEnter: () => {
+                  if (!updatingKey) setUpdateTagHoverKey(tagKey);
                 },
+                onMouseLeave: () => setUpdateTagHoverKey((previous) => (previous === tagKey ? '' : previous)),
               },
-              updatingKey === (item.entryId || item.moduleName)
-                ? t('panelUpdating')
-                : `${t('panelUpdateAvailable')} ${update.latest}`,
+              React.createElement(
+                Tip,
+                { text: updatingKey ? '' : t('panelUpdateClickHint') },
+                React.createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === (item.entryId || item.moduleName) ? ' busy' : ''),
+                    disabled: Boolean(updatingKey),
+                    onClick: (event) => {
+                      if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                      planUpdatePlugin(item, event);
+                    },
+                  },
+                  updatingKey === (item.entryId || item.moduleName)
+                    ? t('panelUpdating')
+                    : `${t('panelUpdateAvailable')} ${update.latest}`,
+                ),
+              ),
             )
         : null,
     );
@@ -11879,13 +11918,14 @@ function MainPanel(props) {
             : visiblePanels.map((panel) => {
               const item = findInventory(panel);
               const expanded = expandedPanels.has(panel.id);
+              const tagHovered = Boolean(updateTagKeyOf(panel.id, item)) && updateTagHoverKey === updateTagKeyOf(panel.id, item);
               const row = React.createElement(
                 'div',
                 { className: 'ss-panelrow' },
                 React.createElement('span', { className: 'ss-panelglyph' }, React.createElement(PanelGlyph, { component: panel.component, size: 15 })),
                 React.createElement(
                   Tip,
-                  { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true },
+                  { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true, muted: tagHovered },
                   React.createElement(
                     'div',
                     {
@@ -11941,6 +11981,7 @@ function MainPanel(props) {
         orphanPanels.map(({ item, memory }) => {
           const rowKey = 'orphan:' + normalizeName(item.entryId || item.key || item.moduleName);
           const expanded = expandedPanels.has(rowKey);
+          const tagHovered = Boolean(updateTagKeyOf(null, item)) && updateTagHoverKey === updateTagKeyOf(null, item);
           const row = React.createElement(
             'div',
             { className: 'ss-panelrow' },
@@ -11951,7 +11992,7 @@ function MainPanel(props) {
             ),
             React.createElement(
               Tip,
-              { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true },
+              { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true, muted: tagHovered },
               React.createElement(
                 'div',
                 {
@@ -12019,13 +12060,14 @@ function MainPanel(props) {
               othersExpanded ? otherRows.map(({ item, stateKey }, index) => {
                 const rowKey = stateKey;
                 const expanded = expandedPanels.has(rowKey);
+                const tagHovered = Boolean(updateTagKeyOf(null, item)) && updateTagHoverKey === updateTagKeyOf(null, item);
                 const row = React.createElement(
                   'div',
                   { className: 'ss-panelrow' },
                   React.createElement('span', { className: 'ss-panelglyph' }, React.createElement(PanelGlyph, { component: officialPluginsGlyph, size: 15 })),
                   React.createElement(
                     Tip,
-                    { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true },
+                    { text: expanded ? t('panelCollapse') : t('panelExpand'), followPointer: true, muted: tagHovered },
                     React.createElement(
                       'div',
                       {

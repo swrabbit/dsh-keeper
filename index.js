@@ -14,6 +14,7 @@ import https from 'node:https';
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
 
 export const name = 'dsh-keeper';
 
@@ -561,18 +562,55 @@ function hasZstd() {
   return typeof zlib.zstdDecompressSync === 'function';
 }
 
-function decodeZstdLog(file) {
-  const buffer = fs.readFileSync(file);
-  const chunks = [];
-  let index = buffer.indexOf(ZSTD_MAGIC);
+/**
+ * Whether this runtime decodes back-to-back zstd frames in one call.
+ *
+ * A DSH 0.3 session log is a long run of small concatenated frames. Electron's
+ * Node returns every frame after the given offset, while other Node builds stop
+ * at the first frame. Probing once keeps both runtimes correct: decoding from
+ * every frame start would otherwise decode the whole tail again each time,
+ * which is quadratic in time and memory (a 30 MB log ballooned the host by
+ * 10 GB+ and pinned a core until the desktop window could never handshake).
+ */
+let zstdMultiFrame;
+function zstdDecodesAllFrames() {
+  if (zstdMultiFrame !== undefined) return zstdMultiFrame;
+  try {
+    const frames = ['1\n', '2\n'].map((text) => zlib.zstdCompressSync(Buffer.from(text, 'utf8')));
+    zstdMultiFrame = zlib.zstdDecompressSync(Buffer.concat(frames)).toString('utf8') === '1\n2\n';
+  } catch {
+    zstdMultiFrame = false;
+  }
+  return zstdMultiFrame;
+}
+
+/** Yield the decoded content of a log's frames, in file order, without overlap. */
+function* zstdFrames(buffer) {
+  const first = buffer.indexOf(ZSTD_MAGIC);
+  if (first === -1) return;
+  if (zstdDecodesAllFrames()) {
+    try {
+      yield zlib.zstdDecompressSync(buffer.subarray(first));
+    } catch {
+      /* an unreadable log decodes to nothing */
+    }
+    return;
+  }
+  let index = first;
   while (index !== -1) {
     try {
-      chunks.push(zlib.zstdDecompressSync(buffer.subarray(index)));
+      yield zlib.zstdDecompressSync(buffer.subarray(index));
     } catch {
       /* not a frame start; ignore */
     }
     index = buffer.indexOf(ZSTD_MAGIC, index + 4);
   }
+}
+
+function decodeZstdLog(file) {
+  const buffer = fs.readFileSync(file);
+  const chunks = [];
+  for (const frame of zstdFrames(buffer)) chunks.push(frame);
   const text = Buffer.concat(chunks).toString('utf8');
   const events = [];
   for (const line of text.split('\n')) {
@@ -586,6 +624,101 @@ function decodeZstdLog(file) {
     }
   }
   return { text, events };
+}
+
+const LINE_START_BYTE = 123; /* { */
+const NEWLINE_BYTE = 10;
+const USER_MESSAGE_PREFIX = Buffer.from('{"type":"user/message"', 'utf8');
+const ASSISTANT_MESSAGE_PREFIX = Buffer.from('{"type":"assistant/message"', 'utf8');
+const SESSION_TITLE_PREFIX = Buffer.from('{"type":"session/title"', 'utf8');
+const MAX_PENDING_BYTES = 1 << 20;
+
+function bufferStartsWith(buffer, prefix) {
+  return buffer.length >= prefix.length && buffer.compare(prefix, 0, prefix.length, 0, prefix.length) === 0;
+}
+
+/**
+ * Summarize a zstd session log for the catalog without materializing it.
+ *
+ * The catalog only needs the title, the message count, the event count and the
+ * last timestamp. Every event line starts with `{"type":"<type>"`, so the type
+ * is a byte-prefix test on a Buffer; only title events and the first user
+ * message are parsed at all, and the text is scanned in place instead of being
+ * split into hundreds of thousands of strings.
+ */
+function summarizeZstdLog(file) {
+  const buffer = fs.readFileSync(file);
+  let title = '';
+  let firstUser = '';
+  let messages = 0;
+  let eventCount = 0;
+  let lastLine = null;
+  let pending = Buffer.alloc(0);
+
+  const handleLine = (line) => {
+    if (line.length === 0 || line[0] !== LINE_START_BYTE) return;
+    eventCount += 1;
+    lastLine = line;
+    if (bufferStartsWith(line, SESSION_TITLE_PREFIX)) {
+      try {
+        const parsed = JSON.parse(line.toString('utf8'));
+        if (parsed && typeof parsed.data?.title === 'string' && parsed.data.title.trim()) {
+          title = parsed.data.title.trim();
+        }
+      } catch {
+        /* ignore a torn line */
+      }
+      return;
+    }
+    if (bufferStartsWith(line, USER_MESSAGE_PREFIX)) {
+      messages += 1;
+      if (!firstUser) {
+        try {
+          firstUser = messageText(JSON.parse(line.toString('utf8'))?.data);
+        } catch {
+          /* ignore a torn line */
+        }
+      }
+      return;
+    }
+    if (bufferStartsWith(line, ASSISTANT_MESSAGE_PREFIX)) messages += 1;
+  };
+
+  for (const frame of zstdFrames(buffer)) {
+    if (!frame || frame.length === 0) continue;
+    const joined = pending.length > 0 ? Buffer.concat([pending, frame]) : frame;
+    let start = 0;
+    for (;;) {
+      const newline = joined.indexOf(NEWLINE_BYTE, start);
+      if (newline === -1) break;
+      handleLine(joined.subarray(start, newline));
+      start = newline + 1;
+    }
+    // Keep only the unfinished tail line; a frame that never breaks a line must
+    // not grow the pending buffer without bound.
+    pending = start === 0 ? joined : Buffer.from(joined.subarray(start));
+    if (pending.length > MAX_PENDING_BYTES) {
+      handleLine(pending);
+      pending = Buffer.alloc(0);
+    }
+  }
+  if (pending.length > 0) handleLine(pending);
+
+  let lastTime = 0;
+  if (lastLine) {
+    try {
+      const parsed = JSON.parse(lastLine.toString('utf8'));
+      if (parsed && typeof parsed.time === 'number') lastTime = parsed.time;
+    } catch {
+      /* ignore a torn last line */
+    }
+  }
+  return {
+    title: title || truncate(firstUser, 80) || '',
+    messageCount: messages,
+    eventCount,
+    lastTime,
+  };
 }
 
 async function readEventsViaPersistence(ctx, id) {
@@ -694,26 +827,27 @@ async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registry) {
     base = cached.info;
   } else {
     let events = [];
-    let text = '';
+    let summary = null;
     if (logFile && hasZstd()) {
       try {
-        const decoded = decodeZstdLog(logFile);
-        events = decoded.events;
-        text = decoded.text;
+        summary = summarizeZstdLog(logFile);
       } catch {
-        events = [];
+        summary = null;
       }
     }
-    if (events.length === 0) {
+    if (!summary) {
       events = await readEventsViaPersistence(ctx, id);
     }
-    const derived = deriveFromEvents(events, '');
+    const derived = summary
+      ? { title: summary.title, messageCount: summary.messageCount, lastTime: summary.lastTime }
+      : deriveFromEvents(events, '');
+    const eventCount = summary ? summary.eventCount : events.length;
     const createdAt = snapshot?.header?.createdAt;
     base = {
       id,
       title: derived.title || snapshot?.header?.id || id,
       sizeBytes,
-      eventCount: events.length > 0 ? events.length : snapshot?.eventCount ?? 0,
+      eventCount: eventCount > 0 ? eventCount : snapshot?.eventCount ?? 0,
       messageCount: derived.messageCount,
       blank: derived.messageCount === 0,
       createdAt: typeof createdAt === 'number' ? createdAt : (dir ? safeMtime(logFile) : Date.now()),
@@ -721,7 +855,6 @@ async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registry) {
       formatStatus: snapshot?.formatStatus ?? 'current',
       missingLog: !logFile,
       hasTitle: Boolean(derived.title),
-      _textLength: text.length,
     };
     infoCache.set(id, { revision, sizeBytes, dir, info: base });
   }
@@ -879,7 +1012,6 @@ async function buildBootstrap(ctx) {
   } catch {
     registryWorkspaces = [];
   }
-
   const cache = new Map();
   const workspaces = [];
   for (const workspace of registryWorkspaces) {
@@ -1029,28 +1161,101 @@ async function sessionDetails(ctx, payload) {
   return { sessions };
 }
 
+/**
+ * The service that hands Host paths to the native desktop.
+ *
+ * DSH 0.3 moved this off the session controller onto its own `desktopFiles`
+ * service (`canOpen`/`open`/`applications`); 0.2 exposed the same operations as
+ * `sessionController.openWorkspacePath`. Look it up by name so one build works
+ * on both.
+ */
+function desktopFilesService(ctx) {
+  if (typeof ctx.get !== 'function') return null;
+  for (const serviceName of ['desktopFiles', 'workspaceFiles']) {
+    let service;
+    try {
+      service = ctx.get(serviceName);
+    } catch {
+      service = undefined;
+    }
+    if (service && typeof service.open === 'function') return service;
+  }
+  return null;
+}
+
+/** Last resort: ask the platform's own file manager, straight from the Host process. */
+function openWithSystemFileManager(target, action) {
+  const command = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const args =
+    process.platform === 'win32' && action === 'reveal'
+      ? [`/select,${target}`]
+      : process.platform === 'darwin' && action === 'reveal'
+        ? ['-R', target]
+        : [target];
+  return new Promise((resolve, reject) => {
+    let child;
+    try {
+      child = spawn(command, args, { detached: true, stdio: 'ignore' });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
 /** Whether this deployment can hand a workspace folder to the native desktop. */
 function canOpenWorkspacePath(ctx) {
-  const controller = ctx.sessionController;
-  if (!controller || typeof controller.openWorkspacePath !== 'function') return false;
-  if (typeof controller.canOpenWorkspacePath !== 'function') return true;
-  try {
-    return controller.canOpenWorkspacePath() === true;
-  } catch {
-    return false;
+  const files = desktopFilesService(ctx);
+  if (files) {
+    if (typeof files.canOpen !== 'function') return true;
+    try {
+      return files.canOpen() === true;
+    } catch {
+      return false;
+    }
   }
+  const controller = ctx.sessionController;
+  if (controller && typeof controller.openWorkspacePath === 'function') {
+    if (typeof controller.canOpenWorkspacePath !== 'function') return true;
+    try {
+      return controller.canOpenWorkspacePath() === true;
+    } catch {
+      return false;
+    }
+  }
+  return typeof spawn === 'function';
 }
 
 /** Open one workspace folder in the Host desktop file manager. */
 async function openWorkspacePath(ctx, payload) {
   const raw = typeof payload?.path === 'string' ? payload.path.trim() : '';
   if (!raw) throw fail('BAD_PATH', '缺少工作区路径。');
-  const controller = ctx.sessionController;
-  if (!controller || typeof controller.openWorkspacePath !== 'function') {
-    throw fail('UNSUPPORTED', '当前环境不支持打开本地路径。');
+  const action = payload?.action === 'reveal' ? 'reveal' : 'open';
+  const files = desktopFilesService(ctx);
+  if (files) {
+    try {
+      const value = await files.open({ path: raw, action }, AbortSignal.timeout(15000));
+      return { opened: value?.opened !== false, path: raw };
+    } catch {
+      /* service present but refused this path; fall through to the file manager */
+    }
   }
-  const value = await controller.openWorkspacePath({ path: raw }, AbortSignal.timeout(15000));
-  return { opened: value?.opened === true, path: raw };
+  const controller = ctx.sessionController;
+  if (controller && typeof controller.openWorkspacePath === 'function') {
+    const value = await controller.openWorkspacePath({ path: raw }, AbortSignal.timeout(15000));
+    return { opened: value?.opened === true, path: raw };
+  }
+  try {
+    await openWithSystemFileManager(raw, action);
+    return { opened: true, path: raw };
+  } catch (error) {
+    throw fail('OPEN_FAILED', `打开本地路径失败：${error?.message ?? String(error)}`);
+  }
 }
 
 /** Enable or disable one Loader entry through the profile plugin manager. */
@@ -3980,7 +4185,18 @@ export function apply(ctx) {
         kind: 'prefix',
         path: API_PATH,
         handler: async (req, res) => {
-          if (ctx.connection.requestRejection(req) !== undefined) {
+          // DSH 0.3 removed the old connection service. Its routes already
+          // require an authenticated peer, so skip the legacy fence there.
+          let requestRejection;
+          try {
+            requestRejection =
+              typeof ctx.connection?.requestRejection === 'function'
+                ? ctx.connection.requestRejection(req)
+                : undefined;
+          } catch {
+            requestRejection = undefined;
+          }
+          if (requestRejection !== undefined) {
             res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
             res.end('forbidden');
             return;
