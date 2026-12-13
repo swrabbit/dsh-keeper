@@ -24,6 +24,15 @@ const hostParts = [
   'host/sessions-write.js',
   'host/export.js',
   'host/search.js',
+  'host/notify-queue.js',
+  'host/notify-watchers.js',
+  'host/notify-sound.js',
+  'host/plugins-inventory.js',
+  'host/plugins-update.js',
+  'host/plugins-actions.js',
+  'host/translate.js',
+  'host/backup.js',
+  'host/api.js',
   'host/index.js',
 ];
 const hostSrc = hostParts
