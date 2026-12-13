@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.4.0) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.4.0) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.4.1) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.4.1) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.4.0) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.4.0) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.4.1) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.4.1) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.4.0) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.4.0) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.4.1) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.4.1) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.4.0) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.4.0) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.4.1) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.4.1) |
 
 </details>
 
@@ -232,7 +232,6 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 ## 更新日志
 
 ### 0.4.1 - 2026-12-13
-
 **优化**
 
 - 插件更新检查更及时：进入插件管理时会视情况自动检查，先展示上次结果再后台刷新；静默检查只标记可更新项并显示提示条，只有手动「检查更新」才切换到可更新过滤；更新成功后不再残留「可更新」标记。
