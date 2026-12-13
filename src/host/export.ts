@@ -1,0 +1,238 @@
+/**
+ * 宿主侧导出：把事件流转成 Markdown / 纯文本 / HTML。
+ */
+import fs from 'node:fs';
+import { contentReasoningOf, contentTextOf, decodeZstdLog, hasZstd, listSessionDirs, readEventsViaPersistence, sessionLogFile } from './sessions-read.js';
+import { assertSessionId, fail } from './state.js';
+import { EXPORT_MIME } from '../shared/constants.js';
+import { normalizeExportFormat } from '../shared/defaults.js';
+
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+export function formatExportTime(value) {
+  const ms = typeof value === 'number' && Number.isFinite(value) ? value : Date.now();
+  return new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+}
+export function transcriptBlocks(events) {
+  const blocks = [];
+  let pending = null;
+  const flush = () => {
+    if (!pending) return;
+    blocks.push(pending);
+    pending = null;
+  };
+  for (const event of events) {
+    if (!event || typeof event !== 'object') continue;
+    const data = event.data && typeof event.data === 'object' ? event.data : {};
+    if (event.type === 'user/message') {
+      flush();
+      const text = contentTextOf(data.content);
+      if (text) blocks.push({ kind: 'user', text, reasoning: '', tools: [] });
+      continue;
+    }
+    if (event.type !== 'assistant/message') continue;
+    const content = data.message && Array.isArray(data.message.content) ? data.message.content : [];
+    const tools = [];
+    for (const part of content) {
+      if (!part || part.type !== 'tool-call') continue;
+      const toolName = typeof part.name === 'string'
+        ? part.name
+        : typeof part.toolName === 'string' ? part.toolName : 'tool';
+      tools.push(toolName);
+    }
+    const text = contentTextOf(content);
+    const reasoning = contentReasoningOf(content);
+    if (!text && !reasoning && tools.length === 0) continue;
+    if (!pending) pending = { kind: 'assistant', text: '', reasoning: '', tools: [] };
+    if (text) pending.text = pending.text ? `${pending.text}\n\n${text}` : text;
+    if (reasoning) pending.reasoning = pending.reasoning ? `${pending.reasoning}\n\n${reasoning}` : reasoning;
+    for (const toolName of tools) pending.tools.push(toolName);
+  }
+  flush();
+  return blocks;
+}
+export function exportMetaLines(meta, count) {
+  return [
+    `会话 ID：${meta.sessionId}`,
+    `工作区：${meta.cwd || '—'}`,
+    `最后活动：${formatExportTime(meta.updatedAt)}`,
+    `消息数：${count}`,
+  ];
+}
+export function buildMarkdownExport(meta, blocks) {
+  const lines = [
+    `# ${meta.title}`,
+    '',
+    ...exportMetaLines(meta, blocks.length).map((line) => `> ${line}`),
+    '',
+    '---',
+    '',
+  ];
+  blocks.forEach((block, index) => {
+    const role = block.kind === 'user' ? '用户' : '助手';
+    lines.push(`**${role}**`, '');
+    if (block.text) lines.push(block.text, '');
+    if (block.reasoning) {
+      lines.push('<details>', '<summary>思考过程</summary>', '', block.reasoning, '', '</details>', '');
+    }
+    if (block.tools.length > 0) {
+      lines.push('<details>', `<summary>工具调用（${block.tools.length} 次）</summary>`, '');
+      for (const toolName of block.tools) lines.push(`- ${toolName}`);
+      lines.push('', '</details>', '');
+    }
+    if (index < blocks.length - 1) lines.push('---', '');
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+}
+export function buildTextExport(meta, blocks) {
+  const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length), '', '----------', ''];
+  for (const block of blocks) {
+    lines.push(`[${block.kind === 'user' ? '用户' : '助手'}]`, '');
+    if (block.text) lines.push(block.text, '');
+    if (block.reasoning) {
+      lines.push('〔思考〕');
+      for (const line of block.reasoning.split('\n')) lines.push(`  ${line}`);
+      lines.push('');
+    }
+    if (block.tools.length > 0) lines.push(`（工具调用：${block.tools.join('、')}）`, '');
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+}
+export function buildHtmlExport(meta, blocks) {
+  const sections = blocks.map((block) => {
+    const reasoning = block.reasoning
+      ? `\n      <details class="reasoning"><summary>思考过程</summary><pre>${escapeHtml(block.reasoning)}</pre></details>`
+      : '';
+    const tools = block.tools.length > 0
+      ? `\n      <details class="tools"><summary>工具调用（${block.tools.length} 次）</summary><ul>${block.tools.map((toolName) => `<li>${escapeHtml(toolName)}</li>`).join('')}</ul></details>`
+      : '';
+    return `    <section class="msg ${block.kind}">
+      <div class="role">${block.kind === 'user' ? '用户' : '助手'}</div>
+      <div class="text">${escapeHtml(block.text)}</div>${reasoning}${tools}
+    </section>`;
+  }).join('\n');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(meta.title)}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f8;--card:#ffffff;--text:#1c1c1e;--muted:#6b6b70;--border:#e3e3e6;--user:#eef2ff;--assistant:#f3f7f3}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1c1c1f;--text:#e6e6ea;--muted:#9a9aa2;--border:#33333a;--user:#23283a;--assistant:#1f2a22}}
+*{box-sizing:border-box}
+body{margin:0;padding:32px 18px 56px;background:var(--bg);color:var(--text);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:860px;margin:0 auto}
+h1{font-size:22px;line-height:1.35;margin:0 0 10px}
+.meta{color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 26px;white-space:pre-line}
+.msg{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.msg.user{background:var(--user)}
+.msg.assistant{background:var(--assistant)}
+.role{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.text{white-space:pre-wrap;word-break:break-word}
+.reasoning pre, .tools pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font:12px/1.6 ui-monospace,Consolas,monospace;background:rgba(127,127,127,.08);padding:10px;border-radius:8px}
+details{margin-top:10px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>${escapeHtml(meta.title)}</h1>
+  <p class="meta">${escapeHtml(exportMetaLines(meta, blocks.length).join('\n'))}</p>
+${sections}
+</main>
+</body>
+</html>
+`;
+}
+export async function exportSession(ctx, payload) {
+  const id = assertSessionId(payload?.sessionId);
+  const format = normalizeExportFormat(payload?.format);
+  const dir = listSessionDirs().find((entry) => entry.id === id);
+  const logFile = dir ? sessionLogFile(dir.dir) : null;
+
+  if (format === 'zstd') {
+    if (!logFile) throw fail('EXPORT_UNAVAILABLE', '找不到这个会话的原始日志文件。');
+    const buffer = fs.readFileSync(logFile);
+    return {
+      sessionId: id,
+      format,
+      mime: EXPORT_MIME[format],
+      encoding: 'base64',
+      fileName: `${id}.jsonl.zstd`,
+      content: buffer.toString('base64'),
+      bytes: buffer.length,
+    };
+  }
+
+  let text = '';
+  if (logFile && hasZstd()) {
+    try {
+      text = decodeZstdLog(logFile).text;
+    } catch {
+      text = '';
+    }
+  }
+  if (!text) {
+    const events = await readEventsViaPersistence(ctx, id);
+    text = events.map((event) => JSON.stringify(event)).join('\n');
+  }
+  if (!text) throw fail('EXPORT_EMPTY', '这个会话没有可导出的日志。');
+
+  if (format === 'jsonl') {
+    return {
+      sessionId: id,
+      format,
+      mime: EXPORT_MIME[format],
+      encoding: 'utf8',
+      fileName: `${id}.jsonl`,
+      content: text,
+      bytes: Buffer.byteLength(text, 'utf8'),
+    };
+  }
+
+  const events = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      events.push(JSON.parse(line));
+    } catch {
+      /* skip a malformed line instead of failing the whole export */
+    }
+  }
+  const header = events.find((event) => event && event.type === 'session') ?? {};
+  let derivedTitle = '';
+  for (const event of events) {
+    if (event && event.type === 'session/title' && event.data && typeof event.data.title === 'string') {
+      derivedTitle = event.data.title;
+    }
+  }
+  const blocks = transcriptBlocks(events);
+  const meta = {
+    title: String(payload?.title ?? '').trim() || derivedTitle || `会话 ${id}`,
+    sessionId: id,
+    cwd: typeof header.cwd === 'string' ? header.cwd : '',
+    updatedAt: typeof payload?.updatedAt === 'number' ? payload.updatedAt : Date.now(),
+  };
+  const body = format === 'md'
+    ? buildMarkdownExport(meta, blocks)
+    : format === 'txt'
+      ? buildTextExport(meta, blocks)
+      : buildHtmlExport(meta, blocks);
+  return {
+    sessionId: id,
+    format,
+    mime: EXPORT_MIME[format],
+    encoding: 'utf8',
+    fileName: `${id}.${format}`,
+    content: body,
+    bytes: Buffer.byteLength(body, 'utf8'),
+  };
+}

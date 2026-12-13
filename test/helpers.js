@@ -19,6 +19,11 @@ const hostParts = [
   'host/paths.js',
   'host/patch.js',
   'host/state.js',
+  'host/workspace.js',
+  'host/sessions-read.js',
+  'host/sessions-write.js',
+  'host/export.js',
+  'host/search.js',
   'host/index.js',
 ];
 const hostSrc = hostParts
