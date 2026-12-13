@@ -392,7 +392,12 @@ const DICT = {
     panelUpdateConfirm: '更新',
     panelUpdateDoneTitle: '更新完成',
   panelUpdateRunningTitle: '正在更新',
-  panelUpdateRunningBody: '正在把「{name}」更新到 v{to}，通常需要十几秒。',
+  panelUpdateRunningBody: '将插件「{name}」从 {from} 更新至 {to}',
+  panelUpdatePhaseElapsed: '已用 {sec} 秒',
+  panelUpdateRunningLong: '耗时比预期长，仍在进行中，请再稍等。',
+  panelUpdateRunningStuck: '长时间没有响应，可以先关闭此窗口，稍后到插件管理页重试。',
+  panelUpdateBackground: '在后台继续',
+  panelUpdateBackgroundToast: '更新在后台继续，完成后会提示结果。',
     panelUpdateDoneBody:
       '「{name}」已更新到 v{to}。侧边栏入口正在重新加载，通常几秒内出现；若长时间未出现，可刷新页面。',
     panelUpdateDoneBodyGeneric:
@@ -1097,7 +1102,12 @@ const DICT = {
   panelUpdateConfirm: 'Update',
   panelUpdateDoneTitle: 'Update complete',
   panelUpdateRunningTitle: 'Updating',
-  panelUpdateRunningBody: 'Updating "{name}" to v{to}; this usually takes a few seconds.',
+  panelUpdateRunningBody: 'Update “{name}” from {from} to {to}',
+  panelUpdatePhaseElapsed: '{sec}s elapsed',
+  panelUpdateRunningLong: 'Taking longer than usual but still running.',
+  panelUpdateRunningStuck: 'No response for a while. You can close this window and retry from plugin management later.',
+  panelUpdateBackground: 'Continue in background',
+  panelUpdateBackgroundToast: 'The update continues in the background; you will see the result when it finishes.',
   panelUpdateDoneBody:
     '“{name}” was updated to v{to}. The sidebar entry is reloading; it usually appears within a few seconds. If it does not, reload the page.',
   panelUpdateDoneBodyGeneric:
@@ -1845,6 +1855,14 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-modalicon-badge.danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);color:var(--dsw-alias-state-error-primary)}
 .ss-modalspin{display:block;box-sizing:border-box;border-radius:50%;corner-shape:round;border:1.8px solid color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent);border-top-color:var(--dsw-alias-label-primary);animation:ss-spin .9s linear infinite}
 .ss-modal p{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.65;margin:0 0 18px}
+.ss-modalstatus{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:-8px 0 18px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6}
+.ss-modalbar{position:relative;flex:1 0 100%;height:2px;margin-bottom:6px;border-radius:1px;background:var(--dsw-alias-border-l1);overflow:hidden}
+.ss-modalbar span{position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:1px;background:var(--dsw-alias-brand-primary);animation:ss-modalbar 1.5s ease-in-out infinite}
+@keyframes ss-modalbar{0%{left:-40%}100%{left:100%}}
+.ss-modalstatusphase{color:var(--dsw-alias-label-primary)}
+.ss-modalstatuselapsed{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.ss-modalstatushint{flex:1 0 100%;color:var(--dsw-alias-label-tertiary)}
+.ss-modalstatushint.warn{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-label-secondary))}
 .ss-modalbody{display:flex;flex-direction:column;gap:4px;margin:-8px 0 18px;padding:10px 12px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6;word-break:break-word}
 .ss-previewtoggle{align-self:flex-start;margin-top:2px;padding:0;border:none;background:none;color:var(--dsw-alias-state-business-primary);font-family:inherit;font-size:12px;cursor:pointer}
 .ss-previewtoggle:hover{text-decoration:underline}
@@ -4210,7 +4228,7 @@ function publishSettingsPatch(patch) {
 }
 
 function ConfirmDialog(props) {
-  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel } = props;
+  const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel, status } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
   const confirmRef = React.useRef(null);
@@ -4235,7 +4253,9 @@ function ConfirmDialog(props) {
       className: 'ss-overlay',
       role: 'presentation',
       onMouseDown: (event) => {
-        if (event.target === event.currentTarget) onCancel();
+        // While a task is running the backdrop must not dismiss the dialog by
+        // accident; the dedicated "continue in background" button is the exit.
+        if (event.target === event.currentTarget && !busy) onCancel();
       },
     },
     React.createElement(
@@ -4254,6 +4274,26 @@ function ConfirmDialog(props) {
         title,
       ),
       React.createElement('p', null, body),
+      status
+        ? React.createElement(
+            'div',
+            { className: 'ss-modalstatus', role: 'status', 'aria-live': 'polite' },
+            React.createElement(
+              'div',
+              { className: 'ss-modalbar', 'aria-hidden': 'true' },
+              React.createElement('span', null),
+            ),
+            status.label ? React.createElement('span', { className: 'ss-modalstatusphase' }, status.label) : null,
+            status.elapsed ? React.createElement('span', { className: 'ss-modalstatuselapsed' }, status.elapsed) : null,
+            status.hint
+              ? React.createElement(
+                  'div',
+                  { className: 'ss-modalstatushint' + (status.warn ? ' warn' : '') },
+                  status.hint,
+                )
+              : null,
+          )
+        : null,
       (Array.isArray(details) && details.length > 0) ||
       (Array.isArray(items) && items.length > 0) ||
       (preview && Array.isArray(preview.items) && preview.items.length > 0)
@@ -4314,8 +4354,8 @@ function ConfirmDialog(props) {
         busy
           ? React.createElement(
               'button',
-              { type: 'button', className: 'ss-btn primary', disabled: true },
-              busyLabel || t('panelUpdatePhaseInstalling'),
+              { type: 'button', className: 'ss-btn', onClick: onCancel },
+              busyLabel || t('panelUpdateBackground'),
             )
           : React.createElement('button', { type: 'button', className: 'ss-btn', onClick: onCancel, ref: cancelRef }, cancelLabel || t('cancel')),
         busy
@@ -7606,6 +7646,9 @@ function MainPanel(props) {
     [],
   );
   const [updatePhase, setUpdatePhase] = React.useState(null);
+  // Seconds spent in the current update; ticked by the progress poller so the
+  // running dialog can show progress instead of a frozen sentence.
+  const [updateElapsed, setUpdateElapsed] = React.useState(0);
   const [profileOverrides, setProfileOverrides] = React.useState([]);
   const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
   // Collapsing keeps the detail block mounted for one short transition so the
@@ -10528,22 +10571,29 @@ function MainPanel(props) {
     );
   };
 
+  const updatePhaseLabelKey = (step) =>
+    step === 'removing'
+      ? 'panelUpdatePhaseRemoving'
+      : step === 'installing'
+        ? 'panelUpdatePhaseInstalling'
+        : step === 'restoring'
+          ? 'panelUpdatePhaseRestoring'
+          : 'panelUpdatePhaseChecking';
+
   const updateTagKeyOf = (panelId, item) => (item && (item.entryId || item.moduleName)) || panelId || '';
 
   const renderPanelInlineMeta = (panelId, item) => {
     const version = item && item.version ? 'v' + item.version : '';
     const origin = panelOrigin(item);
-    const update = updateRowOf(item);
+    // A panel can outlive its inventory row for a moment: while a plugin update
+    // is installing, the entry disappears from the inventory before the panel
+    // list refreshes. Reading `item.entryId` unguarded crashed the whole panel
+    // slot (blank page) in exactly that window.
+    const itemKey = item ? item.entryId || item.moduleName || '' : '';
+    const update = itemKey ? updateRowOf(item) : null;
     const tagKey = updateTagKeyOf(panelId, item);
-    const busy = Boolean(updatePhase) && updatingKey === (item.entryId || item.moduleName);
-    const phaseKey =
-      updatePhase && updatePhase.step === 'removing'
-        ? 'panelUpdatePhaseRemoving'
-        : updatePhase && updatePhase.step === 'installing'
-          ? 'panelUpdatePhaseInstalling'
-          : updatePhase && updatePhase.step === 'restoring'
-            ? 'panelUpdatePhaseRestoring'
-            : 'panelUpdatePhaseChecking';
+    const busy = Boolean(updatePhase) && itemKey !== '' && updatingKey === itemKey;
+    const phaseKey = updatePhaseLabelKey(updatePhase && updatePhase.step);
     const elapsed = busy ? Math.max(1, Math.round((Date.now() - (updatePhase.startedAt || Date.now())) / 1000)) : 0;
     return React.createElement(
       'span',
@@ -10573,14 +10623,14 @@ function MainPanel(props) {
                   'button',
                   {
                     type: 'button',
-                    className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === (item.entryId || item.moduleName) ? ' busy' : ''),
+                    className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === itemKey ? ' busy' : ''),
                     disabled: Boolean(updatingKey),
                     onClick: (event) => {
                       if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                       planUpdatePlugin(item, event);
                     },
                   },
-                  updatingKey === (item.entryId || item.moduleName)
+                  updatingKey === itemKey
                     ? t('panelUpdating')
                     : `${t('panelUpdateAvailable')} ${update.latest}`,
                 ),
@@ -10916,7 +10966,9 @@ function MainPanel(props) {
 
   const updateRowOf = (item) => (item && item.entryId ? updateMap.get(item.entryId) : null) || null;
   const effectTagOf = (item) =>
-    pendingEffect && (pendingEffect.key === item.entryId || pendingEffect.key === item.moduleName)
+    item &&
+    pendingEffect &&
+    (pendingEffect.key === item.entryId || pendingEffect.key === item.moduleName)
       ? React.createElement('span', { className: 'ss-effecttag' }, t('panelUpdateWait'))
       : null;
 
@@ -11025,20 +11077,29 @@ function MainPanel(props) {
   const runUpdatePlugin = (item, plan) => {
     const key = item.entryId || item.moduleName;
     const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    const startedAt = Date.now();
     setUpdatingKey(key);
-    setUpdatePhase({ requestId, step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
+    setUpdateElapsed(0);
+    setUpdatePhase({ requestId, step: 'checking', startedAt, updatedAt: startedAt });
     setOutcome({
       icon: SpinnerIcon,
       title: t('panelUpdateRunningTitle'),
       body: t('panelUpdateRunningBody')
         .replace('{name}', pluginDisplayName(item))
-        .replace('{to}', String((plan && plan.to) || '')),
+        .replace('{from}', plan && plan.from ? 'v' + plan.from : '—')
+        .replace('{to}', 'v' + String((plan && plan.to) || '')),
       busy: true,
-      busyLabel: t('panelUpdateRunningTitle') + '…',
-      onCancel: () => {},
+      live: true,
+      busyLabel: t('panelUpdateBackground'),
+      // Closing the dialog only stops watching: the update runs on the host.
+      onCancel: () => {
+        setOutcome(null);
+        notifyNote(null, t('panelUpdateBackgroundToast'), 'info');
+      },
       onConfirm: () => {},
     });
     const timer = setInterval(() => {
+      setUpdateElapsed(Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
       void bridge
         .api('updateProgress', { requestId })
         .then((progress) => {
@@ -11117,6 +11178,7 @@ function MainPanel(props) {
       .finally(() => {
         clearInterval(timer);
         setUpdatePhase(null);
+        setUpdateElapsed(0);
         setUpdatingKey('');
       });
   };
@@ -11183,6 +11245,14 @@ function MainPanel(props) {
     const zh = localizeText(item.titleZh);
     if (!zh) return technical || '—';
     if (!technical || zh === technical) return zh;
+    // Some inventory titles already carry a technical alias, either the short
+    // name or the module name, e.g. 费用计量 (dsh-cost-meter). Appending it
+    // again produced 费用计量 (dsh-cost-meter)（cost-meter）.
+    const aliases = [technical, item.moduleName, item.shortName, localizeText(item.title)]
+      .filter((alias) => typeof alias === 'string' && alias)
+      .map((alias) => alias.toLowerCase());
+    const lowerZh = zh.toLowerCase();
+    if (aliases.some((alias) => lowerZh.includes(alias))) return zh;
     return zh + '（' + technical + '）';
   };
 
@@ -13302,6 +13372,26 @@ function MainPanel(props) {
           focusConfirm: outcome.focusConfirm === true,
           busy: outcome.busy === true,
           busyLabel: outcome.busyLabel ?? null,
+          status:
+            outcome.live === true && updatePhase
+              ? (() => {
+                  // The host reports a step only when it moves; a label that has
+                  // not changed for a while reads as "still checking", so parks on
+                  // a neutral wording instead of naming a stale step.
+                  const stepAge = Date.now() - (updatePhase.updatedAt || updatePhase.startedAt || 0);
+                  return {
+                    label: stepAge < 8000 ? t(updatePhaseLabelKey(updatePhase.step)) : t('panelUpdateRunningTitle'),
+                    elapsed: t('panelUpdatePhaseElapsed').replace('{sec}', String(Math.max(1, updateElapsed))),
+                    hint:
+                      updateElapsed >= 180
+                        ? t('panelUpdateRunningStuck')
+                        : updateElapsed >= 60
+                          ? t('panelUpdateRunningLong')
+                          : null,
+                    warn: updateElapsed >= 180,
+                  };
+                })()
+              : null,
           onCancel: outcome.onCancel || (() => setOutcome(null)),
           onConfirm: outcome.onConfirm || (() => setOutcome(null)),
         })
