@@ -1,0 +1,787 @@
+/**
+ * 全部内联 SVG 图标（纯展示组件，不发起请求）。
+ */
+import { React } from '../core/react.js';
+
+export function PanelIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.5,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 2.5, y: 2.5, width: 19, height: 19, rx: 4.5 }),
+    React.createElement('rect', { x: 5.5, y: 14.9, width: 13, height: 3, rx: 1.5 }),
+    React.createElement('rect', { x: 7.2, y: 7.9, width: 9.3, height: 3, rx: 1.5 }),
+    React.createElement('path', {
+      d: 'M18.4 8.1 Q18.4 9.8 20.1 9.8 Q18.4 9.8 18.4 11.5 Q18.4 9.8 16.7 9.8 Q18.4 9.8 18.4 8.1 Z',
+      fill: 'currentColor',
+      stroke: 'none',
+    }),
+  );
+}
+export function TrashEmptyIcon(props) {
+  const size = Number(props?.size) || 40;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.4,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M4 6.5h16' }),
+    React.createElement('path', { d: 'M9.2 6.5V4.6h5.6v1.9' }),
+    React.createElement('path', { d: 'M6.6 6.5l.9 13.2h9l.9-13.2' }),
+    React.createElement('path', { d: 'M10.2 10v6' }),
+    React.createElement('path', { d: 'M13.8 10v6' }),
+  );
+}
+export function ChevronDownIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M6 9.5l6 6 6-6' }),
+  );
+}
+export function ArrowUpIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.9,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 19V5' }),
+    React.createElement('path', { d: 'M6 11l6-6 6 6' }),
+  );
+}
+export function MoonIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M20.7 13.1A8.6 8.6 0 1 1 10.9 3.3a6.7 6.7 0 0 0 9.8 9.8Z' }),
+  );
+}
+export function BellOffIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M8.7 3.4A6 6 0 0 1 18 8.6c0 3.3.7 5.4 1.4 6.5' }),
+    React.createElement('path', { d: 'M17 17H4.6a2 2 0 0 1-1.4-3.4A2 2 0 0 0 3.7 12V8.6a6 6 0 0 1 .6-2.6' }),
+    React.createElement('path', { d: 'M3 3l18 18' }),
+    React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
+  );
+}
+export function FolderOffIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', {
+      d: 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
+    }),
+    React.createElement('path', { d: 'M2 2l20 20' }),
+  );
+}
+export function BellIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', {
+      d: 'M18 8.6a6 6 0 0 0-12 0c0 3.4-.7 5.5-1.4 6.6a1 1 0 0 0 .9 1.5h13a1 1 0 0 0 .9-1.5c-.7-1.1-1.4-3.2-1.4-6.6Z',
+    }),
+    React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
+  );
+}
+export function BannerIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 3, y: 5, width: 18, height: 13, rx: 2 }),
+    React.createElement('path', { d: 'M3 9h18' }),
+  );
+}
+export function SpeakerIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M3 9h4.2L12 5.6v12.8L7.2 15H3z' }),
+    React.createElement('path', { d: 'M15.6 8.7a5 5 0 0 1 0 6.6' }),
+    React.createElement('path', { d: 'M18 6.5a7.8 7.8 0 0 1 0 11' }),
+  );
+}
+export function ExternalLinkIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M14 4h6v6' }),
+    React.createElement('path', { d: 'M20 4l-9 9' }),
+    React.createElement('path', { d: 'M18.5 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4.5' }),
+  );
+}
+export function TrashIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M4 6h16' }),
+    React.createElement('path', { d: 'M9.5 6V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V6' }),
+    React.createElement('path', { d: 'M6.5 6l.9 13.1a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 6' }),
+    React.createElement('path', { d: 'M10 11v5M14 11v5' }),
+  );
+}
+export function ShieldIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 3l7 3v5.2c0 4.4-3 7.7-7 9.8-4-2.1-7-5.4-7-9.8V6z' }),
+    React.createElement('path', { d: 'M9 11.6l2.1 2.1 4-4' }),
+  );
+}
+export function SidebarIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 3, y: 4.5, width: 18, height: 15, rx: 2 }),
+    React.createElement('path', { d: 'M9 4.5v15' }),
+  );
+}
+export function ExportFileIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z' }),
+    React.createElement('path', { d: 'M13 3v6h6' }),
+    React.createElement('path', { d: 'M12 12.5v5.5M9.5 15.5L12 18l2.5-2.5' }),
+  );
+}
+export function EraserIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M5 19.5h14' }),
+    React.createElement('path', { d: 'M7 18l-3-3a1.5 1.5 0 0 1 0-2.1l8-8a1.5 1.5 0 0 1 2.1 0l4 4a1.5 1.5 0 0 1 0 2.1l-7 7z' }),
+    React.createElement('path', { d: 'M9.5 6.5l8 8' }),
+  );
+}
+export function AlertIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 3.5 21 20H3z' }),
+    React.createElement('path', { d: 'M12 9.5v4.5' }),
+    React.createElement('path', { d: 'M12 17.4v.1' }),
+  );
+}
+export function FolderIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }),
+  );
+}
+export function EyeIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z' }),
+    React.createElement('circle', { cx: '12', cy: '12', r: '2.6' }),
+  );
+}
+export function KeyboardIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 3, y: 7, width: 18, height: 10, rx: 2 }),
+    React.createElement('path', { d: 'M6.6 10.3h.01M9.6 10.3h.01M12.6 10.3h.01M15.6 10.3h.01M17.4 10.3h.01M8 13.7h8' }),
+  );
+}
+export function iconLabel(icon, text) {
+  return React.createElement('span', { className: 'ss-fieldicon' }, icon, text);
+}
+export function PackageMinusIcon(props) {
+  const size = Number(props?.size) || 14;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M12 3 4 7v10l8 4 8-4V7l-8-4Z' }),
+    React.createElement('path', { d: 'm4 7 8 4 8-4' }),
+    React.createElement('path', { d: 'M12 11v10' }),
+    React.createElement('path', { d: 'M8 13.5h8', strokeWidth: 2 }),
+  );
+}
+export function GearIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 12, cy: 12, r: 3.1 }),
+    React.createElement('path', {
+      d: 'M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z',
+    }),
+  );
+}
+export function MoreAppsIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1,
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 2.25, y: 2.25, width: 4, height: 4, rx: 1 }),
+    React.createElement('rect', { x: 2.25, y: 9.75, width: 4, height: 4, rx: 1 }),
+    React.createElement('rect', { x: 9.75, y: 9.75, width: 4, height: 4, rx: 1 }),
+    React.createElement('path', { d: 'M11.75 1.75v5M9.25 4.25h5' }),
+  );
+}
+export function PinwheelIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1,
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', {
+      d: 'M7.84457 5.06199C11.6605 4.93876 14.7962 6.14848 14.8484 7.76397C14.8875 8.97461 13.1838 10.0696 10.7215 10.5942',
+    }),
+    React.createElement('path', {
+      d: 'M5.12742 8.07731C5.00419 4.26138 6.21391 1.12568 7.8294 1.07351C9.04004 1.03441 10.135 2.73808 10.6596 5.20037',
+    }),
+    React.createElement('path', {
+      d: 'M8.02457 10.6802C4.20865 10.8034 1.07294 9.5937 1.02077 7.97821C0.981678 6.76758 2.68535 5.67262 5.14763 5.14798',
+    }),
+    React.createElement('path', {
+      d: 'M10.7476 7.89535C10.8708 11.7113 9.66109 14.847 8.0456 14.8991C6.83496 14.9382 5.74 13.2346 5.21536 10.7723',
+    }),
+  );
+}
+export function PlusIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1,
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M8 2V14' }),
+    React.createElement('path', { d: 'M2 8H14' }),
+  );
+}
+export function MenuCheckIcon(props) {
+  const size = Number(props?.size) || 14;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M5 12.5l4.5 4.5L19 7.5' }),
+  );
+}
+export function CopyIcon(props) {
+  const size = Number(props?.size) || 13;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.3,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('rect', { x: 5.5, y: 5.5, width: 8, height: 8, rx: 1.6 }),
+    React.createElement('path', { d: 'M10.5 3.5H4.1A1.6 1.6 0 0 0 2.5 5.1v6.4' }),
+  );
+}
+export function NoteIcon(props) {
+  const size = Number(props?.size) || 14;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.3,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M6.2 11.6V4.4l6-1.2v7.2' }),
+    React.createElement('circle', { cx: 4.4, cy: 11.7, r: 1.8 }),
+    React.createElement('circle', { cx: 10.4, cy: 10.4, r: 1.8 }),
+  );
+}
+export function PlayIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.3,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M5.4 3.6 12 8l-6.6 4.4z' }),
+  );
+}
+export function BanIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.35,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 8, cy: 8, r: 5.8 }),
+    React.createElement('path', { d: 'M4.1 11.9 11.9 4.1' }),
+  );
+}
+export function CheckCircleIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.35,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 8, cy: 8, r: 5.8 }),
+    React.createElement('path', { d: 'M5.4 8.2 7.3 10.1 10.7 6.5' }),
+  );
+}
+export function UploadIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.3,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M8 10.6V2.8' }),
+    React.createElement('path', { d: 'M5.1 5.6 8 2.7l2.9 2.9' }),
+    React.createElement('path', { d: 'M3.2 10.2v2.1c0 .5.4.9.9.9h7.8c.5 0 .9-.4.9-.9v-2.1' }),
+  );
+}
+export function ResetIcon(props) {
+  const size = Number(props?.size) || 12;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.3,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M3.4 8a4.6 4.6 0 1 0 1.5-3.4' }),
+    React.createElement('path', { d: 'M2.8 2.9v3h3' }),
+  );
+}
+export function SpinnerIcon(props) {
+  const size = Number(props?.size) || 16;
+  return React.createElement('span', {
+    className: 'ss-modalspin',
+    style: { width: size, height: size },
+    'aria-hidden': 'true',
+  });
+}
+export function RefreshIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.9,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' }),
+    React.createElement('path', { d: 'M21 3v5h-5' }),
+  );
+}
+export function JumpIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 12, cy: 12, r: 8.5 }),
+    React.createElement('path', {
+      d: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
+      transform: 'translate(3.84 3.84) scale(0.68)',
+    }),
+  );
+}
+export function ChartIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M4 20V11' }),
+    React.createElement('path', { d: 'M10 20V5' }),
+    React.createElement('path', { d: 'M16 20v-6' }),
+    React.createElement('path', { d: 'M22 20V8' }),
+  );
+}
+export function SearchIcon(props) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.9,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('circle', { cx: 10.5, cy: 10.5, r: 6.5 }),
+    React.createElement('path', { d: 'm19.5 19.5-4-4' }),
+  );
+}

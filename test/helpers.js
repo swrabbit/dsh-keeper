@@ -5,7 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const clientSrc = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
+
+/*
+ * 客户端源码已按模块拆到 src/client 下，功能实现不再集中在根 client.js 里，
+ * 所以测试改读构建产物 dist/client.js（esbuild 不压缩、保留函数名）。
+ */
+const clientBundle = path.join(root, 'dist', 'client.js');
+if (!fs.existsSync(clientBundle)) throw new Error('缺少 dist/client.js，先跑 npm run build');
+const clientSrc = fs.readFileSync(clientBundle, 'utf8');
 
 /*
  * 宿主侧源码已拆成 src/ 下的 TS；测试仍按「抠声明 + new Function」的方式做隔离，

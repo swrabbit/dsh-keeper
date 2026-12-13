@@ -5,15 +5,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8');
+// 字典已搬到 src/client/core/dict.ts：字典本身读源码（保留原有缩进与引号），
+// t() 的调用点读构建产物（esbuild 不压缩，调用点仍在）。
+const DICT_SRC = fs.readFileSync(path.join(ROOT, 'src', 'client', 'core', 'dict.ts'), 'utf8');
+const SRC = fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8');
 
 function extractDict(source) {
   const lines = source.split('\n');
-  const zhStart = lines.findIndex((line) => /^  zh: \{$/.test(line));
-  const enStart = lines.findIndex((line) => /^  en: \{$/.test(line));
-  const zhEnd = lines.findIndex((line, index) => index > zhStart && /^  \},$/.test(line));
-  const enEnd = lines.findIndex((line, index) => index > enStart && /^  \},$/.test(line));
-  assert.ok(zhStart > -1 && enStart > -1, 'DICT zh/en blocks not found');
+  const findBlock = (key) => {
+    const start = lines.findIndex((line) => new RegExp(`^(\\s+)${key}: \\{$`).test(line));
+    if (start < 0) return { start: -1, end: -1 };
+    const indent = /^(\s+)/.exec(lines[start])[1];
+    const end = lines.findIndex((line, index) => index > start && line === `${indent}},`);
+    return { start, end };
+  };
+  const zhBlock = findBlock('zh');
+  const enBlock = findBlock('en');
+  assert.ok(zhBlock.start > -1 && enBlock.start > -1, 'DICT zh/en blocks not found');
   const parse = (start, end) => {
     const entries = new Map();
     const duplicates = [];
@@ -25,11 +33,11 @@ function extractDict(source) {
     }
     return { entries, duplicates };
   };
-  return { zh: parse(zhStart, zhEnd), en: parse(enStart, enEnd) };
+  return { zh: parse(zhBlock.start, zhBlock.end), en: parse(enBlock.start, enBlock.end) };
 }
 
-const dict = extractDict(SRC);
-const used = [...new Set([...SRC.matchAll(/\bt\(\s*'([^']+)'|"([^"]+)"\s*\)/g)].map((m) => m[1] || m[2]))];
+const dict = extractDict(DICT_SRC);
+const used = [...new Set([...SRC.matchAll(/\bt\(\s*'([^']+)'|\bt\(\s*"([^"]+)"/g)].map((m) => m[1] || m[2]))];
 const quoted = new Set([...SRC.matchAll(/['"]([A-Za-z][A-Za-z0-9_]*)['"]/g)].map((m) => m[1]));
 
 test('every t() key exists in zh and en dictionaries', () => {
@@ -65,7 +73,7 @@ test('zh and en entries use the same number of placeholders, and every placehold
     const en = placeholders(dict.en.entries.get(key));
     if (zh.length !== en.length) mismatched.push(`${key}: zh=${zh.join('')} en=${en.join('')}`);
     for (const token of [...new Set([...zh, ...en])]) {
-      if (!SRC.includes(`'{${token.slice(1, -1)}}'`)) missingReplacement.add(token);
+      if (!SRC.includes(`'{${token.slice(1, -1)}}'`) && !SRC.includes(`"{${token.slice(1, -1)}}"`)) missingReplacement.add(token);
     }
   }
   assert.deepEqual(mismatched, [], `placeholder count mismatch: ${mismatched.join(', ')}`);
@@ -74,8 +82,8 @@ test('zh and en entries use the same number of placeholders, and every placehold
 
 function dictString(dictionary, key) {
   const raw = dictionary.entries.get(key) ?? '';
-  const match = /^\s*'([^']*)'/.exec(raw);
-  return match ? match[1] : '';
+  const match = /^\s*'([^']*)'|^\s*"([^"]*)"/.exec(raw);
+  return match ? (match[1] ?? match[2]) : '';
 }
 
 function readLocale(name) {
