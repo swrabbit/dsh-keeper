@@ -19,6 +19,7 @@ import { mergeExportBodies } from './src/client/views/export-merge.js';
 import { TrashTab } from './src/client/views/trash/trash-tab.js';
 import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
+import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
 import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
@@ -3868,12 +3869,7 @@ function openNotifyHelpCard(options) {
     );
   };
 
-  const tabs = [
-    { id: 'sessions', label: `${t('tabSessions')} (${sessions.length})` },
-    { id: 'notify', label: notifyUnreadCount(notifyLog) > 0 ? `${t('tabNotify')} (${notifyUnreadCount(notifyLog)})` : t('tabNotify') },
-    { id: 'panels', label: t('tabPanels') },
-    { id: 'trash', label: `${t('tabTrash')} (${trash.length})` },
-  ];
+  const tabs = buildTabs({ t, sessions, trash, notifyLog, notifyUnreadCount });
 
   if (loadError && !boot) {
     return React.createElement(
