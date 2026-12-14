@@ -35,6 +35,14 @@ interface Window {
 }
 
 /**
+ * Safari / 旧 WebKit 前缀的 AudioContext：提示音合成按 `AudioContext ?? webkitAudioContext` 取构造器，
+ * 两边都不存在时静默跳过播放。
+ */
+interface Window {
+  webkitAudioContext?: typeof AudioContext;
+}
+
+/**
  * Electron 主进程在 process 上挂了 resourcesPath（@types/node 不声明）。
  * 宿主版本探测只读这一个字段，缺失时按「探测不到」处理。
  */
