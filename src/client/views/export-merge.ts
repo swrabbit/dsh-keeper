@@ -1,0 +1,32 @@
+/**
+ * 合并导出：把多个会话的导出内容拼成一个文件（保留各自标题分隔）。
+ */
+export function mergeExportBodies(bodies, format, labels) {
+  const values = (Array.isArray(bodies) ? bodies : [])
+    .map((item) => String(item == null ? '' : item))
+    .filter((item) => item !== '');
+  if (values.length === 0) return '';
+  if (format === 'jsonl') return values.join('\n');
+  if (format === 'txt') return values.join('\n\n' + '='.repeat(64) + '\n\n');
+  if (format === 'html') {
+    return values
+      .map((item) => item.replace(/^<!doctype[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, ''))
+      .join('\n<hr />\n');
+  }
+  const names = Array.isArray(labels) ? labels.slice(0, values.length) : [];
+  if (names.length === values.length && names.length > 0) {
+    const toc = [`# 合并导出（${names.length} 个会话）`, '', '## 目录', ''];
+    for (let index = 0; index < names.length; index += 1) {
+      const label = String(names[index] == null ? '' : names[index]).replace(/[\[\]]/g, '').trim() || `会话 ${index + 1}`;
+      toc.push(`- [${label}](#dsh-keeper-session-${index + 1})`);
+    }
+    toc.push('', '---', '');
+    const anchored = values.map((item, index) => {
+      const id = `dsh-keeper-session-${index + 1}`;
+      const html = item.replace(/^#\s+(.+)$/m, (match, title) => `<h1 id="${id}">${title}</h1>`);
+      return html === item ? `<a id="${id}"></a>\n\n${item}` : html;
+    });
+    return `${toc.join('\n')}\n\n${anchored.join('\n\n---\n\n')}`.trimEnd() + '\n';
+  }
+  return values.join('\n\n---\n\n');
+}

@@ -54,8 +54,12 @@ const hostSrc = hostParts
   .replace(/^export\s+/gm, '');
 
 function extractConst(source, name) {
-  const start = source.indexOf(`const ${name} =`);
-  if (start < 0) throw new Error(`missing const ${name}`);
+  /* 模块化成 TS 源码后，esbuild 打出的顶层声明可能是 var，这里三种声明关键字都认。 */
+  const start = ['const', 'let', 'var']
+    .map((kw) => source.indexOf(`${kw} ${name} =`))
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
+  if (start === undefined) throw new Error(`missing const ${name}`);
   const end = source.indexOf(';', start);
   if (end < 0) throw new Error(`unterminated const ${name}`);
   return source.slice(start, end + 1);
