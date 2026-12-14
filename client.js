@@ -25,6 +25,7 @@ import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { createPanelActions } from './src/client/panel/panel-actions.js';
+import { createNotifyActions } from './src/client/panel/notify-actions.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
@@ -277,19 +278,6 @@ function SidebarLauncher(props) {
   const Boundary = getIconBoundary();
   return React.createElement(Boundary, { fallback }, React.createElement(component, { size, active: false }));
 }/* ---------------------------------------------------------------- dialogs */
-
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    try {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-      reader.onerror = () => reject(reader.error || new Error('read failed'));
-      reader.readAsDataURL(file);
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
 
 /* --- quick jump palette (vanilla DOM; react-dom is not available in the plugin bundle) --- */
 
@@ -2270,64 +2258,32 @@ function openNotifyHelpCard(options) {
     updatesOnly,
   });
 
-
-  const updateNotify = (patch) => {
-    const current = normalizeNotifySettings(
-      boot && boot.state && boot.state.settings ? boot.state.settings.notifications : null,
-    );
-    const next = normalizeNotifySettings({ ...current, ...patch });
-    setBoot((previous) =>
-      previous
-        ? {
-            ...previous,
-            state: {
-              ...previous.state,
-              settings: { ...((previous.state && previous.state.settings) || {}), notifications: next },
-            },
-          }
-        : previous,
-    );
-    if (notifySaveTimerRef.current) clearTimeout(notifySaveTimerRef.current);
-    notifySaveTimerRef.current = setTimeout(() => {
-      notifySaveTimerRef.current = null;
-      bridge.api('saveSettings', { settings: { notifications: next } }).catch((error) => {
-        setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)) });
-      });
-    }, 220);
-  };
-
-  const resetNotify = async () => {
-    const previous = normalizeNotifySettings(notifySettings);
-    if (notifySaveTimerRef.current) {
-      clearTimeout(notifySaveTimerRef.current);
-      notifySaveTimerRef.current = null;
-    }
-    const defaults = normalizeNotifySettings(null);
-    setBoot((previousBoot) =>
-      previousBoot
-        ? {
-            ...previousBoot,
-            state: {
-              ...previousBoot.state,
-              settings: { ...((previousBoot.state && previousBoot.state.settings) || {}), notifications: defaults },
-            },
-          }
-        : previousBoot,
-    );
-    try {
-      await bridge.api('saveSettings', { settings: { notifications: defaults } });
-      setToast({ text: t('notifyResetDone'), undoValue: { kind: 'notify', settings: previous } });
-    } catch (error) {
-      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)) });
-    }
-  };
-
-  // Status feedback on the notification page uses the shared top-center note
-  // (same as the plugin page's 全部显示 / save actions), not the bottom toast.
-  const notifyNote = (target, text, tone) => {
-    if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
-    else setToast({ text });
-  };
+  // 通知动作（设置补丁与防抖保存 / 恢复默认 / 顶部提示 / 权限 / 测试通知 / 提示音）收在 notify-actions。
+  const {
+    notifyNote,
+    updateNotify,
+    resetNotify,
+    grantNotifications,
+    recheckNotifications,
+    sendTestNotification,
+    previewNotifySound,
+    pickNotifySound,
+    uploadNotifySound,
+    clearNotifySound,
+  } = createNotifyActions({
+    t,
+    bridge,
+    boot,
+    notifySettings,
+    setBoot,
+    setToast,
+    setNotifyBusy,
+    setNotifyPermission,
+    notifyOpenSession,
+    notifySaveTimerRef,
+    notifyFileRef,
+    pendingSoundGroupRef,
+  });
 
   // 导出动作（单会话 / 合并 / 统计 CSV）收在 export-actions，工厂每次渲染重建以读到最新 state。
   const {
@@ -2363,99 +2319,6 @@ function openNotifyHelpCard(options) {
     notifyNote,
     stats,
   });
-
-  const grantNotifications = async (event) => {
-    setNotifyBusy(true);
-    try {
-      const permission = await requestNotificationPermission();
-      setNotifyPermission(permission);
-      if (permission === 'granted') notifyNote(event && event.currentTarget, t('notifyPermissionGrantedToast'), 'success');
-      else if (permission === 'denied') notifyNote(event && event.currentTarget, t('notifyPermissionDeniedToast'), 'warning');
-    } finally {
-      setNotifyBusy(false);
-    }
-  };
-
-  const recheckNotifications = (event) => {
-    const next = notificationPermission();
-    setNotifyPermission(next);
-    const text = next === 'granted'
-      ? t('notifyPermissionGrantedToast')
-      : next === 'denied' ? t('notifyRecheckDenied') : t('notifyRecheckDefault');
-    notifyNote(event && event.currentTarget, text, next === 'granted' ? 'success' : 'warning');
-    return next;
-  };
-
-  const sendTestNotification = (event) => {
-    const title = t('notifyTestTitle');
-    const body = t('notifyTestBody');
-    const delivered = showDesktopNotification(title, body, 'dsh-keeper-test', () => notifyOpenSession(''));
-    notifyNote(
-      event && event.currentTarget,
-      delivered ? t('notifyTestSent') : t('notifyTestFailed'),
-      delivered ? 'warning' : 'error',
-    );
-    // The test button is a preview: it always pops the notification and plays the
-    // tone, even while every reminder channel is switched off.
-    void playNotificationSound(bridge, 'done', { ...notifySettings, enabled: true, system: true, sound: 'system' });
-  };
-
-  const previewNotifySound = (kind) => {
-    void playNotificationSound(bridge, kind === 'error' || kind === 'stopped' ? 'error' : 'done', notifySettings);
-  };
-
-  const pickNotifySound = (group) => {
-    pendingSoundGroupRef.current = group;
-    const input = notifyFileRef.current;
-    if (!input) return;
-    input.value = '';
-    input.click();
-  };
-
-  const uploadNotifySound = async (group, file) => {
-    if (!file) return;
-    if (typeof file.size === 'number' && file.size > 2 * 1024 * 1024) {
-      notifyNote(null, t('notifySoundTooLarge'), true);
-      return;
-    }
-    setNotifyBusy(true);
-    try {
-      const data = await readFileAsBase64(file);
-      const result = await bridge.api('saveNotificationSound', { kind: group, name: file.name, data });
-      const nextSounds = {
-        ...notifySettings.sounds,
-        [group]: { name: result && result.name ? result.name : file.name },
-      };
-      await updateNotify({ sounds: nextSounds });
-      notifyNote(null, t('notifySoundSaved'));
-      void playNotificationSound(bridge, group === 'interrupt' ? 'error' : 'done', {
-        ...notifySettings,
-        sounds: nextSounds,
-      });
-    } catch (error) {
-      setToast({
-        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)),
-      });
-    } finally {
-      setNotifyBusy(false);
-    }
-  };
-
-  const clearNotifySound = async (group) => {
-    setNotifyBusy(true);
-    try {
-      await bridge.api('clearNotificationSound', { kind: group });
-      const nextSounds = { ...notifySettings.sounds, [group]: { name: '' } };
-      await updateNotify({ sounds: nextSounds });
-      notifyNote(null, t('notifySoundResetDone'));
-    } catch (error) {
-      setToast({
-        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)),
-      });
-    } finally {
-      setNotifyBusy(false);
-    }
-  };
 
   const tabs = buildTabs({ t, sessions, trash, notifyLog, notifyUnreadCount });
 
