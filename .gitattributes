@@ -1,0 +1,17 @@
+# 统一换行：仓库内文本一律按 LF 存储与检出。
+#
+# 原因：Windows 上 core.autocrlf=true 的默认配置会把源码 checkout 成 CRLF，
+# 让「同一份提交在不同机器上构建出不同产物」（内联 CSS 的 \r 会让 dist/client.js
+# 大 1.9 kB），也会让按行切分源码的测试失配。显式声明后，clone 出来就是 LF。
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.tgz binary
+*.zstd binary
