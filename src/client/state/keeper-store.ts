@@ -93,6 +93,31 @@ export function useKeeperStore(bridge) {
   const [notifyCollapsed, setNotifyCollapsed] = React.useState(() => readUiPrefs().notifyCollapsed === true);
   const [notifyHint, setNotifyHint] = React.useState(null);
 
+  // 搜索抽屉域：开关与关闭动画、抽屉矩形、查询条件与结果，以及中止请求用的两个 ref。
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchClosing, setSearchClosing] = React.useState(false);
+  const [searchRect, setSearchRect] = React.useState(null);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchWorkspace, setSearchWorkspace] = React.useState('all');
+  const [searchDays, setSearchDays] = React.useState(0);
+  const [searchRoles, setSearchRoles] = React.useState('all');
+  const [searchBusy, setSearchBusy] = React.useState(false);
+  const [searchTouched, setSearchTouched] = React.useState(false);
+  const [searchMatches, setSearchMatches] = React.useState([]);
+  const [searchScanned, setSearchScanned] = React.useState(0);
+  const [searchTruncated, setSearchTruncated] = React.useState(false);
+  // 每次搜索自增，用于丢弃过期响应；查询条件签名用来判断是否需要重扫。
+  const searchAbortRef = React.useRef(0);
+  const searchSigRef = React.useRef('');
+
+  // 统计抽屉域：统计范围（天）、工作区、指标、开关、关闭动画中间态与抽屉矩形。
+  const [statsRange, setStatsRange] = React.useState(0);
+  const [statsWorkspace, setStatsWorkspace] = React.useState('all');
+  const [statsMetric, setStatsMetric] = React.useState('size');
+  const [statsOpen, setStatsOpen] = React.useState(false);
+  const [statsClosing, setStatsClosing] = React.useState(false);
+  const [statsRect, setStatsRect] = React.useState(null);
+
   // 自动整理域：预览弹层的开关、预演结果、勾选集合、执行中与执行结果。
   const [autoCleanOpen, setAutoCleanOpen] = React.useState(false);
   const [autoCleanDraft, setAutoCleanDraft] = React.useState(null);
@@ -229,5 +254,43 @@ export function useKeeperStore(bridge) {
     setAutoCleanBusy,
     autoCleanResult,
     setAutoCleanResult,
+    statsRange,
+    setStatsRange,
+    statsWorkspace,
+    setStatsWorkspace,
+    statsMetric,
+    setStatsMetric,
+    statsOpen,
+    setStatsOpen,
+    statsClosing,
+    setStatsClosing,
+    statsRect,
+    setStatsRect,
+    searchOpen,
+    setSearchOpen,
+    searchClosing,
+    setSearchClosing,
+    searchRect,
+    setSearchRect,
+    searchQuery,
+    setSearchQuery,
+    searchWorkspace,
+    setSearchWorkspace,
+    searchDays,
+    setSearchDays,
+    searchRoles,
+    setSearchRoles,
+    searchBusy,
+    setSearchBusy,
+    searchTouched,
+    setSearchTouched,
+    searchMatches,
+    setSearchMatches,
+    searchScanned,
+    setSearchScanned,
+    searchTruncated,
+    setSearchTruncated,
+    searchAbortRef,
+    searchSigRef,
   };
 }

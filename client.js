@@ -17,6 +17,9 @@ import { showDesktopNotification, startNotifier } from './src/client/views/notif
 
 import { mergeExportBodies } from './src/client/views/export-merge.js';
 import { TrashTab } from './src/client/views/trash/trash-tab.js';
+import { StatsTab } from './src/client/views/stats/stats-tab.js';
+import { SearchBody } from './src/client/views/sessions/sessions-search.js';
+import { SessionsTab, GROUP_ANIM_MS } from './src/client/views/sessions/sessions-tab.js';
 import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
@@ -59,12 +62,6 @@ const MORE_ROW_MARKER = 'data-dsh-keeper-more-row';
 /** The built-in [plugins] entry is hard-pinned by the host; we hide it via CSS. */
 const PLUGINS_PANEL_ID = 'plugins';
 
-/** Sort choices for the sessions toolbar, in display order (labels via t). */
-const SORT_OPTIONS = [
-  { id: 'updated', key: 'sortUpdated' },
-  { id: 'size', key: 'sortSize' },
-  { id: 'title', key: 'sortTitle' },
-];
 
 /* ------------------------------------------------ session row hover preview */
 
@@ -547,33 +544,51 @@ function openNotifyHelpCard(options) {
     setAutoCleanBusy,
     autoCleanResult,
     setAutoCleanResult,
+    statsRange,
+    setStatsRange,
+    statsWorkspace,
+    setStatsWorkspace,
+    statsMetric,
+    setStatsMetric,
+    statsOpen,
+    setStatsOpen,
+    statsClosing,
+    setStatsClosing,
+    statsRect,
+    setStatsRect,
+    searchOpen,
+    setSearchOpen,
+    searchClosing,
+    setSearchClosing,
+    searchRect,
+    setSearchRect,
+    searchQuery,
+    setSearchQuery,
+    searchWorkspace,
+    setSearchWorkspace,
+    searchDays,
+    setSearchDays,
+    searchRoles,
+    setSearchRoles,
+    searchBusy,
+    setSearchBusy,
+    searchTouched,
+    setSearchTouched,
+    searchMatches,
+    setSearchMatches,
+    searchScanned,
+    setSearchScanned,
+    searchTruncated,
+    setSearchTruncated,
+    searchAbortRef,
+    searchSigRef,
   } = useKeeperStore(bridge);
-  const [statsRange, setStatsRange] = React.useState(0);
-  const [statsWorkspace, setStatsWorkspace] = React.useState('all');
-  const [statsMetric, setStatsMetric] = React.useState('size');
-  const [statsOpen, setStatsOpen] = React.useState(false);
-  const [statsClosing, setStatsClosing] = React.useState(false);
-  const [statsRect, setStatsRect] = React.useState(null);
   const statsBtnRef = React.useRef(null);
   const statsCloseTimerRef = React.useRef(null);
   const drawerTipTimerRef = React.useRef(null);
   const drawerTipPosRef = React.useRef({ x: 0, y: 0 });
-  const [searchOpen, setSearchOpen] = React.useState(false);
-  const [searchClosing, setSearchClosing] = React.useState(false);
-  const [searchRect, setSearchRect] = React.useState(null);
   const searchBtnRef = React.useRef(null);
   const searchCloseTimerRef = React.useRef(null);
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [searchWorkspace, setSearchWorkspace] = React.useState('all');
-  const [searchDays, setSearchDays] = React.useState(0);
-  const [searchRoles, setSearchRoles] = React.useState('all');
-  const [searchBusy, setSearchBusy] = React.useState(false);
-  const [searchTouched, setSearchTouched] = React.useState(false);
-  const [searchMatches, setSearchMatches] = React.useState([]);
-  const [searchScanned, setSearchScanned] = React.useState(0);
-  const [searchTruncated, setSearchTruncated] = React.useState(false);
-  const searchAbortRef = React.useRef(0);
-  const searchSigRef = React.useRef('');
   React.useEffect(() => {
     if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
     return bridge.subscribeShortcutKeys((keys) => setQjKeys(Array.isArray(keys) ? keys : []));
@@ -1574,231 +1589,6 @@ function openNotifyHelpCard(options) {
       }
     : null;
 
-  const searchWorkspaceOptions = (() => {
-    const map = new Map();
-    for (const session of sessions) {
-      const id = session && session.workspaceId;
-      if (!id) continue;
-      if (!map.has(id)) map.set(id, session.workspaceTitle || id);
-    }
-    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
-  })();
-
-  const searchGroups = (() => {
-    if (searchMatches.length === 0) return [];
-    const bySession = new Map();
-    for (const match of searchMatches) {
-      if (!match || typeof match.sessionId !== 'string') continue;
-      if (!bySession.has(match.sessionId)) bySession.set(match.sessionId, []);
-      bySession.get(match.sessionId).push(match);
-    }
-    return Array.from(bySession.entries()).map(([sessionId, matches]) => ({
-      sessionId,
-      matches,
-      session: sessions.find((session) => session.id === sessionId) || null,
-    }));
-  })();
-
-  const searchMetaText = (session, count) => {
-    const workspace = session ? session.workspaceTitle || session.workspaceId || '' : '';
-    const time = session ? fmtStamp(session.updatedAt) : '';
-    return t('searchSessionMeta')
-      .replace('{workspace}', workspace)
-      .replace('{time}', time)
-      .replace('{n}', String(count));
-  };
-
-  const highlightSearch = (text, query) => {
-    const needle = String(query || '').trim();
-    if (!needle) return text;
-    const lower = String(text).toLowerCase();
-    const target = needle.toLowerCase();
-    const parts = [];
-    let cursor = 0;
-    let at = lower.indexOf(target);
-    let key = 0;
-    while (at !== -1) {
-      if (at > cursor) parts.push(String(text).slice(cursor, at));
-      parts.push(React.createElement('mark', { key: key++ }, String(text).slice(at, at + needle.length)));
-      cursor = at + needle.length;
-      at = lower.indexOf(target, cursor);
-    }
-    if (cursor < String(text).length) parts.push(String(text).slice(cursor));
-    return parts;
-  };
-
-  const renderSearchBody = () =>
-    React.createElement(
-      'div',
-      { className: 'ss-searchbox' },
-      React.createElement(
-        'div',
-        { className: 'ss-searchrow' },
-        React.createElement(SearchIcon, { size: 14 }),
-        React.createElement('input', {
-          value: searchQuery,
-          placeholder: t('searchPlaceholder'),
-          'aria-label': t('searchTitle'),
-          autoFocus: true,
-          onChange: (event) => setSearchQuery(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              void runSearch();
-            }
-          },
-        }),
-        searchBusy
-          ? React.createElement('span', { className: 'spinner', 'aria-hidden': 'true' })
-          : null,
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-searchfilters' },
-        React.createElement(MenuSelect, {
-          value: searchWorkspace,
-          options: [{ id: 'all', label: t('statsWorkspaceAll') }].concat(
-            searchWorkspaceOptions.map((option) => ({ id: option.id, label: option.title })),
-          ),
-          onChange: setSearchWorkspace,
-          ariaLabel: t('statsWorkspace'),
-        }),
-        ...[
-          { days: 0, label: t('searchAllTime') },
-          { days: 7, label: t('searchTime7') },
-          { days: 30, label: t('searchTime30') },
-        ].map((option) =>
-          React.createElement(
-            'button',
-            {
-              key: option.days,
-              type: 'button',
-              className: cx('ss-searchchip', searchDays === option.days && 'active'),
-              onClick: () => setSearchDays(option.days),
-            },
-            option.label,
-          ),
-        ),
-        React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: cx('ss-searchchip', searchRoles === 'user' && 'active'),
-            title: t('searchRolesUser'),
-            onClick: () => setSearchRoles(searchRoles === 'user' ? 'all' : 'user'),
-          },
-          t('searchRolesUser'),
-        ),
-      ),
-      React.createElement('div', { className: 'ss-searchhint' }, t('searchHint')),
-      searchBusy
-        ? React.createElement(
-            'div',
-            { className: 'ss-searchstatus' },
-            React.createElement('span', { className: 'spinner', 'aria-hidden': 'true' }),
-            t('searchScanning'),
-            searchScanned > 0 ? ' · ' + t('searchScanned').replace('{n}', String(searchScanned)) : '',
-            React.createElement(
-              'button',
-              { type: 'button', className: 'ss-btn quiet', onClick: cancelSearch },
-              t('cancel'),
-            ),
-          )
-        : null,
-      searchTouched && !searchBusy
-        ? React.createElement(
-            'div',
-            { className: 'ss-searchsummary' },
-            React.createElement(
-              'span',
-              null,
-              t('searchSummary')
-                .replace('{n}', String(searchMatches.length))
-                .replace('{m}', String(searchGroups.length)),
-            ),
-            searchScanned > 0
-              ? React.createElement('span', null, t('searchScanned').replace('{n}', String(searchScanned)))
-              : null,
-            searchTruncated
-              ? React.createElement('div', { className: 'ss-searchtruncated' }, t('searchTruncated'))
-              : null,
-          )
-        : null,
-      searchTouched && !searchBusy && searchGroups.length > 0
-        ? React.createElement(
-            'div',
-            { className: 'ss-searchgroups' },
-            ...searchGroups.map((group) =>
-              React.createElement(
-                'div',
-                { className: 'ss-searchgroup', key: group.sessionId },
-                React.createElement(
-                  'div',
-                  { className: 'ss-searchgrouphead' },
-                  React.createElement('span', { className: 'dot', 'aria-hidden': 'true' }),
-                  React.createElement(
-                    'span',
-                    { className: 't' },
-                    group.session ? group.session.title || group.session.id : group.sessionId,
-                  ),
-                  React.createElement('span', { className: 'meta' }, searchMetaText(group.session, group.matches.length)),
-                ),
-                React.createElement(
-                  'div',
-                  { className: 'ss-searchhits' },
-                  ...group.matches.map((match, index) =>
-                    React.createElement(
-                      'div',
-                      {
-                        className: 'ss-searchhit',
-                        key: index,
-                        role: 'button',
-                        tabIndex: 0,
-                        onClick: group.session
-                          ? () => {
-                              closeSearch();
-                              openSessionSafe(group.sessionId);
-                            }
-                          : undefined,
-                        onKeyDown: group.session
-                          ? (event) => {
-                              if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault();
-                                closeSearch();
-                                openSessionSafe(group.sessionId);
-                              }
-                            }
-                          : undefined,
-                      },
-                      React.createElement(
-                        'span',
-                        { className: 'role ' + (match.role === 'user' ? 'user' : 'assistant') },
-                        match.role === 'user' ? t('searchRoleUser') : t('searchRoleAssistant'),
-                      ),
-                      React.createElement('span', { className: 'txt' }, highlightSearch(match.snippet, searchQuery)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : null,
-      searchTouched && !searchBusy && searchGroups.length === 0
-        ? React.createElement(
-            'div',
-            { className: 'ss-searchempty' },
-            React.createElement('h4', null, t('searchEmpty')),
-            React.createElement('div', null, t('searchEmptyHint')),
-          )
-        : null,
-      React.createElement(
-        'div',
-        { className: 'ss-searchfoot' },
-        React.createElement('span', null, t('searchFoot')),
-        React.createElement('span', { className: 'right' }, t('searchEscHint')),
-      ),
-    );
-
   const statsScrimStyle = statsRect
     ? { top: statsRect.top, left: statsRect.left, width: statsRect.width, height: statsRect.height }
     : null;
@@ -2485,7 +2275,6 @@ function openNotifyHelpCard(options) {
     });
   };
 
-  const GROUP_ANIM_MS = 280;
   const clearGroupTimer = (key) => {
     const timer = groupTimersRef.current.get(key);
     if (timer !== undefined) {
@@ -2768,488 +2557,6 @@ function openNotifyHelpCard(options) {
   };
 
   const workspaceIds = (workspace) => (workspace.sessions ?? []).map((session) => session.id);
-
-  const renderSessionRow = (session, groupTitle = '') => {
-    const checked = selected.has(session.id);
-    const isArchived = Boolean(session.archived);
-  const previewActions = [
-    t('open'),
-    isArchived ? t('unarchive') : t('archive'),
-    listDeleteLabel,
-    t('exportAction'),
-  ].join(' / ');
-    return React.createElement(
-      'div',
-      { key: session.id, className: cx('ss-row', checked && 'selected') },
-      React.createElement('input', {
-        type: 'checkbox',
-        className: 'ss-check',
-        checked,
-        onChange: () => toggleSelect(session.id),
-        'aria-label': session.title,
-      }),
-      React.createElement(
-        'div',
-        {
-          className: 'ss-rowmain',
-          onMouseEnter: rowPreviewEnabled
-            ? (event) => scheduleRowPreview(event, session, t, groupTitle, previewActions, rowPreviewPref.delay)
-            : undefined,
-          onMouseMove: moveRowPreview,
-          onMouseLeave: hideRowPreview,
-        },
-        React.createElement(
-          'button',
-          {
-            type: 'button',
-            className: 'ss-rowtitle',
-            onClick: () => openSessionSafe(session.id),
-          },
-          session.title || session.id,
-        ),
-        React.createElement(
-          'div',
-          { className: 'ss-rowmeta' },
-          React.createElement('span', null, fmtWhen(session.updatedAt)),
-          React.createElement('span', null, t('messagesN').replace('{n}', String(session.messageCount ?? 0))),
-          React.createElement('span', null, fmtBytes(session.sizeBytes)),
-          session.running ? React.createElement('span', { className: 'ss-badge running' }, t('running')) : null,
-          isArchived ? React.createElement('span', { className: 'ss-badge archived' }, t('archived')) : null,
-          session.blank ? React.createElement('span', { className: 'ss-badge blank' }, t('blank')) : null,
-        ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-rowactions' },
-        React.createElement(
-          Tip,
-          { text: t('openSessionHint') },
-          React.createElement(
-            'button',
-            { type: 'button', className: 'ss-iconbtn', onClick: () => openSessionSafe(session.id) },
-            t('open'),
-          ),
-        ),
-        isArchived
-          ? React.createElement(
-              Tip,
-              { text: t('unarchiveSessionHint') },
-              React.createElement(
-                'button',
-                {
-                  type: 'button',
-                  className: 'ss-iconbtn',
-                  disabled: busy,
-                  onClick: () => run(async () => {
-                    await bridge.api('unarchiveSessions', { sessionIds: [session.id] });
-                    return t('restoredMsg').replace('{n}', '1');
-                  }),
-                },
-                t('unarchive'),
-              ),
-            )
-          : React.createElement(
-              Tip,
-              { text: t('archiveSessionHint') },
-              React.createElement(
-                'button',
-                {
-                  type: 'button',
-                  className: 'ss-iconbtn',
-                  disabled: busy,
-                  onClick: () => archiveSessions([session.id]),
-                },
-                t('archive'),
-              ),
-            ),
-        React.createElement(
-          Tip,
-          { text: session.running ? t('runningHint') : listDeleteHint },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-iconbtn',
-              disabled: busy || session.running,
-              onClick: () => deleteSessionsFromList([session.id]),
-            },
-            listDeleteLabel,
-          ),
-        ),
-        React.createElement(
-          Tip,
-          { text: t('exportSessionHint') },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-iconbtn',
-              disabled: busy,
-              onClick: (event) => openExport(session, event),
-            },
-            t('exportAction'),
-          ),
-        ),
-      ),
-    );
-  };
-
-  const renderSessionsTab = () =>
-    React.createElement(
-      'div',
-      null,
-      React.createElement(
-        'div',
-        { className: 'ss-toolbar ss-sessiontoolbar' },
-        React.createElement('input', {
-          className: 'ss-input',
-          type: 'search',
-          placeholder: t('quickJumpPlaceholder'),
-          value: query,
-          onChange: (event) => setQuery(event.target.value),
-        }),
-        React.createElement(
-          'div',
-          {
-            className: 'ss-menuwrap',
-            onKeyDown: (event) => {
-              if (event.key === 'Escape') setSortOpen(false);
-            },
-          },
-          React.createElement(
-            Tip,
-            { text: t('sortLabel') },
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'ss-menu-btn',
-                'aria-haspopup': 'menu',
-                'aria-expanded': sortOpen ? 'true' : 'false',
-                onClick: () => setSortOpen((open) => !open),
-              },
-              t((SORT_OPTIONS.find((option) => option.id === sort) || SORT_OPTIONS[0]).key),
-              React.createElement(ChevronDownIcon, { size: 14, className: 'ss-menu-chevron' }),
-            ),
-          ),
-          sortOpen
-            ? React.createElement('div', { className: 'ss-menu-backdrop', onMouseDown: () => setSortOpen(false) })
-            : null,
-          sortOpen
-            ? React.createElement(
-                'div',
-                { className: 'ss-menu', role: 'menu' },
-                SORT_OPTIONS.map((option) =>
-                  React.createElement(
-                    'button',
-                    {
-                      key: option.id,
-                      type: 'button',
-                      role: 'menuitemradio',
-                      'aria-checked': sort === option.id ? 'true' : 'false',
-                      className: 'ss-menu-item',
-                      onClick: () => {
-                        setSort(option.id);
-                        setSortOpen(false);
-                      },
-                    },
-                    t(option.key),
-                    sort === option.id
-                      ? React.createElement(MenuCheckIcon, { size: 14, className: 'ss-menu-check' })
-                      : null,
-                  ),
-                ),
-              )
-            : null,
-        ),
-        React.createElement(
-          'div',
-          { className: 'ss-sessionactions' },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-btn quiet ss-iconbtn',
-              disabled: busy,
-              'aria-label': t('refresh'),
-              onClick: (event) => {
-                refresh();
-                notifyNote(event.currentTarget, t('refreshed'));
-              },
-            },
-            React.createElement(RefreshIcon, { size: 14 }),
-          ),
-          React.createElement(
-            Tip,
-            { text: t('searchEntry') },
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                ref: searchBtnRef,
-                className: 'ss-btn quiet ss-iconbtn' + (searchOpen ? ' ss-activebtn' : ''),
-                'aria-label': t('searchEntry'),
-                'aria-expanded': searchOpen ? 'true' : 'false',
-                onClick: () => {
-                  if (searchOpen) closeSearch();
-                  else openSearch();
-                },
-              },
-              React.createElement(SearchIcon, { size: 15 }),
-            ),
-          ),
-          React.createElement(
-            Tip,
-            { text: t('tabStats') },
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                ref: statsBtnRef,
-                className: 'ss-btn quiet ss-iconbtn' + (statsOpen ? ' ss-activebtn' : ''),
-                'aria-label': t('tabStats'),
-                'aria-expanded': statsOpen ? 'true' : 'false',
-                onClick: () => {
-                  if (statsOpen) closeStats();
-                  else openStats();
-                },
-              },
-              React.createElement(ChartIcon, { size: 15 }),
-            ),
-          ),
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-btn quiet ss-icontextbtn',
-              title: t('quickJump')
-                + (qjKeys.length > 0 ? ' (' + formatShortcutKeys(qjKeys) + ')' : '')
-                + ' · '
-                + t('quickJumpKeysHint'),
-              onClick: () => {
-                if (bridge && typeof bridge.quickJump === 'function') bridge.quickJump();
-              },
-            },
-            React.createElement(JumpIcon, { size: 15 }),
-            t('quickJump'),
-          ),
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-btn',
-              disabled: busy,
-              onClick: openAutoClean,
-            },
-            t('autoClean'),
-            autoCleanBadgeCount > 0
-              ? React.createElement(
-                  'span',
-                  { className: 'ss-btnbadge' },
-                  autoCleanBadgeCount > 99 ? '99+' : String(autoCleanBadgeCount),
-                )
-              : null,
-          ),
-        ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-sessionfilters' },
-        React.createElement(
-          'div',
-          { className: 'ss-scopefilter', role: 'group', 'aria-label': t('sessionFilterLabel') },
-        [
-          ['all', t('scopeAll')],
-          ['running', t('running')],
-          ['archived', t('archived')],
-          ['blank', t('blank')],
-        ].map(([id, label]) =>
-          React.createElement(
-            'button',
-            {
-              key: id,
-              type: 'button',
-              className: cx('ss-chip', sessionStatusFilter === id && 'active'),
-              'aria-pressed': sessionStatusFilter === id ? 'true' : 'false',
-              onClick: () => setSessionStatusFilter((current) => (current === id ? 'all' : id)),
-            },
-            label,
-          ),
-        ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-sessionssummary ss-kpis' },
-        selected.size > 0
-          ? React.createElement(
-              React.Fragment,
-              null,
-              React.createElement('b', null, t('selectedN').replace('{n}', String(selected.size))),
-              React.createElement(
-                'span',
-                null,
-                fmtBytes(
-                  sessions
-                    .filter((session) => selected.has(session.id))
-                    .reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0),
-                ),
-              ),
-              React.createElement(
-                'span',
-                null,
-                t('workspacesN').replace(
-                  '{n}',
-                  String(
-                    new Set(
-                      sessions
-                        .filter((session) => selected.has(session.id))
-                        .map((session) => session.workspaceTitle || session.workspaceId || '')
-                        .filter(Boolean),
-                    ).size,
-                  ),
-                ),
-              ),
-              React.createElement(
-                Tip,
-                { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
-                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
-              ),
-              React.createElement(
-                Tip,
-                { text: t('archiveSessionHint') },
-                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => archiveSessions([...selected]) }, t('archive')),
-              ),
-              React.createElement(
-                Tip,
-                {
-                  text: sessions.some((session) => selected.has(session.id) && session.running)
-                    ? t('runningHint')
-                    : listDeleteHint,
-                },
-                React.createElement(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'ss-btn tiny',
-                    disabled: busy || sessions.some((session) => selected.has(session.id) && session.running),
-                    onClick: () => deleteSessionsFromList([...selected]),
-                  },
-                  listDeleteLabel,
-                ),
-              ),
-            )
-          : (t('total')
-              .replace('{n}', String(sessions.length))
-              .replace('{size}', fmtBytes(totalSize))
-            + (blankSessions.length > 0
-              ? ' · ' + t('blank') + ' ' + String(blankSessions.length)
-              : '')),
-        ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-card ss-sessioncard' },
-      groups.length === 0
-        ? React.createElement('div', { className: 'ss-empty' }, sessions.length === 0 ? t('noSessions') : t('noVisibleSessions'))
-        : groups.map((group) =>
-            React.createElement(
-              'div',
-              { key: group.id, className: 'ss-group' },
-              React.createElement(
-                'div',
-                { className: 'ss-grouphead' },
-                React.createElement(
-                  Tip,
-                  { text: collapsedGroups.has(groupKeyOf(group)) ? t('expandGroup') : t('collapseGroup') },
-                  React.createElement(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'ss-groupcollapse',
-                      'aria-expanded': collapsedGroups.has(groupKeyOf(group)) ? 'false' : 'true',
-                      onClick: () => toggleGroupCollapsed(groupKeyOf(group)),
-                    },
-                    React.createElement(ChevronDownIcon, {
-                      size: 14,
-                      className: cx('ss-groupcollapse-icon', collapsedGroups.has(groupKeyOf(group)) && 'collapsed'),
-                    }),
-                  ),
-                ),
-                React.createElement('b', null, workspaceDisplayName(group)),
-                React.createElement('span', null, t('workspaceGroup').replace('{n}', String(group.sessions.length))),
-                group.path
-                  ? React.createElement(
-                      'button',
-                      { type: 'button', className: 'ss-chip', onClick: () => openWorkspacePath(group.path) },
-                      t('openPath'),
-                    )
-                  : null,
-                group.path
-                  ? React.createElement(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'ss-chip',
-                        onClick: () => toggleGroupPath(groupKeyOf(group)),
-                      },
-                      visiblePaths.has(groupKeyOf(group)) ? t('hidePath') : t('showPath'),
-                    )
-                  : null,
-                group.path && visiblePaths.has(groupKeyOf(group))
-                  ? React.createElement('span', { className: 'ss-wspath' }, group.path)
-                  : null,
-                React.createElement(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'ss-chip',
-                    style: { marginLeft: 'auto' },
-                    onClick: () =>
-                      groupAllSelected(group)
-                        ? unselectMany(group.sessions.map((session) => session.id))
-                        : selectMany(group.sessions.map((session) => session.id)),
-                  },
-                  t(groupAllSelected(group) ? 'clearAll' : 'selectAll'),
-                ),
-              ),
-              (() => {
-                const groupKey = groupKeyOf(group);
-                const collapsed = collapsedGroups.has(groupKey);
-                if (collapsed && !closingGroups.has(groupKey)) return null;
-                return React.createElement(
-                  'div',
-                  {
-                    className: 'ss-groupanim',
-                    ref: (node) => {
-                      if (!node) {
-                        groupNodeRefs.current.delete(groupKey);
-                        return;
-                      }
-                      groupNodeRefs.current.set(groupKey, node);
-                      if (openingGroupsRef.current.has(groupKey)) {
-                        openingGroupsRef.current.delete(groupKey);
-                        node.style.height = '0px';
-                        void node.offsetHeight;
-                        node.style.height = `${node.scrollHeight}px`;
-                        groupTimersRef.current.set(groupKey, setTimeout(() => {
-                          groupTimersRef.current.delete(groupKey);
-                          if (groupNodeRefs.current.get(groupKey) === node && node.style) node.style.height = '';
-                        }, GROUP_ANIM_MS + 400));
-                      }
-                    },
-                    onTransitionEnd: (event) => {
-                      if (!event || event.target !== event.currentTarget || event.propertyName !== 'height') return;
-                      if (closingGroups.has(groupKey)) finishGroupClose(groupKey);
-                      else if (event.currentTarget.style) event.currentTarget.style.height = '';
-                    },
-                  },
-                  group.sessions.map((session) => renderSessionRow(session, group.title)),
-                );
-              })(),
-            ),
-          ),
-        ),
-    );
 
   const { normalizeName, localeId, localizeText, inventoryItems, inventoryByKey, findInventory, scopesOf, isSessionOnly, scopeTag, scopeMatches, statusMatches, isInternalNode, originKeyOf, originMatches, scopeDetail, presetsDetail, shortSource, ORIGIN_LABELS, panelOrigin, isHostBundle, compatInfo, panelCompatChip, compatDetailNode, updatePhaseLabelKey, updateTagKeyOf } = createPluginCatalog({
     PANEL_ID,
@@ -3724,198 +3031,6 @@ function openNotifyHelpCard(options) {
     }
   };
 
-
-  const renderStatsTab = () => {
-    const metricField = statsMetric === 'messages' ? 'messageCount' : 'sizeBytes';
-    const topRows = statsMetric === 'messages' ? stats.topByMessages : stats.topBySize;
-    const maxTop = topRows.reduce((max, row) => Math.max(max, Number(row[metricField]) || 0), 0) || 1;
-    const workspaceOptions = [];
-    const seenWorkspaces = new Set();
-    for (const session of sessions) {
-      const id = String(session.workspaceId || '');
-      if (!id || seenWorkspaces.has(id)) continue;
-      seenWorkspaces.add(id);
-      workspaceOptions.push({ id, title: session.workspaceTitle || id });
-    }
-    workspaceOptions.sort((a, b) => String(a.title).localeCompare(String(b.title)));
-    const metricValue = (session) =>
-      statsMetric === 'messages'
-        ? String(Number(session.messageCount) || 0)
-        : fmtBytes(Number(session.sizeBytes) || 0);
-    const rangeOptions = [
-      { value: 0, label: t('statsRangeAll') },
-      { value: 7, label: t('statsRange7') },
-      { value: 30, label: t('statsRange30') },
-    ];
-    const kpis = [
-      { label: t('statsTotal'), value: String(stats.total) },
-      { label: t('statsRunning'), value: String(stats.running) },
-      { label: t('statsBlank'), value: String(stats.blank) },
-      { label: t('statsArchived'), value: String(stats.archived) },
-      { label: t('statsSize'), value: fmtBytes(stats.size) },
-      { label: t('statsMessages'), value: String(stats.messages) },
-    ];
-    const topList =
-      stats.total === 0
-        ? React.createElement('div', { className: 'ss-stats-empty' }, t('statsTopEmpty'))
-        : React.createElement(
-            'div',
-            { className: 'ss-stats-toplist' },
-            topRows.map((session) =>
-              React.createElement(
-                'div',
-                { className: 'ss-stats-toprow', key: session.id },
-                React.createElement(
-                  'div',
-                  { className: 'ss-stats-topmain' },
-                  React.createElement('div', { className: 'ss-stats-topname' }, session.title || session.id),
-                  React.createElement(
-                    'div',
-                    { className: 'ss-stats-topmeta' },
-                    `${session.workspaceTitle || session.workspaceId || ''} · ${fmtBytes(Number(session.sizeBytes) || 0)} · ${Number(session.messageCount) || 0} ${t('statsColMessages')}`,
-                  ),
-                  React.createElement(
-                    'div',
-                    { className: 'ss-stats-bar', 'aria-hidden': 'true' },
-                    React.createElement('div', {
-                      className: 'ss-stats-barfill',
-                      style: {
-                        width: `${Math.max(2, Math.round(((Number(session[metricField]) || 0) / maxTop) * 100))}%`,
-                      },
-                    }),
-                  ),
-                ),
-                React.createElement('div', { className: 'ss-stats-topvalue' }, metricValue(session)),
-              ),
-            ),
-          );
-    const workspaceTable =
-      stats.workspaces.length === 0
-        ? null
-        : React.createElement(
-            'div',
-            { className: 'ss-card ss-stats-card' },
-            React.createElement('h4', null, t('statsWorkspaces')),
-            React.createElement(
-              'div',
-              { className: 'ss-stats-tablewrap' },
-              React.createElement(
-                'table',
-                { className: 'ss-stats-table' },
-                React.createElement(
-                  'thead',
-                  null,
-                  React.createElement(
-                    'tr',
-                    null,
-                    [
-                      t('statsColWorkspace'),
-                      t('statsColSessions'),
-                      t('statsColRunning'),
-                      t('statsColSize'),
-                      t('statsColMessages'),
-                      t('statsColLast'),
-                    ].map((label, index) => React.createElement('th', { key: `h${index}` }, label)),
-                  ),
-                ),
-                React.createElement(
-                  'tbody',
-                  null,
-                  stats.workspaces.map((row) =>
-                    React.createElement(
-                      'tr',
-                      { key: row.id || row.title },
-                      React.createElement('td', null, row.title || row.id || '—'),
-                      React.createElement('td', null, String(row.total)),
-                      React.createElement('td', null, String(row.running)),
-                      React.createElement('td', null, fmtBytes(row.size)),
-                      React.createElement('td', null, String(row.messages)),
-                      React.createElement('td', null, fmtWhen(row.lastAt) || '—'),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-    return React.createElement(
-      'div',
-      { className: 'ss-stats' },
-      React.createElement(
-        'div',
-        { className: 'ss-stats-filters' },
-        rangeOptions.map((option) =>
-          React.createElement(
-            'button',
-            {
-              key: `r${option.value}`,
-              type: 'button',
-              className: cx('ss-stats-chip', statsRange === option.value && 'active'),
-              onClick: () => setStatsRange(option.value),
-            },
-            option.label,
-          ),
-        ),
-        React.createElement(MenuSelect, {
-          value: statsWorkspace,
-          options: [{ id: 'all', label: t('statsWorkspaceAll') }].concat(
-            workspaceOptions.map((option) => ({ id: option.id, label: option.title })),
-          ),
-          onChange: setStatsWorkspace,
-          ariaLabel: t('statsWorkspace'),
-        }),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-stats-kpis' },
-        kpis.map((kpi) =>
-          React.createElement(
-            'div',
-            { className: 'ss-stats-kpi', key: kpi.label },
-            React.createElement('div', { className: 'ss-stats-kpivalue' }, kpi.value),
-            React.createElement('div', { className: 'ss-stats-kpilabel' }, kpi.label),
-          ),
-        ),
-      ),
-      React.createElement(
-        'div',
-        { className: 'ss-card ss-stats-card' },
-        React.createElement(
-          'div',
-          { className: 'ss-stats-cardhead' },
-          React.createElement(
-            'h4',
-            null,
-            statsMetric === 'messages' ? t('statsTopMessages') : t('statsTopSize'),
-          ),
-          React.createElement(
-            'div',
-            { className: 'ss-stats-metrics' },
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: cx('ss-stats-chip', statsMetric === 'size' && 'active'),
-                onClick: () => setStatsMetric('size'),
-              },
-              t('statsSize'),
-            ),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: cx('ss-stats-chip', statsMetric === 'messages' && 'active'),
-                onClick: () => setStatsMetric('messages'),
-              },
-              t('statsMessages'),
-            ),
-          ),
-        ),
-        topList,
-      ),
-      workspaceTable,
-    );
-  };
-
   const tabs = buildTabs({ t, sessions, trash, notifyLog, notifyUnreadCount });
 
   if (loadError && !boot) {
@@ -4028,7 +3143,66 @@ function openNotifyHelpCard(options) {
                     'div',
                     { className: 'ss-tabinner' },
                     tab === 'sessions'
-                      ? renderSessionsTab()
+                      ? React.createElement(SessionsTab, {
+                          t,
+                          bridge,
+                          sessions,
+                          selected,
+                          busy,
+                          listDeleteLabel,
+                          listDeleteHint,
+                          toggleSelect,
+                          openSessionSafe,
+                          rowPreviewEnabled,
+                          scheduleRowPreview,
+                          moveRowPreview,
+                          hideRowPreview,
+                          rowPreviewPref,
+                          run,
+                          archiveSessions,
+                          deleteSessionsFromList,
+                          openExport,
+                          query,
+                          setQuery,
+                          sort,
+                          setSort,
+                          sortOpen,
+                          setSortOpen,
+                          refresh,
+                          notifyNote,
+                          searchBtnRef,
+                          searchOpen,
+                          closeSearch,
+                          openSearch,
+                          statsBtnRef,
+                          statsOpen,
+                          closeStats,
+                          openStats,
+                          qjKeys,
+                          openAutoClean,
+                          autoCleanBadgeCount,
+                          sessionStatusFilter,
+                          setSessionStatusFilter,
+                          blankSessions,
+                          totalSize,
+                          openMergeExport,
+                          groups,
+                          groupKeyOf,
+                          workspaceDisplayName,
+                          openWorkspacePath,
+                          toggleGroupPath,
+                          visiblePaths,
+                          groupAllSelected,
+                          selectMany,
+                          unselectMany,
+                          toggleGroupCollapsed,
+                          collapsedGroups,
+                          closingGroups,
+                          finishGroupClose,
+                          groupNodeRefs,
+                          openingGroupsRef,
+                          groupTimersRef,
+                        })
                       : tab === 'trash'
                         ? React.createElement(TrashTab, {
                             busy,
@@ -4253,7 +3427,31 @@ function openNotifyHelpCard(options) {
                 ),
               ),
             ),
-            React.createElement('div', { className: 'ss-drawerbody' }, renderSearchBody()),
+            React.createElement(
+              'div',
+              { className: 'ss-drawerbody' },
+              React.createElement(SearchBody, {
+                t,
+                sessions,
+                searchQuery,
+                setSearchQuery,
+                runSearch,
+                searchBusy,
+                searchWorkspace,
+                setSearchWorkspace,
+                searchDays,
+                setSearchDays,
+                searchRoles,
+                setSearchRoles,
+                searchScanned,
+                cancelSearch,
+                searchTouched,
+                searchMatches,
+                searchTruncated,
+                closeSearch,
+                openSessionSafe,
+              }),
+            ),
           ),
         )
       : null,
@@ -4322,7 +3520,21 @@ function openNotifyHelpCard(options) {
                 ),
               ),
             ),
-            React.createElement('div', { className: 'ss-drawerbody' }, renderStatsTab()),
+            React.createElement(
+              'div',
+              { className: 'ss-drawerbody' },
+              React.createElement(StatsTab, {
+                t,
+                sessions,
+                stats,
+                statsRange,
+                setStatsRange,
+                statsWorkspace,
+                setStatsWorkspace,
+                statsMetric,
+                setStatsMetric,
+              }),
+            ),
           ),
         )
       : null,
