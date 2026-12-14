@@ -21,6 +21,7 @@ import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
+import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
 import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
@@ -429,12 +430,32 @@ function openNotifyHelpCard(options) {
   const [autoCleanSelected, setAutoCleanSelected] = React.useState(() => new Set());
   const [autoCleanBusy, setAutoCleanBusy] = React.useState(false);
   const [autoCleanResult, setAutoCleanResult] = React.useState(null);
-  // Paint the last snapshot immediately (stale-while-revalidate) instead of an
-  // empty page: bootstrap decodes every session log on the host's first call.
-  const [boot, setBoot] = React.useState(() => readBootstrapCache());
-  const [loadError, setLoadError] = React.useState(null);
-  const [busy, setBusy] = React.useState(false);
-  const [tab, setTab] = React.useState('sessions');
+  // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），
+  // 因为 bootstrap 会在宿主首轮调用时解码全部会话日志。
+  const {
+    boot,
+    setBoot,
+    loadError,
+    setLoadError,
+    busy,
+    setBusy,
+    tab,
+    setTab,
+    selected,
+    setSelected,
+    toast,
+    setToast,
+    toastHovered,
+    setToastHovered,
+    confirm,
+    setConfirm,
+    outcome,
+    setOutcome,
+    tick,
+    setTick,
+    reloadKey,
+    setReloadKey,
+  } = useKeeperStore();
   const [statsRange, setStatsRange] = React.useState(0);
   const [statsWorkspace, setStatsWorkspace] = React.useState('all');
   const [statsMetric, setStatsMetric] = React.useState('size');
@@ -526,15 +547,6 @@ function openNotifyHelpCard(options) {
     const value = readUiPrefs().sessionStatusFilter;
     return value === 'running' || value === 'archived' || value === 'blank' ? value : 'all';
   });
-  const [selected, setSelected] = React.useState(() => new Set());
-  const [toast, setToast] = React.useState(null);
-  // Hovering (or focusing) an undo toast pauses its dismissal timer; moving the
-  // pointer away restarts the full 5s window.
-  const [toastHovered, setToastHovered] = React.useState(false);
-  const [confirm, setConfirm] = React.useState(null);
-  const [outcome, setOutcome] = React.useState(null);
-  const [tick, setTick] = React.useState(0);
-  const [reloadKey, setReloadKey] = React.useState(0);
   const bootJsonRef = React.useRef('');
   const [hidden, setHidden] = React.useState(() => new Set());
   const [inventory, setInventory] = React.useState(null);
