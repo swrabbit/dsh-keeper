@@ -20,6 +20,7 @@ import { TrashTab } from './src/client/views/trash/trash-tab.js';
 import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
+import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
 import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
@@ -500,7 +501,12 @@ function openNotifyHelpCard(options) {
   const [originFilter, setOriginFilter] = React.useState('all');
   const [copiedId, setCopiedId] = React.useState(null);
   const [othersOpen, setOthersOpen] = React.useState(false);
-  const [showBackTop, setShowBackTop] = React.useState(false);
+  const {
+    show: showBackTop,
+    handleScroll: handleRootScroll,
+    backToTop,
+    reset: resetBackTop,
+  } = useBackToTop(() => (tab === 'panels' ? panelsListRef.current : paneRef.current || rootRef.current));
   const rootRef = React.useRef(null);
   const exportAnchorRef = React.useRef(null);
   const panelsListRef = React.useRef(null);
@@ -3884,19 +3890,6 @@ function openNotifyHelpCard(options) {
     );
   }
 
-  const handleRootScroll = (event) => {
-    const top = event && event.currentTarget ? event.currentTarget.scrollTop : 0;
-    const next = top > 480;
-    if (next !== showBackTop) setShowBackTop(next);
-  };
-
-  const backToTop = () => {
-    const node = tab === 'panels' ? panelsListRef.current : paneRef.current || rootRef.current;
-    if (!node) return;
-    if (typeof node.scrollTo === 'function') node.scrollTo({ top: 0, behavior: 'smooth' });
-    else node.scrollTop = 0;
-  };
-
   return React.createElement(
     'div',
     { className: 'ss-root ss-main', ref: rootRef, onScroll: handleRootScroll },
@@ -3973,7 +3966,7 @@ function openNotifyHelpCard(options) {
               onClick: () => {
                 hideRowPreview();
                 setTab(item.id);
-                setShowBackTop(false);
+                resetBackTop();
               },
             },
             item.label,
