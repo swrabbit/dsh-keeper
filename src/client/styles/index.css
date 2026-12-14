@@ -693,9 +693,10 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-notifycard{transition:padding-bottom .38s cubic-bezier(.2,.7,.2,1)}
 .ss-notifycard.ss-notifycard-collapsed{padding-bottom:4px}
 .ss-notifybody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1),opacity .28s ease,visibility 0s linear 0s}
-.ss-notifybodyinner{overflow:hidden;min-height:0}
+.ss-notifybodyinner{overflow:hidden;min-height:0;padding-bottom:3px}
 .ss-notifybody > .ss-notifybodyinner > :first-child{margin-top:0}
 .ss-notifycard.ss-notifycard-collapsed .ss-notifybody{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1),opacity .28s ease,visibility 0s linear .38s}
+.ss-notifycard.ss-notifycard-collapsed .ss-notifybodyinner{padding-bottom:0}
 .ss-notifycount{color:var(--dsw-alias-label-secondary)}
 .ss-notifycount b{color:var(--dsw-alias-state-business-primary);font-weight:600;font-variant-numeric:tabular-nums}
 .ss-settings .ss-kpis{font-size:13px;line-height:22px;gap:10px}
