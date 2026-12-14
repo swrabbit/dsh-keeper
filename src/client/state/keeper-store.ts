@@ -9,6 +9,7 @@
  */
 import { React } from '../core/react.js';
 import { readBootstrapCache } from './bridge.js';
+import { readPrefList, readUiPrefs } from './prefs.js';
 
 /** 面板壳层共享状态：bootstrap 数据、加载错误、忙碌中、当前标签、会话选择、全局提示与对话框。 */
 export function useKeeperStore() {
@@ -23,6 +24,24 @@ export function useKeeperStore() {
   const [outcome, setOutcome] = React.useState(null);
   const [tick, setTick] = React.useState(0);
   const [reloadKey, setReloadKey] = React.useState(0);
+
+  // 会话域：列表过滤、排序、工作区分组折叠，以及分组动画用的几个定时器容器。
+  const [query, setQuery] = React.useState('');
+  const [sort, setSort] = React.useState(() => {
+    const value = readUiPrefs().sort;
+    return value === 'size' || value === 'title' ? value : 'updated';
+  });
+  const [sortOpen, setSortOpen] = React.useState(false);
+  const [visiblePaths, setVisiblePaths] = React.useState(() => new Set(readPrefList('visiblePaths')));
+  const [collapsedGroups, setCollapsedGroups] = React.useState(() => new Set(readPrefList('collapsedGroups')));
+  const [closingGroups, setClosingGroups] = React.useState(() => new Set());
+  const groupTimersRef = React.useRef(new Map());
+  const groupNodeRefs = React.useRef(new Map());
+  const openingGroupsRef = React.useRef(new Set());
+  const [sessionStatusFilter, setSessionStatusFilter] = React.useState(() => {
+    const value = readUiPrefs().sessionStatusFilter;
+    return value === 'running' || value === 'archived' || value === 'blank' ? value : 'all';
+  });
 
   return {
     boot,
@@ -47,5 +66,22 @@ export function useKeeperStore() {
     setTick,
     reloadKey,
     setReloadKey,
+    query,
+    setQuery,
+    sort,
+    setSort,
+    sortOpen,
+    setSortOpen,
+    visiblePaths,
+    setVisiblePaths,
+    collapsedGroups,
+    setCollapsedGroups,
+    closingGroups,
+    setClosingGroups,
+    groupTimersRef,
+    groupNodeRefs,
+    openingGroupsRef,
+    sessionStatusFilter,
+    setSessionStatusFilter,
   };
 }

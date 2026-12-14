@@ -455,6 +455,23 @@ function openNotifyHelpCard(options) {
     setTick,
     reloadKey,
     setReloadKey,
+    query,
+    setQuery,
+    sort,
+    setSort,
+    sortOpen,
+    setSortOpen,
+    visiblePaths,
+    setVisiblePaths,
+    collapsedGroups,
+    setCollapsedGroups,
+    closingGroups,
+    setClosingGroups,
+    groupTimersRef,
+    groupNodeRefs,
+    openingGroupsRef,
+    sessionStatusFilter,
+    setSessionStatusFilter,
   } = useKeeperStore();
   const [statsRange, setStatsRange] = React.useState(0);
   const [statsWorkspace, setStatsWorkspace] = React.useState('all');
@@ -515,7 +532,6 @@ function openNotifyHelpCard(options) {
     if (typeof pending.query === 'string') setQuery(pending.query);
     if (typeof pending.panelQuery === 'string') setPanelQuery(pending.panelQuery);
   }, []);
-  const [query, setQuery] = React.useState('');
   const [panelQuery, setPanelQuery] = React.useState('');
   const [scopeFilter, setScopeFilter] = React.useState('all');
   const [statusFilter, setStatusFilter] = React.useState('all');
@@ -532,21 +548,6 @@ function openNotifyHelpCard(options) {
   const exportAnchorRef = React.useRef(null);
   const panelsListRef = React.useRef(null);
   const paneRef = React.useRef(null);
-  const [sort, setSort] = React.useState(() => {
-    const value = readUiPrefs().sort;
-    return value === 'size' || value === 'title' ? value : 'updated';
-  });
-  const [sortOpen, setSortOpen] = React.useState(false);
-  const [visiblePaths, setVisiblePaths] = React.useState(() => new Set(readPrefList('visiblePaths')));
-  const [collapsedGroups, setCollapsedGroups] = React.useState(() => new Set(readPrefList('collapsedGroups')));
-  const [closingGroups, setClosingGroups] = React.useState(() => new Set());
-  const groupTimersRef = React.useRef(new Map());
-  const groupNodeRefs = React.useRef(new Map());
-  const openingGroupsRef = React.useRef(new Set());
-  const [sessionStatusFilter, setSessionStatusFilter] = React.useState(() => {
-    const value = readUiPrefs().sessionStatusFilter;
-    return value === 'running' || value === 'archived' || value === 'blank' ? value : 'all';
-  });
   const bootJsonRef = React.useRef('');
   const [hidden, setHidden] = React.useState(() => new Set());
   const [inventory, setInventory] = React.useState(null);
