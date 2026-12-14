@@ -28,6 +28,8 @@ import { createPanelActions } from './src/client/panel/panel-actions.js';
 import { createNotifyActions } from './src/client/panel/notify-actions.js';
 import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plugin-helpers.js';
 import { SearchDrawer, StatsDrawer, DrawerTip } from './src/client/panel/panel-drawers.js';
+import { PanelHead } from './src/client/panel/panel-head.js';
+import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
@@ -2234,83 +2236,20 @@ function openNotifyHelpCard(options) {
     React.createElement(
       'div',
       { className: 'ss-page ss-page-main' },
-      React.createElement(
-        'div',
-        { className: 'ss-head' },
-        React.createElement(
-          'div',
-          { className: 'ss-headmain' },
-          React.createElement(Logo, { size: 36 }),
-          React.createElement(
-            'div',
-            null,
-            React.createElement('h1', { className: 'ss-title' }, t('mainTitle')),
-            React.createElement('div', { className: 'ss-sub' }, t('mainSubtitle')),
-          ),
-        ),
-        React.createElement(
-          'div',
-          { className: 'ss-headside' },
-          React.createElement(
-            'div',
-            { className: 'ss-actions' },
-            runningCount > 0 ? React.createElement('span', { className: 'ss-badge running' }, `${t('running')} ${runningCount}`) : null,
-            busy ? React.createElement('span', { className: 'ss-badge' }, t('busy')) : null,
-          ),
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-iconbtn',
-              'aria-label': t('settingsHint'),
-              onClick: openSettings,
-            },
-            React.createElement(GearIcon, { size: 16 }),
-          ),
-        ),
-      ),
-      hidden.has(PANEL_ID)
-        ? React.createElement(
-            'div',
-            { className: 'ss-banner' },
-            React.createElement('span', null, t('entryHidden')),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'ss-btn',
-                onClick: () => {
-                  const next = new Set(hidden);
-                  next.delete(PANEL_ID);
-                  saveHidden(next);
-                },
-              },
-              t('showEntry'),
-            ),
-          )
-        : null,
-      React.createElement(
-        'div',
-        { className: 'ss-tabs', role: 'tablist' },
-        tabs.map((item) =>
-          React.createElement(
-            'button',
-            {
-              key: item.id,
-              type: 'button',
-              role: 'tab',
-              'aria-selected': tab === item.id ? 'true' : 'false',
-              className: cx('ss-tab', tab === item.id && 'active'),
-              onClick: () => {
-                hideRowPreview();
-                setTab(item.id);
-                resetBackTop();
-              },
-            },
-            item.label,
-          ),
-        ),
-      ),
+      React.createElement(PanelHead, {
+        t,
+        runningCount,
+        busy,
+        openSettings,
+        hidden,
+        panelId: PANEL_ID,
+        saveHidden,
+        tabs,
+        tab,
+        setTab,
+        hideRowPreview,
+        resetBackTop,
+      }),
       !boot
         ? React.createElement(BootstrapSkeleton)
         : React.createElement(
@@ -2435,104 +2374,46 @@ function openNotifyHelpCard(options) {
                 ),
           ),
     ),
-    confirm
-      ? React.createElement(ConfirmDialog, {
-          t,
-          title: confirm.title,
-          body: confirm.body,
-          details: confirm.details ?? null,
-          items: confirm.items ?? null,
-          preview: confirm.preview ?? null,
-          danger: confirm.danger === true,
-          icon: confirm.icon ?? null,
-          confirmLabel: confirm.confirmLabel,
-          onCancel: () => setConfirm(null),
-          onConfirm: confirm.onConfirm,
-        })
-      : null,
-    outcome
-      ? React.createElement(ConfirmDialog, {
-          t,
-          title: outcome.title,
-          body: outcome.body,
-          details: outcome.details ?? null,
-          icon: outcome.icon ?? null,
-          iconDanger: outcome.iconDanger === true,
-          confirmLabel: outcome.confirmLabel ?? t('close'),
-          cancelLabel: outcome.cancelLabel ?? t('cancel'),
-          focusConfirm: outcome.focusConfirm === true,
-          busy: outcome.busy === true,
-          busyLabel: outcome.busyLabel ?? null,
-          status:
-            outcome.live === true && updatePhase
-              ? (() => {
-                  // The host reports a step only when it moves; a label that has
-                  // not changed for a while reads as "still checking", so parks on
-                  // a neutral wording instead of naming a stale step.
-                  const stepAge = Date.now() - (updatePhase.updatedAt || updatePhase.startedAt || 0);
-                  return {
-                    label: stepAge < 8000 ? t(updatePhaseLabelKey(updatePhase.step)) : t('panelUpdateRunningTitle'),
-                    elapsed: t('panelUpdatePhaseElapsed').replace('{sec}', String(Math.max(1, updateElapsed))),
-                    hint:
-                      updateElapsed >= 180
-                        ? t('panelUpdateRunningStuck')
-                        : updateElapsed >= 60
-                          ? t('panelUpdateRunningLong')
-                          : null,
-                    warn: updateElapsed >= 180,
-                  };
-                })()
-              : null,
-          onCancel: outcome.onCancel || (() => setOutcome(null)),
-          onConfirm: outcome.onConfirm || (() => setOutcome(null)),
-        })
-      : null,
-    exportTarget || exportMerge
-      ? React.createElement(ExportDialog, {
-          t,
-          formats: exportMerge ? mergeExportFormats() : EXPORT_FORMATS,
-          format: exportFormat,
-          fileName: exportMerge ? mergeExportFileName(exportFormat) : exportFileNameFor(exportTarget, exportFormat),
-          busy,
-          title: exportMerge ? t('exportMergeTitle') : undefined,
-          hint: exportMerge ? t('exportMergeHint').replace('{n}', String(exportMerge.length)) : undefined,
-          onFormat: setExportFormat,
-          onCancel: () => {
-            setExportTarget(null);
-            setExportMerge(null);
-          },
-          onConfirm: exportMerge ? runMergeExport : runExport,
-          onSetDefault: saveExportDefault,
-        })
-      : null,
-    autoCleanOpen && autoCleanDraft
-      ? React.createElement(AutoCleanDialog, {
-          t,
-          draft: autoCleanDraft,
-          workspaces: autoCleanWorkspaces,
-          scope: autoCleanScope,
-          candidates: autoCleanPreview,
-          selected: autoCleanSelected,
-          blankCount: blankSessions.length,
-          busy: autoCleanBusy,
-          result: autoCleanResult,
-          onToggle: toggleAutoCleanItem,
-          onToggleAll: toggleAllAutoClean,
-          onPatch: patchAutoClean,
-          onRun: runAutoClean,
-          onClose: () => {
-            if (!autoCleanBusy) {
-              setAutoCleanOpen(false);
-              setAutoCleanResult(null);
-            }
-          },
-          onCleanBlank: () => {
-            setAutoCleanOpen(false);
-            setAutoCleanResult(null);
-            askCleanBlank();
-          },
-        })
-      : null,
+    React.createElement(PanelDialogs, {
+      t,
+      confirm,
+      setConfirm,
+      outcome,
+      setOutcome,
+      updatePhase,
+      updatePhaseLabelKey,
+      updateElapsed,
+      exportTarget,
+      exportMerge,
+      mergeExportFormats,
+      exportFormats: EXPORT_FORMATS,
+      exportFormat,
+      mergeExportFileName,
+      exportFileNameFor,
+      busy,
+      setExportFormat,
+      setExportTarget,
+      setExportMerge,
+      runMergeExport,
+      runExport,
+      saveExportDefault,
+      autoCleanOpen,
+      autoCleanDraft,
+      autoCleanWorkspaces,
+      autoCleanScope,
+      autoCleanPreview,
+      autoCleanSelected,
+      blankCount: blankSessions.length,
+      autoCleanBusy,
+      autoCleanResult,
+      toggleAutoCleanItem,
+      toggleAllAutoClean,
+      patchAutoClean,
+      runAutoClean,
+      setAutoCleanOpen,
+      setAutoCleanResult,
+      askCleanBlank,
+    }),
     showBackTop
       ? React.createElement(
           Tip,
