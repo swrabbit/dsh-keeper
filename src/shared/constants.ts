@@ -4,7 +4,17 @@
 export const NS = 'dsh-keeper';
 export const PANEL_ID = 'dsh-keeper';
 export const API_PATH = '/dsh-keeper/api';
+/** 客户端调用宿主接口的前缀，带尾斜杠（`${API_BASE}${method}`）。 */
+export const API_BASE = `${API_PATH}/`;
 export const PLUGIN_VERSION = '0.4.2';
+/** 面板列表里常驻的「更多」入口，以及它下面两行的 id。 */
+export const MORE_PANEL_ID = 'more';
+export const MORE_ROW_BROWSE = 'more.browse';
+export const MORE_ROW_CREATE = 'more.create';
+/** 打在「更多」菜单行上的标记属性，用于隐藏规则与样式定位。 */
+export const MORE_ROW_MARKER = 'data-dsh-keeper-more-row';
+/** 宿主内置的插件页入口 id，硬绑定，界面里用 CSS 隐藏。 */
+export const PLUGINS_PANEL_ID = 'plugins';
 /** Pre-rename identifiers. Kept only so existing installs migrate in place. */
 export const LEGACY_NS = 'sidebar-studio';
 export const LEGACY_META_NAME = '.sidebar-studio-trash.json';

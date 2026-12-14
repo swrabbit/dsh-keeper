@@ -15,7 +15,7 @@ export let bootstrapInflight = null;
 export function readBootstrapCache() {
   return bootstrapCache;
 }
-export function loadBootstrap(bridge, options) {
+export function loadBootstrap(bridge, options?: { force?: boolean }) {
   const force = options?.force === true;
   if (!force && bootstrapCache) return Promise.resolve(bootstrapCache);
   if (bootstrapInflight) return bootstrapInflight;

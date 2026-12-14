@@ -13,7 +13,13 @@ function asBlobPart(view: Uint8Array): BlobPart {
   return view as unknown as BlobPart;
 }
 
-export function makeStyles(bridge) {
+/**
+ * 返回 `{ download }` 动作集合，挂到 bridge 上供各页面调用。
+ *
+ * 历史签名带一个 `bridge` 参数，函数体从未使用；原调用点就是无参调用，
+ * 这里直接去掉参数，行为不变。
+ */
+export function makeStyles() {
   return {
     async download(fileName, content, mime) {
       const name = fileName || 'session';
