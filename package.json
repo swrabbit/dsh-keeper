@@ -11,7 +11,7 @@
   "scripts": {
     "test": "npm run build && node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js test/stats.test.js test/restore.test.js test/merge-export.test.js test/search.test.js test/update-check.test.js test/plugin-update.test.js test/backup.test.js test/release.test.js test/i18n.test.js",
     "test:only": "node --test --test-isolation=none test/auto-clean.test.js test/notify-policy.test.js test/stats.test.js test/restore.test.js test/merge-export.test.js test/search.test.js test/update-check.test.js test/plugin-update.test.js test/backup.test.js test/release.test.js test/i18n.test.js",
-    "check": "node --check index.js && node --check client.js",
+    "check": "node scripts/smoke-dist.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
     "prepack": "npm run build",
