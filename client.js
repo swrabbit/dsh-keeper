@@ -33,6 +33,10 @@ import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { createDrawerActions } from './src/client/panel/drawer-actions.js';
 import { createGroupCollapse } from './src/client/panel/group-collapse.js';
+import { createAutoCleanActions } from './src/client/panel/auto-clean-actions.js';
+import { createNotifyScroll } from './src/client/panel/notify-scroll.js';
+import { createPanelNav } from './src/client/panel/panel-nav.js';
+import { createPanelInlineMeta } from './src/client/views/plugins/panel-inline-meta.js';
 import {
   filterVisibleSessions,
   groupSessionsByWorkspace,
@@ -807,33 +811,17 @@ function openNotifyHelpCard(options) {
     [],
   );
 
-  const showNotifyHint = (text) => {
-    if (notifyHintTimerRef.current) clearTimeout(notifyHintTimerRef.current);
-    notifyHintKeyRef.current += 1;
-    setNotifyHint({ text, key: notifyHintKeyRef.current });
-    notifyHintTimerRef.current = setTimeout(() => {
-      notifyHintTimerRef.current = null;
-      setNotifyHint(null);
-    }, 1600);
-  };
-
-  const loadMoreNotify = () => {
-    if (notifyShown >= notifyLog.length) return;
-    const now = Date.now();
-    if (now - notifyLoadAtRef.current < 250) return;
-    notifyLoadAtRef.current = now;
-    const next = Math.min(notifyShown + 30, notifyLog.length);
-    setNotifyVisible(next);
-    showNotifyHint(
-      next >= notifyLog.length ? t('notifyLoadedAll') : t('notifyLoadedN').replace('{n}', String(next - notifyShown)),
-    );
-  };
-
-  const handleNotifyScroll = (event) => {
-    const el = event.currentTarget;
-    if (!el) return;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) loadMoreNotify();
-  };
+  // 通知列表滚动加载与「已加载 / 全部加载完」提示收在 notify-scroll。
+  const { handleNotifyScroll } = createNotifyScroll({
+    t,
+    notifyHintTimerRef,
+    notifyHintKeyRef,
+    setNotifyHint,
+    notifyShown,
+    notifyLog,
+    notifyLoadAtRef,
+    setNotifyVisible,
+  });
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
@@ -1123,22 +1111,6 @@ function openNotifyHelpCard(options) {
     boot && boot.state && boot.state.settings ? boot.state.settings.notifications : null,
   );
 
-  const notifyOpenSession = (sessionId) => {
-    try {
-      if (typeof window !== 'undefined' && typeof window.focus === 'function') window.focus();
-    } catch (error) {
-      /* ignore */
-    }
-    if (sessionId && bridge && typeof bridge.openSession === 'function') {
-      try {
-        bridge.openSession(sessionId);
-      } catch (error) {
-        /* ignore */
-      }
-    }
-  };
-
-
   React.useEffect(() => {
     const bump = () => setTick((value) => value + 1);
     const off = bridge.subscribePanels(bump);
@@ -1165,11 +1137,16 @@ function openNotifyHelpCard(options) {
   }, [toast, toastHovered]);
 
   const panels = React.useMemo(() => bridge.listPanels(), [tick]);
-  const pluginHasSidebarPanel = (item) => {
-    if (!item || !Array.isArray(panels)) return false;
-    const keys = [item.moduleName, item.entryId, item.bundle, item.name].filter(Boolean);
-    return panels.some((panel) => panel && (keys.includes(panel.registrant) || keys.includes(panel.id)));
-  };
+
+  // 面板跳转（打开路径 / 会话 / 设置页 / 通知点开会话 / 侧栏入口判定）收在 panel-nav。
+  const { openWorkspacePath, openSessionSafe, openSettings, notifyOpenSession, pluginHasSidebarPanel } =
+    createPanelNav({
+      t,
+      bridge,
+      panels,
+      setToast,
+      hideRowPreview,
+    });
 
   React.useEffect(() => {
     if (tab !== 'panels') return undefined;
@@ -1485,43 +1462,7 @@ function openNotifyHelpCard(options) {
     [sessions, activeSessionId, autoCleanDraft, autoCleanSettings],
   );
 
-  // 规则修改即时保存到 host 的 state.json（与设置页一致，跨浏览器生效）。
-  const saveAutoClean = async (patch) => {
-    try {
-      const value = await bridge.api('saveSettings', { settings: { autoClean: patch } });
-      if (value?.state?.settings) {
-        setBoot((current) => (current ? { ...current, state: value.state } : current));
-      }
-    } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
-    }
-  };
-
-  const openAutoClean = () => {
-    const normalized = normalizeAutoCleanSettings(settings.autoClean);
-    // Excluded workspaces are a per-run choice; every open starts with none checked.
-    const next = { ...normalized, excludedWorkspaces: [] };
-    const candidates = buildAutoCleanCandidates(sessions, activeSessionId, next);
-    setAutoCleanDraft(next);
-    setAutoCleanSelected(new Set(candidates.map((item) => item.id)));
-    setAutoCleanResult(null);
-    setAutoCleanOpen(true);
-  };
-
-  const patchAutoClean = (patch) => {
-    setAutoCleanDraft((current) => {
-      const base = current || normalizeAutoCleanSettings(settings.autoClean);
-      const next = {
-        ...base,
-        ...patch,
-        excludedWorkspaces: patch.excludedWorkspaces ? [...patch.excludedWorkspaces] : [...base.excludedWorkspaces],
-      };
-      const persist = { ...next, excludedWorkspaces: [] };
-      void saveAutoClean(persist);
-      return next;
-    });
-  };
-
+  // 规则修改即时保存、打开预览重建候选、规则补丁、勾选切换、执行整理收在 auto-clean-actions。
   const autoCleanPreview = autoCleanDraft
     ? buildAutoCleanCandidates(sessions, activeSessionId, autoCleanDraft)
     : [];
@@ -1529,72 +1470,35 @@ function openNotifyHelpCard(options) {
     ? buildAutoCleanCandidates(sessions, activeSessionId, autoCleanSettings).length
     : 0;
 
-  const toggleAutoCleanItem = (id) => {
-    setAutoCleanSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleAllAutoClean = () => {
-    const all = autoCleanPreview.length > 0 && autoCleanPreview.every((item) => autoCleanSelected.has(item.id));
-    setAutoCleanSelected(all ? new Set() : new Set(autoCleanPreview.map((item) => item.id)));
-  };
-
-  const runAutoClean = async () => {
-    if (autoCleanBusy || autoCleanSelected.size === 0) return;
-    if (!autoCleanDraft || !autoCleanDraft.enabled) return;
-    const rows = autoCleanPreview.filter((item) => autoCleanSelected.has(item.id));
-    const mode = autoCleanDraft?.action === 'trash' ? 'trash' : 'archive';
-    if (rows.length > 100) {
-      showActionNote(null, t('autoCleanTooMany'), true);
-      return;
-    }
-    setAutoCleanBusy(true);
-    try {
-      const value = await bridge.api('deleteSessions', { sessionIds: rows.map((row) => row.id), mode });
-      const doneRows = Array.isArray(value?.done) ? value.done : [];
-      const done = doneRows.length;
-      const errors = (Array.isArray(value?.errors) ? value.errors : []).map((error) => {
-        const row = rows.find((item) => item.id === error.sessionId);
-        return { ...error, title: row ? row.title : '' };
-      });
-      setAutoCleanResult({ done, errors });
-      const message = done > 0
-        ? t(mode === 'trash' ? 'autoCleanDoneTrashed' : 'autoCleanDoneArchived').replace('{n}', String(done))
-        : t('autoCleanFailed');
-      notifyNote(null, message, errors.length > 0 ? (done > 0 ? 'warning' : 'error') : 'success');
-      if (notifySettings.recordEnabled !== false) {
-        const summary = [
-          done > 0 ? message : '',
-          errors.length > 0 ? t('autoCleanResultFailed').replace('{n}', String(errors.length)) : '',
-        ].filter(Boolean).join(' · ');
-        appendNotifyLog(
-          {
-            id: 'cleanup-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-            kind: 'cleanup',
-            sessionId: null,
-            workspaceId: null,
-            workspace: '',
-            title: t('autoCleanTitle'),
-            summary: summary || t('autoCleanFailed'),
-            at: Date.now(),
-            read: true,
-            muted: false,
-          },
-          notifySettings.historyDays,
-        );
-        setNotifyLog(readNotifyLog());
-      }
-      refresh();
-    } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
-    } finally {
-      setAutoCleanBusy(false);
-    }
-  };
+  // 规则即时落盘、打开预览重建候选、规则补丁、勾选切换、执行整理收在 auto-clean-actions。
+  const {
+    openAutoClean,
+    patchAutoClean,
+    toggleAutoCleanItem,
+    toggleAllAutoClean,
+    runAutoClean,
+  } = createAutoCleanActions({
+    t,
+    bridge,
+    sessions,
+    settings,
+    activeSessionId,
+    autoCleanDraft,
+    autoCleanPreview,
+    autoCleanSelected,
+    autoCleanBusy,
+    notifySettings,
+    setBoot,
+    setAutoCleanDraft,
+    setAutoCleanSelected,
+    setAutoCleanResult,
+    setAutoCleanOpen,
+    setAutoCleanBusy,
+    setNotifyLog,
+    notifyNote: (...args) => notifyNote(...args), // 通知动作工厂在本文件更靠后，用箭头包一层避免初始化前取值
+    showActionNote,
+    refresh,
+  });
 
   // 分组折叠（分组键 / 工作区显示名 / 路径展开 / 展开收起动画）收在 group-collapse。
   const {
@@ -1616,28 +1520,6 @@ function openNotifyHelpCard(options) {
     groupNodeRefs,
     openingGroupsRef,
   });
-  const openWorkspacePath = async (workspacePath) => {
-    try {
-      await bridge.api('openWorkspacePath', { path: workspacePath });
-    } catch (error) {
-      const message = error?.message || String(error);
-      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('openPathRestart') : message });
-    }
-  };
-
-  const openSessionSafe = async (sessionId) => {
-    hideRowPreview();
-    const opened = await bridge.openSession(sessionId);
-    if (!opened) setToast({ text: t('openSessionFailed') });
-  };
-
-  const openSettings = () => {
-    /* The settings modal is owned by the host shell. The bridge resolves the
-       owner store first and falls back to the host's own trigger button; only
-       when both are unavailable do we point at the page instead. */
-    if (bridge && typeof bridge.openSettings === 'function' && bridge.openSettings()) return;
-    setToast({ text: t('settingsHint') });
-  };
 
   const workspaceIds = (workspace) => (workspace.sessions ?? []).map((session) => session.id);
 
@@ -1652,63 +1534,18 @@ function openNotifyHelpCard(options) {
     t,
   });
 
-  const renderPanelInlineMeta = (panelId, item) => {
-    const version = item && item.version ? 'v' + item.version : '';
-    const origin = panelOrigin(item);
-    // A panel can outlive its inventory row for a moment: while a plugin update
-    // is installing, the entry disappears from the inventory before the panel
-    // list refreshes. Reading `item.entryId` unguarded crashed the whole panel
-    // slot (blank page) in exactly that window.
-    const itemKey = item ? item.entryId || item.moduleName || '' : '';
-    const update = itemKey ? updateRowOf(item) : null;
-    const tagKey = updateTagKeyOf(panelId, item);
-    const busy = Boolean(updatePhase) && itemKey !== '' && updatingKey === itemKey;
-    const phaseKey = updatePhaseLabelKey(updatePhase && updatePhase.step);
-    const elapsed = busy ? Math.max(1, Math.round((Date.now() - (updatePhase.startedAt || Date.now())) / 1000)) : 0;
-    return React.createElement(
-      'span',
-      { className: 'ss-meta ss-panelinline' },
-      version ? version + ' · ' + origin : origin,
-      update && update.updateAvailable
-        ? busy
-          ? React.createElement(
-              'span',
-              { className: 'ss-updatetag ss-updatetagbusy', role: 'status', 'aria-live': 'polite' },
-              React.createElement('span', { className: 'ss-minispin', 'aria-hidden': 'true' }),
-              t(phaseKey) + ' ' + elapsed + 's',
-            )
-          : React.createElement(
-              'span',
-              {
-                className: 'ss-updatetagwrap',
-                onMouseEnter: () => {
-                  if (!updatingKey) setUpdateTagHoverKey(tagKey);
-                },
-                onMouseLeave: () => setUpdateTagHoverKey((previous) => (previous === tagKey ? '' : previous)),
-              },
-              React.createElement(
-                Tip,
-                { text: updatingKey ? '' : t('panelUpdateClickHint') },
-                React.createElement(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === itemKey ? ' busy' : ''),
-                    disabled: Boolean(updatingKey),
-                    onClick: (event) => {
-                      if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                      planUpdatePlugin(item, event);
-                    },
-                  },
-                  updatingKey === itemKey
-                    ? t('panelUpdating')
-                    : `${t('panelUpdateAvailable')} ${update.latest}`,
-                ),
-              ),
-            )
-        : null,
-    );
-  };
+  // 面板行内元信息收在 panel-inline-meta；徽标要用行视图工厂的 updateRowOf / planUpdatePlugin，
+  // 所以用 getRowView 延迟取值，避免与 row-view 成环。
+  const { renderPanelInlineMeta } = createPanelInlineMeta({
+    t,
+    panelOrigin,
+    updateTagKeyOf,
+    updatePhaseLabelKey,
+    updatePhase,
+    updatingKey,
+    setUpdateTagHoverKey,
+    getRowView: () => rowView,
+  });
 
   // 插件面板辅助（阶段节点 / 只读原因 / 禁用原因 / 详情动画）收在 plugin-helpers。
   const {
@@ -1725,7 +1562,7 @@ function openNotifyHelpCard(options) {
     setClosingDetails,
   });
 
-  const { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls } = createPluginRowViews({
+  const rowView = createPluginRowViews({
     BanIcon,
     DETAIL_ANIM_MS,
     LEGACY_BUNDLE,
@@ -1790,6 +1627,40 @@ function openNotifyHelpCard(options) {
     updatesOnlySnapshotRef,
     updatingKey,
   });
+
+  const {
+    expandDetail,
+    collapseDetail,
+    togglePanelDetails,
+    renderDetailBlock,
+    safeDetails,
+    CJK_TEXT,
+    descriptionKeyOf,
+    translateDescription,
+    descriptionNode,
+    copiedTimer,
+    copyIdNode,
+    updateMap,
+    updateRowOf,
+    effectTagOf,
+    exitUpdatesOnly,
+    runUpdateCheck,
+    planUpdatePlugin,
+    runUpdatePlugin,
+    panelDetails,
+    pluginDisplayName,
+    pluginDetails,
+    pluginTag,
+    isSelfEntry,
+    canTogglePlugin,
+    canUninstallPlugin,
+    uninstallReason,
+    removableDetail,
+    togglePluginEnabled,
+    askUninstallPlugin,
+    managementControls,
+  } = rowView;
+
   const { renderPanelsTab } = createPluginsTab({
     DETAIL_ANIM_MS,
     MORE_PANEL_ID,
