@@ -398,74 +398,74 @@ export function SessionsTab(props) {
           ),
         ),
       ),
-    ),
-    React.createElement(
-      'div',
-      { className: 'ss-sessionssummary ss-kpis' },
-      selected.size > 0
-        ? React.createElement(
-            React.Fragment,
-            null,
-            React.createElement('b', null, t('selectedN').replace('{n}', String(selected.size))),
-            React.createElement(
-              'span',
+      React.createElement(
+        'div',
+        { className: 'ss-sessionssummary ss-kpis' },
+        selected.size > 0
+          ? React.createElement(
+              React.Fragment,
               null,
-              fmtBytes(
-                sessions
-                  .filter((session) => selected.has(session.id))
-                  .reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0),
-              ),
-            ),
-            React.createElement(
-              'span',
-              null,
-              t('workspacesN').replace(
-                '{n}',
-                String(
-                  new Set(
-                    sessions
-                      .filter((session) => selected.has(session.id))
-                      .map((session) => session.workspaceTitle || session.workspaceId || '')
-                      .filter(Boolean),
-                  ).size,
+              React.createElement('b', null, t('selectedN').replace('{n}', String(selected.size))),
+              React.createElement(
+                'span',
+                null,
+                fmtBytes(
+                  sessions
+                    .filter((session) => selected.has(session.id))
+                    .reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0),
                 ),
               ),
-            ),
-            React.createElement(
-              Tip,
-              { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
-              React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
-            ),
-            React.createElement(
-              Tip,
-              { text: t('archiveSessionHint') },
-              React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => archiveSessions([...selected]) }, t('archive')),
-            ),
-            React.createElement(
-              Tip,
-              {
-                text: sessions.some((session) => selected.has(session.id) && session.running)
-                  ? t('runningHint')
-                  : listDeleteHint,
-              },
               React.createElement(
-                'button',
-                {
-                  type: 'button',
-                  className: 'ss-btn tiny',
-                  disabled: busy || sessions.some((session) => selected.has(session.id) && session.running),
-                  onClick: () => deleteSessionsFromList([...selected]),
-                },
-                listDeleteLabel,
+                'span',
+                null,
+                t('workspacesN').replace(
+                  '{n}',
+                  String(
+                    new Set(
+                      sessions
+                        .filter((session) => selected.has(session.id))
+                        .map((session) => session.workspaceTitle || session.workspaceId || '')
+                        .filter(Boolean),
+                    ).size,
+                  ),
+                ),
               ),
-            ),
-          )
-        : (t('total')
-            .replace('{n}', String(sessions.length))
-            .replace('{size}', fmtBytes(totalSize))
-          + (blankSessions.length > 0
-            ? ' · ' + t('blank') + ' ' + String(blankSessions.length)
-            : '')),
+              React.createElement(
+                Tip,
+                { text: t('exportMergeHint').replace('{n}', String(selected.size)) },
+                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: openMergeExport }, t('exportMergeAction')),
+              ),
+              React.createElement(
+                Tip,
+                { text: t('archiveSessionHint') },
+                React.createElement('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => archiveSessions([...selected]) }, t('archive')),
+              ),
+              React.createElement(
+                Tip,
+                {
+                  text: sessions.some((session) => selected.has(session.id) && session.running)
+                    ? t('runningHint')
+                    : listDeleteHint,
+                },
+                React.createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ss-btn tiny',
+                    disabled: busy || sessions.some((session) => selected.has(session.id) && session.running),
+                    onClick: () => deleteSessionsFromList([...selected]),
+                  },
+                  listDeleteLabel,
+                ),
+              ),
+            )
+          : (t('total')
+              .replace('{n}', String(sessions.length))
+              .replace('{size}', fmtBytes(totalSize))
+            + (blankSessions.length > 0
+              ? ' · ' + t('blank') + ' ' + String(blankSessions.length)
+              : '')),
+      ),
     ),
     React.createElement(
       'div',
