@@ -191,6 +191,19 @@ dsh plugin --profile desktop update dsh-keeper-plugin@latest
 `--profile` 后填你在用的 profile 名（DSH Desktop 默认是 `desktop`）。安装完成后重启 DSH Desktop；
 如果用的是 `dsh web` 启动的 Web UI，刷新页面即可，无需构建。
 
+### 从源码运行（本地开发）
+
+源码在 `src/`，构建产物在 `dist/`（不入库）。clone 仓库后先构建一次，再 `npm link`
+或把本目录加到 profile 的 `node_modules`，否则插件加载不到 `dist/index.js`：
+
+```sh
+npm install
+npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户端单文件）
+```
+
+改完源码重新 `npm run build` 并重启 DSH 生效。目录结构与各命令说明见
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)。
+
 ## 使用指南
 
 安装后重启 DSH（Web UI 刷新页面即可），左侧栏底部会出现「DSH 管家」入口；点击后在主工作区打开管理页。顶部标签依次为：
