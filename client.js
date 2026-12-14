@@ -27,8 +27,8 @@ import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { createPanelActions } from './src/client/panel/panel-actions.js';
 import { createNotifyActions } from './src/client/panel/notify-actions.js';
 import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plugin-helpers.js';
-import { SearchDrawer, StatsDrawer, DrawerTip } from './src/client/panel/panel-drawers.js';
 import { PanelHead } from './src/client/panel/panel-head.js';
+import { PanelFooter } from './src/client/panel/panel-footer.js';
 import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { createDrawerActions } from './src/client/panel/drawer-actions.js';
@@ -53,7 +53,7 @@ import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
 
-import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, DRAWER_DEFAULT_WIDTH, readPrefList } from './src/client/state/prefs.js';
+import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, readPrefList } from './src/client/state/prefs.js';
 import { UpdateBanner, getIconBoundary, Logo, BootstrapSkeleton } from './src/client/ui/skeleton.js';
 import { makeStyles } from './src/client/ui/download.js';
 import { publishSettingsPatch, readBootstrapCache, loadBootstrap } from './src/client/state/bridge.js';
@@ -68,8 +68,8 @@ import { cx, resolveLabel, cssAttr, fmtBytes, fmtStamp, fmtWhen } from './src/cl
 import { compatibilityState, compatibilityLabel, compatibilityReasonLabel } from './src/client/core/semver.js';
 import { computeSessionStats } from './src/client/core/stats.js';
 import { React, setReact } from './src/client/core/react.js';
-import { BanIcon, PanelIcon, ChevronDownIcon, ArrowUpIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, CheckCircleIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
-import { TIP_DELAY, computeTipLayout, Tip } from './src/client/ui/tip.js';
+import { BanIcon, PanelIcon, ChevronDownIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, CheckCircleIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
+import { TIP_DELAY, computeTipLayout } from './src/client/ui/tip.js';
 
 (function dshKeeperModule() {
 const NS = 'dsh-keeper';
@@ -1985,32 +1985,17 @@ function openNotifyHelpCard(options) {
       setAutoCleanResult,
       askCleanBlank,
     }),
-    showBackTop
-      ? React.createElement(
-          Tip,
-          { text: t('backToTop') },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-backtop',
-              'aria-label': t('backToTop'),
-              onClick: backToTop,
-            },
-            React.createElement(ArrowUpIcon, { size: 16 }),
-          ),
-        )
-      : null,
-    React.createElement(SearchDrawer, {
+    React.createElement(PanelFooter, {
       t,
-      open: searchOpen,
-      closing: searchClosing,
-      scrimStyle: searchScrimStyle,
-      drawerStyle: searchDrawerStyle,
-      rect: searchRect,
-      width: searchDrawerWidth,
+      showBackTop,
+      backToTop,
+      searchOpen,
+      searchClosing,
+      searchScrimStyle,
+      searchDrawerStyle,
+      searchRect,
+      searchDrawerWidth,
       drawerWidth,
-      defaultWidth: DRAWER_DEFAULT_WIDTH,
       closeSearch,
       showDrawerTip,
       moveDrawerTip,
@@ -2018,68 +2003,43 @@ function openNotifyHelpCard(options) {
       startDrawerResize,
       resetDrawerWidth,
       onDrawerResizeKeyDown,
-      body: {
-        t,
-        sessions,
-        searchQuery,
-        setSearchQuery,
-        runSearch,
-        searchBusy,
-        searchWorkspace,
-        setSearchWorkspace,
-        searchDays,
-        setSearchDays,
-        searchRoles,
-        setSearchRoles,
-        searchScanned,
-        cancelSearch,
-        searchTouched,
-        searchMatches,
-        searchTruncated,
-        closeSearch,
-        openSessionSafe,
-      },
-    }),
-    React.createElement(StatsDrawer, {
-      t,
-      open: statsOpen,
-      closing: statsClosing,
-      scrimStyle: statsScrimStyle,
-      drawerStyle: statsDrawerStyle,
-      rect: statsRect,
-      width: statsDrawerWidth,
-      drawerWidth,
-      defaultWidth: DRAWER_DEFAULT_WIDTH,
+      sessions,
+      searchQuery,
+      setSearchQuery,
+      runSearch,
+      searchBusy,
+      searchWorkspace,
+      setSearchWorkspace,
+      searchDays,
+      setSearchDays,
+      searchRoles,
+      setSearchRoles,
+      searchScanned,
+      cancelSearch,
+      searchTouched,
+      searchMatches,
+      searchTruncated,
+      openSessionSafe,
+      statsOpen,
+      statsClosing,
+      statsScrimStyle,
+      statsDrawerStyle,
+      statsRect,
+      statsDrawerWidth,
       closeStats,
       exportStatsCsv,
-      showDrawerTip,
-      moveDrawerTip,
-      hideDrawerTip,
-      startDrawerResize,
-      resetDrawerWidth,
-      onDrawerResizeKeyDown,
-      body: {
-        t,
-        sessions,
-        stats,
-        statsRange,
-        setStatsRange,
-        statsWorkspace,
-        setStatsWorkspace,
-        statsMetric,
-        setStatsMetric,
-      },
+      stats,
+      statsRange,
+      setStatsRange,
+      statsWorkspace,
+      setStatsWorkspace,
+      statsMetric,
+      setStatsMetric,
+      drawerTip,
+      toast,
+      setToastHovered,
+      undo,
     }),
-    React.createElement(DrawerTip, { tip: drawerTip, text: t('drawerResizeHint') }),
-    toast
-      ? React.createElement(Toast, {
-          text: toast.text,
-          actionLabel: toast.undoValue ? t('undo') : null,
-          onAction: undo,
-          onMouseEnter: () => setToastHovered(true),
-          onMouseLeave: () => setToastHovered(false),
-        })
-      : null,
   );
 }/* --------------------------------------------------------------- apply */
 
