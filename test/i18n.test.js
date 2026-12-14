@@ -11,7 +11,9 @@ const DICT_SRC = fs.readFileSync(path.join(ROOT, 'src', 'client', 'core', 'dict.
 const SRC = fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8');
 
 function extractDict(source) {
-  const lines = source.split('\n');
+  // 按 \r?\n 切分：Windows 上 core.autocrlf=true 的 clone 会把源码 checkout 成 CRLF，
+  // 只按 \n 切分行尾会留下 \r，导致 `zh: {` / `},` 的整行匹配失败。
+  const lines = source.split(/\r?\n/);
   const findBlock = (key) => {
     const start = lines.findIndex((line) => new RegExp(`^(\\s+)${key}: \\{$`).test(line));
     if (start < 0) return { start: -1, end: -1 };
