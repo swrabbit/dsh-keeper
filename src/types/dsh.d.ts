@@ -18,6 +18,23 @@ interface Window {
 }
 
 /**
+ * File System Access API 的部分形状：只有 Chromium 提供，缺失时 download 回退到 a[download]。
+ * @unknown 只声明实际用到的成员，宿主是否支持靠运行时判 typeof。
+ */
+interface DshWritableStream {
+  write(data: Blob | string): Promise<void>;
+  close(): Promise<void>;
+}
+
+interface DshFileHandle {
+  createWritable(): Promise<DshWritableStream>;
+}
+
+interface Window {
+  showSaveFilePicker?(options?: { suggestedName?: string }): Promise<DshFileHandle>;
+}
+
+/**
  * Electron 主进程在 process 上挂了 resourcesPath（@types/node 不声明）。
  * 宿主版本探测只读这一个字段，缺失时按「探测不到」处理。
  */
