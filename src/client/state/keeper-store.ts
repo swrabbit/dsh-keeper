@@ -9,7 +9,8 @@
  */
 import { React } from '../core/react.js';
 import { readBootstrapCache } from './bridge.js';
-import { readPrefList, readUiPrefs, readUpdateCache } from './prefs.js';
+import { DRAWER_DEFAULT_WIDTH, readPrefList, readUiPrefs, readUpdateCache } from './prefs.js';
+import { notificationPermission, readNotifyLog } from '../views/notify/notify-policy.js';
 
 /** 面板壳层共享状态：bootstrap 数据、加载错误、忙碌中、当前标签、会话选择、全局提示与对话框。 */
 export function useKeeperStore() {
@@ -71,6 +72,22 @@ export function useKeeperStore() {
   // 折叠时先保留详情块挂载一小段过渡，让网格行从 1fr 动画到 0fr 再卸载。
   const [closingDetails, setClosingDetails] = React.useState(() => new Set());
   const [translations, setTranslations] = React.useState({});
+
+  // 抽屉域：搜索/统计抽屉共用宽度，以及拖拽时的宽度提示气泡。
+  const [drawerWidth, setDrawerWidth] = React.useState(() => {
+    const stored = Number(readUiPrefs().drawerWidth);
+    return Number.isFinite(stored) && stored > 0 ? stored : DRAWER_DEFAULT_WIDTH;
+  });
+  const [drawerTip, setDrawerTip] = React.useState(null);
+
+  // 通知域：权限、通知中心列表与展开量、帮助卡与一次性提示。
+  const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission());
+  const [notifyHelpOpen, setNotifyHelpOpen] = React.useState(false);
+  const [notifyBusy, setNotifyBusy] = React.useState(false);
+  const [notifyLog, setNotifyLog] = React.useState(() => readNotifyLog());
+  const [notifyVisible, setNotifyVisible] = React.useState(30);
+  const [notifyCollapsed, setNotifyCollapsed] = React.useState(() => readUiPrefs().notifyCollapsed === true);
+  const [notifyHint, setNotifyHint] = React.useState(null);
 
   return {
     boot,
@@ -157,5 +174,23 @@ export function useKeeperStore() {
     setClosingDetails,
     translations,
     setTranslations,
+    drawerWidth,
+    setDrawerWidth,
+    drawerTip,
+    setDrawerTip,
+    notifyPermission,
+    setNotifyPermission,
+    notifyHelpOpen,
+    setNotifyHelpOpen,
+    notifyBusy,
+    setNotifyBusy,
+    notifyLog,
+    setNotifyLog,
+    notifyVisible,
+    setNotifyVisible,
+    notifyCollapsed,
+    setNotifyCollapsed,
+    notifyHint,
+    setNotifyHint,
   };
 }

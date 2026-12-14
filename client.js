@@ -517,6 +517,24 @@ function openNotifyHelpCard(options) {
     setClosingDetails,
     translations,
     setTranslations,
+    drawerWidth,
+    setDrawerWidth,
+    drawerTip,
+    setDrawerTip,
+    notifyPermission,
+    setNotifyPermission,
+    notifyHelpOpen,
+    setNotifyHelpOpen,
+    notifyBusy,
+    setNotifyBusy,
+    notifyLog,
+    setNotifyLog,
+    notifyVisible,
+    setNotifyVisible,
+    notifyCollapsed,
+    setNotifyCollapsed,
+    notifyHint,
+    setNotifyHint,
   } = useKeeperStore();
   const [statsRange, setStatsRange] = React.useState(0);
   const [statsWorkspace, setStatsWorkspace] = React.useState('all');
@@ -526,11 +544,6 @@ function openNotifyHelpCard(options) {
   const [statsRect, setStatsRect] = React.useState(null);
   const statsBtnRef = React.useRef(null);
   const statsCloseTimerRef = React.useRef(null);
-  const [drawerWidth, setDrawerWidth] = React.useState(() => {
-    const stored = Number(readUiPrefs().drawerWidth);
-    return Number.isFinite(stored) && stored > 0 ? stored : DRAWER_DEFAULT_WIDTH;
-  });
-  const [drawerTip, setDrawerTip] = React.useState(null);
   const drawerTipTimerRef = React.useRef(null);
   const drawerTipPosRef = React.useRef({ x: 0, y: 0 });
   const [searchOpen, setSearchOpen] = React.useState(false);
@@ -609,21 +622,14 @@ function openNotifyHelpCard(options) {
   const [exportMerge, setExportMerge] = React.useState(null);
   const [exportFormat, setExportFormat] = React.useState('md');
   const toastTimer = React.useRef(null);
-  const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission());
-  const [notifyHelpOpen, setNotifyHelpOpen] = React.useState(false);
   const notifyHelpAnchorRef = React.useRef(null);
-  const [notifyBusy, setNotifyBusy] = React.useState(false);
   const notifyFileRef = React.useRef(null);
   const pendingSoundGroupRef = React.useRef('normal');
   const notifySaveTimerRef = React.useRef(null);
-  const [notifyLog, setNotifyLog] = React.useState(() => readNotifyLog());
-  const [notifyVisible, setNotifyVisible] = React.useState(30);
-  const [notifyCollapsed, setNotifyCollapsed] = React.useState(() => readUiPrefs().notifyCollapsed === true);
   const notifyLogRef = React.useRef(null);
   const notifyActionsRef = React.useRef(null);
   const notifyLogLayoutRef = React.useRef({ firstId: null, scrollHeight: 0 });
   const notifyShown = Math.min(notifyVisible, notifyLog.length);
-  const [notifyHint, setNotifyHint] = React.useState(null);
   const notifyHintTimerRef = React.useRef(null);
   const notifyHintKeyRef = React.useRef(0);
   const notifyLoadAtRef = React.useRef(0);
