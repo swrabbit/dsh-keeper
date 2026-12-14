@@ -27,7 +27,7 @@ import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
 
-import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, readUpdateCache, writeUpdateCache, readUiPrefs, writeUiPrefs, DRAWER_DEFAULT_WIDTH, DRAWER_MIN_WIDTH, DRAWER_MAX_WIDTH, clampDrawerWidth, readPrefList } from './src/client/state/prefs.js';
+import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, DRAWER_DEFAULT_WIDTH, DRAWER_MIN_WIDTH, DRAWER_MAX_WIDTH, clampDrawerWidth, readPrefList } from './src/client/state/prefs.js';
 import { UpdateBanner, getIconBoundary, Logo, BootstrapSkeleton } from './src/client/ui/skeleton.js';
 import { makeStyles } from './src/client/ui/download.js';
 import { publishSettingsPatch, readBootstrapCache, loadBootstrap } from './src/client/state/bridge.js';
@@ -472,6 +472,51 @@ function openNotifyHelpCard(options) {
     openingGroupsRef,
     sessionStatusFilter,
     setSessionStatusFilter,
+    panelQuery,
+    setPanelQuery,
+    scopeFilter,
+    setScopeFilter,
+    statusFilter,
+    setStatusFilter,
+    originFilter,
+    setOriginFilter,
+    copiedId,
+    setCopiedId,
+    othersOpen,
+    setOthersOpen,
+    hidden,
+    setHidden,
+    inventory,
+    setInventory,
+    pluginUpdates,
+    setPluginUpdates,
+    updatesBannerClosed,
+    setUpdatesBannerClosed,
+    updatesOnly,
+    setUpdatesOnly,
+    updatesOnlySnapshotRef,
+    updatesBusy,
+    setUpdatesBusy,
+    updatesError,
+    setUpdatesError,
+    updatingKey,
+    setUpdatingKey,
+    updateTagHoverKey,
+    setUpdateTagHoverKey,
+    pendingEffect,
+    setPendingEffect,
+    updatePhase,
+    setUpdatePhase,
+    updateElapsed,
+    setUpdateElapsed,
+    profileOverrides,
+    setProfileOverrides,
+    expandedPanels,
+    setExpandedPanels,
+    closingDetails,
+    setClosingDetails,
+    translations,
+    setTranslations,
   } = useKeeperStore();
   const [statsRange, setStatsRange] = React.useState(0);
   const [statsWorkspace, setStatsWorkspace] = React.useState('all');
@@ -532,12 +577,6 @@ function openNotifyHelpCard(options) {
     if (typeof pending.query === 'string') setQuery(pending.query);
     if (typeof pending.panelQuery === 'string') setPanelQuery(pending.panelQuery);
   }, []);
-  const [panelQuery, setPanelQuery] = React.useState('');
-  const [scopeFilter, setScopeFilter] = React.useState('all');
-  const [statusFilter, setStatusFilter] = React.useState('all');
-  const [originFilter, setOriginFilter] = React.useState('all');
-  const [copiedId, setCopiedId] = React.useState(null);
-  const [othersOpen, setOthersOpen] = React.useState(false);
   const {
     show: showBackTop,
     handleScroll: handleRootScroll,
@@ -549,21 +588,6 @@ function openNotifyHelpCard(options) {
   const panelsListRef = React.useRef(null);
   const paneRef = React.useRef(null);
   const bootJsonRef = React.useRef('');
-  const [hidden, setHidden] = React.useState(() => new Set());
-  const [inventory, setInventory] = React.useState(null);
-  const [pluginUpdates, setPluginUpdates] = React.useState(() => readUpdateCache());
-  const [updatesBannerClosed, setUpdatesBannerClosed] = React.useState(false);
-  // After checking, temporarily show only plugins with updates; the snapshot
-  // restores the user's previous filters when they leave the view.
-  const [updatesOnly, setUpdatesOnly] = React.useState(false);
-  const updatesOnlySnapshotRef = React.useRef(null);
-  const [updatesBusy, setUpdatesBusy] = React.useState(false);
-  const [updatesError, setUpdatesError] = React.useState('');
-  const [updatingKey, setUpdatingKey] = React.useState('');
-  // Which row's "可更新至" tag the pointer is on. While it is on the tag the row
-  // tooltip goes silent, so only the tag's own hint is visible.
-  const [updateTagHoverKey, setUpdateTagHoverKey] = React.useState('');
-  const [pendingEffect, setPendingEffect] = React.useState(null);
   const pendingEffectTimerRef = React.useRef(null);
   React.useEffect(
     () => () => {
@@ -572,15 +596,6 @@ function openNotifyHelpCard(options) {
     },
     [],
   );
-  const [updatePhase, setUpdatePhase] = React.useState(null);
-  // Seconds spent in the current update; ticked by the progress poller so the
-  // running dialog can show progress instead of a frozen sentence.
-  const [updateElapsed, setUpdateElapsed] = React.useState(0);
-  const [profileOverrides, setProfileOverrides] = React.useState([]);
-  const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
-  // Collapsing keeps the detail block mounted for one short transition so the
-  // grid row can animate from 1fr to 0fr before the node is removed.
-  const [closingDetails, setClosingDetails] = React.useState(() => new Set());
   const detailTimersRef = React.useRef(new Map());
   const detailNodeRefs = React.useRef(new Map());
   // Sidebar panels that were seen while enabled: when a plugin is disabled at
@@ -590,7 +605,6 @@ function openNotifyHelpCard(options) {
     new Map(Object.entries((bridge && bridge.panelMemory) || {})),
   );
   const panelMemoryJsonRef = React.useRef('');
-  const [translations, setTranslations] = React.useState({});
   const [exportTarget, setExportTarget] = React.useState(null);
   const [exportMerge, setExportMerge] = React.useState(null);
   const [exportFormat, setExportFormat] = React.useState('md');

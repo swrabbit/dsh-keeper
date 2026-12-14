@@ -9,7 +9,7 @@
  */
 import { React } from '../core/react.js';
 import { readBootstrapCache } from './bridge.js';
-import { readPrefList, readUiPrefs } from './prefs.js';
+import { readPrefList, readUiPrefs, readUpdateCache } from './prefs.js';
 
 /** 面板壳层共享状态：bootstrap 数据、加载错误、忙碌中、当前标签、会话选择、全局提示与对话框。 */
 export function useKeeperStore() {
@@ -42,6 +42,35 @@ export function useKeeperStore() {
     const value = readUiPrefs().sessionStatusFilter;
     return value === 'running' || value === 'archived' || value === 'blank' ? value : 'all';
   });
+
+  // 插件域：筛选条件、插件清单与更新流程，以及详情展开/翻译缓存等面板渲染依赖。
+  const [panelQuery, setPanelQuery] = React.useState('');
+  const [scopeFilter, setScopeFilter] = React.useState('all');
+  const [statusFilter, setStatusFilter] = React.useState('all');
+  const [originFilter, setOriginFilter] = React.useState('all');
+  const [copiedId, setCopiedId] = React.useState(null);
+  const [othersOpen, setOthersOpen] = React.useState(false);
+  const [hidden, setHidden] = React.useState(() => new Set());
+  const [inventory, setInventory] = React.useState(null);
+  const [pluginUpdates, setPluginUpdates] = React.useState(() => readUpdateCache());
+  const [updatesBannerClosed, setUpdatesBannerClosed] = React.useState(false);
+  // 检查更新后临时只看有更新的插件；快照用于离开视图时还原用户原来的筛选。
+  const [updatesOnly, setUpdatesOnly] = React.useState(false);
+  const updatesOnlySnapshotRef = React.useRef(null);
+  const [updatesBusy, setUpdatesBusy] = React.useState(false);
+  const [updatesError, setUpdatesError] = React.useState('');
+  const [updatingKey, setUpdatingKey] = React.useState('');
+  // 鼠标停在哪一行的「可更新至」标签上：停在该标签时行级 tip 静音，只留标签自己的提示。
+  const [updateTagHoverKey, setUpdateTagHoverKey] = React.useState('');
+  const [pendingEffect, setPendingEffect] = React.useState(null);
+  const [updatePhase, setUpdatePhase] = React.useState(null);
+  // 本次更新已用秒数，由进度轮询累加，避免进行中的对话框只显示一句静止的话。
+  const [updateElapsed, setUpdateElapsed] = React.useState(0);
+  const [profileOverrides, setProfileOverrides] = React.useState([]);
+  const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
+  // 折叠时先保留详情块挂载一小段过渡，让网格行从 1fr 动画到 0fr 再卸载。
+  const [closingDetails, setClosingDetails] = React.useState(() => new Set());
+  const [translations, setTranslations] = React.useState({});
 
   return {
     boot,
@@ -83,5 +112,50 @@ export function useKeeperStore() {
     openingGroupsRef,
     sessionStatusFilter,
     setSessionStatusFilter,
+    panelQuery,
+    setPanelQuery,
+    scopeFilter,
+    setScopeFilter,
+    statusFilter,
+    setStatusFilter,
+    originFilter,
+    setOriginFilter,
+    copiedId,
+    setCopiedId,
+    othersOpen,
+    setOthersOpen,
+    hidden,
+    setHidden,
+    inventory,
+    setInventory,
+    pluginUpdates,
+    setPluginUpdates,
+    updatesBannerClosed,
+    setUpdatesBannerClosed,
+    updatesOnly,
+    setUpdatesOnly,
+    updatesOnlySnapshotRef,
+    updatesBusy,
+    setUpdatesBusy,
+    updatesError,
+    setUpdatesError,
+    updatingKey,
+    setUpdatingKey,
+    updateTagHoverKey,
+    setUpdateTagHoverKey,
+    pendingEffect,
+    setPendingEffect,
+    updatePhase,
+    setUpdatePhase,
+    updateElapsed,
+    setUpdateElapsed,
+    profileOverrides,
+    setProfileOverrides,
+    expandedPanels,
+    setExpandedPanels,
+    closingDetails,
+    setClosingDetails,
+    translations,
+    setTranslations,
   };
 }
