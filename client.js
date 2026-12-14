@@ -18,6 +18,7 @@ import { showDesktopNotification, startNotifier } from './src/client/views/notif
 import { mergeExportBodies } from './src/client/views/export-merge.js';
 import { TrashTab } from './src/client/views/trash/trash-tab.js';
 import { NotifyTab } from './src/client/views/notify/notify-tab.js';
+import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
 import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
@@ -37,7 +38,7 @@ import { cx, resolveLabel, cssAttr, fmtBytes, fmtStamp, fmtWhen } from './src/cl
 import { compatibilityState, compatibilityLabel, compatibilityReasonLabel } from './src/client/core/semver.js';
 import { computeSessionStats } from './src/client/core/stats.js';
 import { React, setReact } from './src/client/core/react.js';
-import { PanelIcon, ChevronDownIcon, ArrowUpIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, CheckCircleIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
+import { BanIcon, PanelIcon, ChevronDownIcon, ArrowUpIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, CheckCircleIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
 import { TIP_DELAY, computeTipLayout, Tip } from './src/client/ui/tip.js';
 
 (function dshKeeperModule() {
@@ -3393,684 +3394,72 @@ function openNotifyHelpCard(options) {
       return next;
     });
   };
-  const expandDetail = (id) => {
-    clearDetailTimer(id);
-    setClosingDetails((previous) => {
-      if (!previous.has(id)) return previous;
-      const next = new Set(previous);
-      next.delete(id);
-      return next;
-    });
-    setExpandedPanels((previous) => {
-      if (previous.has(id)) return previous;
-      return new Set(previous).add(id);
-    });
-    const node = detailNodeRefs.current.get(id);
-    if (node && node.style && node.style.height) {
-      node.style.height = '0px';
-      void node.offsetHeight;
-      node.style.height = `${node.scrollHeight}px`;
-      detailTimersRef.current.set(id, setTimeout(() => {
-        detailTimersRef.current.delete(id);
-        if (node.style) node.style.height = '';
-      }, DETAIL_ANIM_MS + 400));
-    }
-  };
-  const collapseDetail = (id) => {
-    clearDetailTimer(id);
-    const node = detailNodeRefs.current.get(id);
-    if (node && node.style && typeof node.getBoundingClientRect === 'function') {
-      // Pin the rendered height first: transitioning out of `auto` never
-      // animates, so the measured pixel height is the only reliable start
-      // value for a CSS height transition. Do this before the state update so
-      // the measured value is never taken while the `open` class is changing.
-      node.style.height = `${node.getBoundingClientRect().height}px`;
-      void node.offsetHeight;
-      node.style.height = '0px';
-    }
-    setClosingDetails((previous) => {
-      if (previous.has(id)) return previous;
-      return new Set(previous).add(id);
-    });
-    const timer = setTimeout(() => finishDetailClose(id), node ? DETAIL_ANIM_MS + 900 : DETAIL_ANIM_MS);
-    detailTimersRef.current.set(id, timer);
-  };
-  const togglePanelDetails = (id) => {
-    if (closingDetails.has(id)) {
-      expandDetail(id);
-      return;
-    }
-    if (expandedPanels.has(id)) collapseDetail(id);
-    else expandDetail(id);
-  };
-  const renderDetailBlock = (id, factory) => {
-    const open = expandedPanels.has(id);
-    const closing = closingDetails.has(id);
-    if (!open && !closing) return null;
-    return React.createElement(
-      'div',
-      {
-        // Keep the `open` class while collapsing: swapping it for `closing`
-        // removed the finished expand animation in the same frame the inline
-        // height starts moving, which made Chromium repaint the rows below.
-        className: 'ss-detail-anim open',
-        ref: (node) => {
-          if (node) detailNodeRefs.current.set(id, node);
-          else detailNodeRefs.current.delete(id);
-        },
-        onTransitionEnd: (event) => {
-          if (!event || event.target !== event.currentTarget) return;
-          if (event.propertyName !== 'height') return;
-          if (closing) {
-            finishDetailClose(id);
-          } else if (event.currentTarget && event.currentTarget.style) {
-            event.currentTarget.style.height = '';
-          }
-        },
-      },
-      safeDetails(factory),
-    );
-  };
 
-  const safeDetails = (factory) => {
-    try {
-      return factory();
-    } catch (error) {
-      return React.createElement('div', { className: 'ss-detail' }, t('panelDetailsFailed'));
-    }
-  };
-
-  const CJK_TEXT = /[\u3400-\u9fff\u3000-\u303f]/;
-
-  const descriptionKeyOf = (item, fallback) =>
-    `desc:${(item && (item.key || item.moduleName || item.entryId)) || fallback || ''}`;
-
-  const translateDescription = async (key, text) => {
-    setTranslations((previous) => ({
-      ...previous,
-      [key]: { status: 'loading', text: (previous[key] && previous[key].text) || '', showOriginal: false },
-    }));
-    try {
-      const value = await bridge.api('translateText', { text });
-      const translated = value && typeof value.text === 'string' ? value.text : '';
-      setTranslations((previous) => ({
-        ...previous,
-        [key]: { status: translated ? 'done' : 'error', text: translated, showOriginal: false },
-      }));
-    } catch (error) {
-      setTranslations((previous) => ({ ...previous, [key]: { status: 'error', text: '', showOriginal: false } }));
-      const message = (error && error.message) || '';
-      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('translateRestart') : message || t('translateFailed') });
-    }
-  };
-
-  const descriptionNode = (item, fallbackKey) => {
-    const raw = localizeText(item && item.description);
-    if (!raw) return React.createElement('div', { className: 'ss-detaildesc' }, t('panelNoDescription'));
-    const english = !CJK_TEXT.test(raw);
-    if (!english) return React.createElement('div', { className: 'ss-detaildesc' }, raw);
-    const key = descriptionKeyOf(item, fallbackKey);
-    const entry = translations[key];
-    const translated = entry && entry.status === 'done' && entry.text ? entry.text : '';
-    const loading = Boolean(entry && entry.status === 'loading');
-    const failed = Boolean(entry && entry.status === 'error');
-    const showOriginal = Boolean(entry && entry.showOriginal);
-    const display = translated && !showOriginal ? translated : raw;
-    const label = loading
-      ? t('translating')
-      : translated
-        ? showOriginal
-          ? t('showTranslatedDesc')
-          : t('showOriginalDesc')
-        : failed
-          ? t('retryTranslate')
-          : t('translateToZh');
-    return React.createElement(
-      'div',
-      { className: 'ss-detaildescrow' },
-      React.createElement('div', { className: 'ss-detaildesc' }, display),
-      React.createElement(
-        'button',
-        {
-          type: 'button',
-          className: 'ss-btn tiny quiet',
-          disabled: loading,
-          onClick: () => {
-            if (translated) {
-              setTranslations((previous) => ({ ...previous, [key]: { ...previous[key], showOriginal: !showOriginal } }));
-            } else {
-              void translateDescription(key, raw);
-            }
-          },
-        },
-        label,
-      ),
-    );
-  };
-
-  const copiedTimer = React.useRef(null);
-
-  const copyIdNode = (value) => {
-    const id = value === undefined || value === null || value === '' ? '—' : String(value);
-    const parts = [React.createElement('span', { key: 'text', className: 'ss-idtext' }, id)];
-    if (id !== '—') {
-      const copied = copiedId === id;
-      parts.push(
-        React.createElement(
-          Tip,
-          { key: 'copy', text: t('panelCopyId') },
-          React.createElement(
-            'button',
-            {
-              type: 'button',
-              className: 'ss-copyid',
-              'aria-label': t('panelCopyId'),
-              onClick: async (event) => {
-                if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                await bridge.copyText(id);
-                setToast({ text: t('panelCopied') });
-                setCopiedId(id);
-                if (copiedTimer.current) clearTimeout(copiedTimer.current);
-                copiedTimer.current = setTimeout(() => {
-                  setCopiedId((current) => (current === id ? null : current));
-                }, 1200);
-              },
-            },
-            copied
-              ? React.createElement(MenuCheckIcon, { size: 12 })
-              : React.createElement(CopyIcon, { size: 13 }),
-          ),
-        ),
-      );
-    }
-    return React.createElement('span', { className: 'ss-idline' }, parts);
-  };
-
-  const updateMap = React.useMemo(() => {
-    const map = new Map();
-    for (const row of (pluginUpdates && pluginUpdates.items) || []) {
-      if (row && row.entryId) map.set(row.entryId, row);
-    }
-    return map;
-  }, [pluginUpdates]);
-
-  const updateRowOf = (item) => (item && item.entryId ? updateMap.get(item.entryId) : null) || null;
-  const effectTagOf = (item) =>
-    item &&
-    pendingEffect &&
-    (pendingEffect.key === item.entryId || pendingEffect.key === item.moduleName)
-      ? React.createElement('span', { className: 'ss-effecttag' }, t('panelUpdateWait'))
-      : null;
-
-  const exitUpdatesOnly = (restore) => {
-    setUpdatesOnly(false);
-    const snapshot = updatesOnlySnapshotRef.current;
-    updatesOnlySnapshotRef.current = null;
-    if (!restore || !snapshot) return;
-    setPanelQuery(snapshot.panelQuery);
-    setScopeFilter(snapshot.scopeFilter);
-    setStatusFilter(snapshot.statusFilter);
-    setOriginFilter(snapshot.originFilter);
-    setOthersOpen(snapshot.othersOpen);
-  };
-
-  // Entering 插件管理 always starts from the full list: keep the tags and the
-  // "发现 N 个…" banner, but drop any "只看可更新" filter left from a previous
-  // manual check.
-  React.useEffect(() => {
-    if (tab === 'panels' && updatesOnly) exitUpdatesOnly(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
-
-  const runUpdateCheck = (event) => {
-    if (updatesBusy) return;
-    setUpdatesBusy(true);
-    setUpdatesError('');
-    void bridge
-      .api('checkPluginUpdates', { refresh: true })
-      .then((result) => {
-        writeLastUpdateCheck(Date.now());
-        writeUpdateCache(result || null);
-        setPluginUpdates(result || null);
-        setUpdatesBannerClosed(false);
-        const pending = ((result && result.items) || []).filter((row) => row && row.updateAvailable);
-        const count = pending.length;
-        if (count > 0) {
-          if (!updatesOnly) {
-            updatesOnlySnapshotRef.current = {
-              panelQuery,
-              scopeFilter,
-              statusFilter,
-              originFilter,
-              othersOpen,
-            };
-          }
-          setUpdatesOnly(true);
-        } else {
-          exitUpdatesOnly(true);
-        }
-        if (count > 0) {
-          notifyNote(
-            event && event.currentTarget,
-            count === 1
-              ? t('panelUpdatesToastFoundOne')
-              : t('panelUpdatesToastFound').replace('{n}', String(count)),
-          );
-        } else {
-          notifyNote(event && event.currentTarget, t('panelUpdatesUpToDate'));
-        }
-      })
-      .catch((error) => {
-        setUpdatesError(error && error.message ? String(error.message) : String(error));
-        notifyNote(event && event.currentTarget, t('panelUpdatesFailed'), 'error');
-      })
-      .finally(() => setUpdatesBusy(false));
-  };
-
-  const planUpdatePlugin = (item, event) => {
-    if (!item || !item.moduleName || updatingKey) return;
-    const key = item.entryId || item.moduleName;
-    setUpdatingKey(key);
-    void bridge
-      .api('planPluginUpdate', { name: item.moduleName })
-      .then((plan) => {
-        setUpdatingKey('');
-        const zhName =
-          localizeText(item.titleZh) ||
-          (item.title && typeof item.title === 'object' && typeof item.title.zh === 'string' ? item.title.zh : '');
-        const enName =
-          (item.title && typeof item.title === 'object' && typeof item.title.en === 'string' && item.title.en) ||
-          item.shortName ||
-          localizeText(item.title) ||
-          item.moduleName;
-        const base = zhName || enName || item.moduleName;
-        const displayName = base && item.moduleName && !base.includes(item.moduleName) ? base + ' (' + item.moduleName + ')' : base;
-        setConfirm({
-          title: t('panelUpdateTitle'),
-          body: t('panelUpdateBody')
-            .replace('{name}', displayName)
-            .replace('{from}', plan.from ? 'v' + plan.from : '—')
-            .replace('{to}', 'v' + plan.to),
-          confirmLabel: t('panelUpdateConfirm'),
-          onConfirm: () => {
-            setConfirm(null);
-            runUpdatePlugin(item, plan);
-          },
-        });
-      })
-      .catch((error) => {
-        setUpdatingKey('');
-        notifyNote(event && event.currentTarget, (error && error.message) || t('panelUpdateFailed'), 'error');
-      });
-  };
-
-  const runUpdatePlugin = (item, plan) => {
-    const key = item.entryId || item.moduleName;
-    const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-    const startedAt = Date.now();
-    setUpdatingKey(key);
-    setUpdateElapsed(0);
-    setUpdatePhase({ requestId, step: 'checking', startedAt, updatedAt: startedAt });
-    setOutcome({
-      icon: SpinnerIcon,
-      title: t('panelUpdateRunningTitle'),
-      body: t('panelUpdateRunningBody')
-        .replace('{name}', pluginDisplayName(item))
-        .replace('{from}', plan && plan.from ? 'v' + plan.from : '—')
-        .replace('{to}', 'v' + String((plan && plan.to) || '')),
-      busy: true,
-      live: true,
-      busyLabel: t('panelUpdateBackground'),
-      // Closing the dialog only stops watching: the update runs on the host.
-      onCancel: () => {
-        setOutcome(null);
-        notifyNote(null, t('panelUpdateBackgroundToast'), 'info');
-      },
-      onConfirm: () => {},
-    });
-    const timer = setInterval(() => {
-      setUpdateElapsed(Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
-      void bridge
-        .api('updateProgress', { requestId })
-        .then((progress) => {
-          if (progress && typeof progress.step === 'string') setUpdatePhase(progress);
-        })
-        .catch(() => {});
-    }, 500);
-    void bridge
-      .api('updatePlugin', { name: item.moduleName, requestId })
-      .then((result) => {
-        if (!result || result.ok !== true) {
-          throw new Error((result && result.error && result.error.message) || t('panelUpdateFailed'));
-        }
-        const nextUpdates = pluginUpdates && Array.isArray(pluginUpdates.items)
-          ? { ...pluginUpdates, items: pluginUpdates.items.filter((row) => !row || row.entryId !== item.entryId) }
-          : pluginUpdates;
-        setPluginUpdates(nextUpdates);
-        writeUpdateCache(nextUpdates);
-        const remaining = ((nextUpdates && nextUpdates.items) || []).filter(
-          (row) =>
-            row &&
-            row.updateAvailable &&
-            row.entryId !== item.entryId &&
-            row.moduleName !== item.moduleName,
-        ).length;
-        if (remaining === 0 && updatesOnly) exitUpdatesOnly(true);
-        const installed = result.installed || plan.to;
-        const doneBody = pluginHasSidebarPanel(item) ? t('panelUpdateDoneBody') : t('panelUpdateDoneBodyGeneric');
-        setOutcome({
-          title: t('panelUpdateDoneTitle'),
-          icon: CheckCircleIcon,
-          body: doneBody
-            .replace('{name}', pluginDisplayName(item))
-            .replace('{to}', String(installed)),
-          confirmLabel: t('panelUpdateOk'),
-          cancelLabel: t('reloadPage'),
-          focusConfirm: true,
-          onCancel: () => {
-            setOutcome(null);
-            if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
-              window.location.reload();
-            }
-          },
-          onConfirm: () => setOutcome(null),
-        });
-        void bridge
-          .api('pluginInventory', { refresh: true })
-          .then((next) => {
-            if (next) setInventory(next);
-          })
-          .catch(() => {});
-        if (pendingEffectTimerRef.current) clearTimeout(pendingEffectTimerRef.current);
-        setPendingEffect({ key, at: Date.now() });
-        pendingEffectTimerRef.current = setTimeout(() => {
-          setPendingEffect(null);
-          pendingEffectTimerRef.current = null;
-        }, 8000);
-        return undefined;
-      })
-      .catch((error) => {
-        const message = (error && error.message) || t('panelUpdateFailed');
-        setOutcome({
-          title: t('panelUpdateFailed'),
-          icon: AlertIcon,
-          iconDanger: true,
-          body: t('panelUpdateFailedBody').replace('{message}', message),
-          confirmLabel: t('panelUpdateRetry'),
-          cancelLabel: t('close'),
-          onCancel: () => setOutcome(null),
-          onConfirm: () => {
-            setOutcome(null);
-            planUpdatePlugin(item);
-          },
-        });
-      })
-      .finally(() => {
-        clearInterval(timer);
-        setUpdatePhase(null);
-        setUpdateElapsed(0);
-        setUpdatingKey('');
-      });
-  };
-
-  const panelDetails = (panel, item) => {
-    const compat = compatInfo(panel.id, item);
-    const compatDetail = compatDetailNode(compat);
-    const rows = [
-      [t('panelPkgFull'), (item && item.moduleName) || panel.registrant || '—'],
-      [t('panelEntryId'), copyIdNode(panel.id)],
-      [t('panelVersion'), (item && item.version) || '—'],
-      [t('panelLatestVersion'), (() => {
-        const update = updateRowOf(item);
-        return update && update.latest ? 'v' + update.latest : '—';
-      })()],
-      [t('panelOrigin'), panelOrigin(item)],
-      [t('panelSource'), (item && (shortSource(item.source) || item.bundle)) || '—'],
-      [t('scopeTitle'), scopeDetail(item)],
-      [t('scopePresets'), presetsDetail(item)],
-      [t('panelLoadState'), panelPhaseNode(item)],
-      [t('panelReadOnly'), panelReadOnlyText(item)],
-      [t('panelRemovable'), removableDetail(item)],
-      [t('compatRange'), compat.range || '—'],
-      [t('compatibility'), compatDetail],
-    ];
-    return React.createElement(
-      'div',
-      { className: 'ss-detail' },
-      React.createElement(
-        'div',
-        { className: 'ss-detailgrid' },
-        rows.map(([key, value]) =>
-          React.createElement(
-            'div',
-            { key, className: 'ss-detailrow' },
-            React.createElement('span', { className: 'ss-detailkey' }, key),
-            React.createElement(
-              'span',
-              {
-                className:
-                  typeof value === 'string' || typeof value === 'number' ? 'ss-detailval' : 'ss-detailval ss-detailvalnode',
-              },
-              typeof value === 'string' || typeof value === 'number' ? String(value) : value,
-            ),
-          ),
-        ),
-      ),
-      React.createElement('div', { className: 'ss-detaildivider' }),
-      descriptionNode(item, panel.id),
-      React.createElement(
-        'div',
-        { className: 'ss-detailactions' },
-        React.createElement('button', { type: 'button', className: 'ss-btn quiet', onClick: () => bridge.openPanel(panel.id) }, t('panelOpen')),
-      ),
-    );
-  };
-
-  const pluginDisplayName = (item) => {
-    if (!item) return '—';
-    // Display strategy (user decision): chinese title, with the short technical
-    // name in parentheses. Chinese names come from the host inventory; when the
-    // host cannot resolve one we fall back to the technical name alone.
-    const technical = item.shortName || localizeText(item.title) || item.moduleName || '';
-    const zh = localizeText(item.titleZh);
-    if (!zh) return technical || '—';
-    if (!technical || zh === technical) return zh;
-    // Some inventory titles already carry a technical alias, either the short
-    // name or the module name, e.g. 费用计量 (dsh-cost-meter). Appending it
-    // again produced 费用计量 (dsh-cost-meter)（cost-meter）.
-    const aliases = [technical, item.moduleName, item.shortName, localizeText(item.title)]
-      .filter((alias) => typeof alias === 'string' && alias)
-      .map((alias) => alias.toLowerCase());
-    const lowerZh = zh.toLowerCase();
-    if (aliases.some((alias) => lowerZh.includes(alias))) return zh;
-    return zh + '（' + technical + '）';
-  };
-
-  const pluginDetails = (item) => {
-    const compat = compatInfo(null, item);
-    const compatDetail = compatDetailNode(compat);
-    const rows = [
-      [t('panelPkgFull'), (item && item.moduleName) || '—'],
-      [t('panelEntryId'), copyIdNode(item && item.entryId)],
-      [t('panelVersion'), (item && item.version) || '—'],
-      [t('panelOrigin'), panelOrigin(item)],
-      [t('panelSource'), (item && (shortSource(item.source) || item.bundle)) || '—'],
-      [t('scopeTitle'), scopeDetail(item)],
-      [t('scopePresets'), presetsDetail(item)],
-      [t('panelLoadState'), panelPhaseNode(item)],
-      [t('panelReadOnly'), panelReadOnlyText(item)],
-      [t('panelRemovable'), removableDetail(item)],
-      [t('compatRange'), compat.range || '—'],
-      [t('compatibility'), compatDetail],
-    ];
-    return React.createElement(
-      'div',
-      { className: 'ss-detail' },
-      React.createElement(
-        'div',
-        { className: 'ss-detailgrid' },
-        rows.map(([key, value]) =>
-          React.createElement(
-            'div',
-            { key, className: 'ss-detailrow' },
-            React.createElement('span', { className: 'ss-detailkey' }, key),
-            React.createElement(
-              'span',
-              {
-                className:
-                  typeof value === 'string' || typeof value === 'number' ? 'ss-detailval' : 'ss-detailval ss-detailvalnode',
-              },
-              typeof value === 'string' || typeof value === 'number' ? String(value) : value,
-            ),
-          ),
-        ),
-      ),
-      React.createElement('div', { className: 'ss-detaildivider' }),
-      descriptionNode(item, item && (item.key || item.moduleName)),
-    );
-  };
-
-  const pluginTag = (item) => {
-    if (!item) return { key: 'tagBuiltin', tone: 'off', title: t('builtinTagHint') };
-    if (item.fiberPhase === 'failed') return { key: 'tagFailed', tone: 'failed', title: t('tagFailedHint') };
-    if (item.enabled !== true) return { key: 'tagDisabled', tone: 'disabled', title: t('tagDisabledHint') };
-    if (item.fiberPhase === 'active') return { key: 'tagEnabled', tone: 'on' };
-    return { key: 'tagLoading', tone: 'loading', title: t('tagLoadingHint') };
-  };
-
-  const isSelfEntry = (item) => Boolean(
-    item
-    && typeof item.entryId === 'string'
-    && (item.entryId.indexOf('dsh-keeper') !== -1 || item.entryId.indexOf(LEGACY_BUNDLE) !== -1),
-  );
-
-  const canTogglePlugin = (item) => Boolean(item && item.entryId && !item.readOnlyReason && !isSelfEntry(item));
-
-  const canUninstallPlugin = (item) => Boolean(
-    item && item.bundle && item.removable === true && !isSelfEntry(item) && !SELF_BUNDLES.has(item.bundle),
-  );
-
-  const uninstallReason = (item) => {
-    if (!item) return t('uninstallLockedBuiltin');
-    if (isSelfEntry(item) || SELF_BUNDLES.has(item.bundle)) return t('uninstallLockedSelf');
-    if (!item.bundle) return t('uninstallLockedNoBundle');
-    return t('uninstallLockedManaged');
-  };
-
-  /** 详情里的「是否可卸载」与列表行的「卸载/不可卸载」使用同一个判断，避免两处不一致。 */
-  const removableDetail = (item) => {
-    if (canUninstallPlugin(item)) return t('panelYes');
-    const short = !item
-      ? t('uninstallLockedBuiltinShort')
-      : isSelfEntry(item) || SELF_BUNDLES.has(item.bundle)
-        ? t('uninstallLockedSelfShort')
-        : !item.bundle
-          ? t('uninstallLockedNoBundleShort')
-          : t('uninstallLockedManagedShort');
-    return React.createElement('span', { key: 'removable', title: uninstallReason(item) }, `${t('panelNo')}（${short}）`);
-  };
-
-  const togglePluginEnabled = (item) => {
-    if (!canTogglePlugin(item)) return;
-    const nextEnabled = item.enabled !== true;
-    void runNote(async () => {
-      if (item.disabledByProfile === true) {
-        await bridge.api('enablePluginOverride', { patchId: item.patchId || item.entryId });
-        return t('actionRestart');
-      }
-      const result = await bridge.api('setPluginEnabled', { entryId: item.entryId, enabled: nextEnabled });
-      if (result && result.application === 'restart-required') return t('actionRestart');
-      return nextEnabled ? t('tagEnabled') : t('tagDisabled');
-    });
-  };
-
-  const askUninstallPlugin = (item) => {
-    if (!canUninstallPlugin(item)) return;
-    const displayName = (item && (item.bundle || item.moduleName)) || '';
-    setConfirm({
-      title: t('uninstallConfirmTitle'),
-      icon: PackageMinusIcon,
-      body: t('uninstallConfirmBody').replace('{name}', displayName),
-      confirmLabel: t('uninstallConfirmAction'),
-      danger: true,
-      onConfirm: async () => {
-        setConfirm(null);
-        await runNote(async () => {
-          const result = await bridge.api('uninstallPlugin', { bundle: item.bundle, confirm: true });
-          if (result && result.application === 'restart-required') return t('actionRestart');
-          return t('uninstalledMsg').replace('{name}', displayName);
-        });
-      },
-    });
-  };
-
-  const managementControls = (item, panelId) => {
-    const scope = scopeTag(item);
-    const nodes = [
-      React.createElement('span', { key: 'scope', className: `ss-tag ${scope.tone}`, title: scope.title }, t(scope.key)),
-    ];
-    const compat = compatInfo(panelId, item);
-    nodes.push(
-      React.createElement('span', { key: 'compat', className: `ss-tag ${compat.tone}`, title: compat.reason }, compat.text),
-    );
-    if (item && isSessionOnly(item)) {
-      nodes.push(
-        React.createElement(
-          'span',
-          { key: 'preset', className: 'ss-tag off', title: t('scopePresetManagedHint') },
-          t('scopePresetManaged'),
-        ),
-      );
-      return nodes;
-    }
-    // 没有 inventory 行的宿主内置面板：来源已在名称下方显示「内置」，
-    // 右侧不再重复状态标签，只保留作用域、兼容性与不可卸载。
-    if (item) {
-      const tag = pluginTag(item);
-      nodes.push(React.createElement('span', { key: 'tag', className: `ss-tag ${tag.tone}`, title: tag.title }, t(tag.key)));
-    }
-    if (item) {
-      const toggleable = canTogglePlugin(item);
-      const uninstallable = canUninstallPlugin(item);
-      if (!uninstallable) {
-        nodes.push(React.createElement('span', { key: 'uninstall', className: 'ss-tag off', title: uninstallReason(item) }, t('cannotUninstall')));
-      }
-      nodes.push(
-        React.createElement('span', { key: 'divider', className: 'ss-rowdivider', 'aria-hidden': 'true' }),
-      );
-      nodes.push(
-        React.createElement(
-          'button',
-          {
-            key: 'toggle',
-            type: 'button',
-            className: 'ss-btn tiny',
-            disabled: busy || !toggleable,
-            title: isSelfEntry(item) ? t('selfPlugin') : item.readOnlyReason ? t('readonlyPlugin') : undefined,
-            onClick: () => togglePluginEnabled(item),
-          },
-          React.createElement(item.enabled === true ? BanIcon : CheckCircleIcon, {
-            size: 14,
-            className: 'ss-btnicon ' + (item.enabled === true ? 'ss-icon-muted' : 'ss-icon-success'),
-          }),
-          item.enabled === true ? t('disablePlugin') : t('enablePlugin'),
-        ),
-      );
-      if (uninstallable) {
-        nodes.push(
-          React.createElement(
-            'button',
-            { key: 'uninstall', type: 'button', className: 'ss-btn tiny danger', disabled: busy, onClick: () => askUninstallPlugin(item) },
-            React.createElement(TrashIcon, { size: 14, className: 'ss-btnicon' }),
-            t('uninstallPlugin'),
-          ),
-        );
-      }
-    } else {
-      nodes.push(React.createElement('span', { key: 'uninstall', className: 'ss-tag off', title: uninstallReason(item) }, t('cannotUninstall')));
-    }
-    return nodes;
-  };
+  const { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls } = createPluginRowViews({
+    BanIcon,
+    DETAIL_ANIM_MS,
+    LEGACY_BUNDLE,
+    SELF_BUNDLES,
+    bridge,
+    busy,
+    clearDetailTimer,
+    closingDetails,
+    compatDetailNode,
+    compatInfo,
+    copiedId,
+    detailNodeRefs,
+    detailTimersRef,
+    expandedPanels,
+    finishDetailClose,
+    isSessionOnly,
+    localizeText,
+    originFilter,
+    othersOpen,
+    panelOrigin,
+    panelPhaseNode,
+    panelQuery,
+    panelReadOnlyText,
+    pendingEffect,
+    pendingEffectTimerRef,
+    pluginHasSidebarPanel,
+    pluginUpdates,
+    presetsDetail,
+    runNote,
+    scopeDetail,
+    scopeFilter,
+    scopeTag,
+    setClosingDetails,
+    setConfirm,
+    setCopiedId,
+    setExpandedPanels,
+    setInventory,
+    setOriginFilter,
+    setOthersOpen,
+    setOutcome,
+    setPanelQuery,
+    setPendingEffect,
+    setPluginUpdates,
+    setScopeFilter,
+    setStatusFilter,
+    setToast,
+    setTranslations,
+    setUpdateElapsed,
+    setUpdatePhase,
+    setUpdatesBannerClosed,
+    setUpdatesBusy,
+    setUpdatesError,
+    setUpdatesOnly,
+    setUpdatingKey,
+    shortSource,
+    statusFilter,
+    t,
+    tab,
+    translations,
+    updatesBusy,
+    updatesOnly,
+    updatesOnlySnapshotRef,
+    updatingKey,
+  });
 
   const renderPanelsTab = () => {
     const hiddenIds = hidden;
