@@ -43,6 +43,14 @@ interface Window {
 }
 
 /**
+ * 全局轻提示节点（`#ss-global-toast`）上挂的自动关闭定时器句柄，
+ * 由快速跳转的 `notify` 自行设置与清理；DOM 类型里没有这个私有字段。
+ */
+interface HTMLElement {
+  __ssTimer?: ReturnType<typeof setTimeout>;
+}
+
+/**
  * Electron 主进程在 process 上挂了 resourcesPath（@types/node 不声明）。
  * 宿主版本探测只读这一个字段，缺失时按「探测不到」处理。
  */

@@ -153,7 +153,7 @@ export function appendNotifyLog(entry, days) {
   const { list: kept } = pruneNotifyLogEntries(next, days);
   publishNotifyLog(kept.slice(0, NOTIFY_LOG_LIMIT));
 }
-export function markNotifyLogRead(ids) {
+export function markNotifyLogRead(ids?) {
   const wanted = ids ? new Set(ids.map(String)) : null;
   const next = readNotifyLog().map((item) =>
     wanted && !wanted.has(String(item.id)) ? item : { ...item, read: true },
