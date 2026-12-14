@@ -31,13 +31,25 @@ import { SearchDrawer, StatsDrawer, DrawerTip } from './src/client/panel/panel-d
 import { PanelHead } from './src/client/panel/panel-head.js';
 import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
+import { createDrawerActions } from './src/client/panel/drawer-actions.js';
+import { createGroupCollapse } from './src/client/panel/group-collapse.js';
+import {
+  filterVisibleSessions,
+  groupSessionsByWorkspace,
+  sortSessionsBySize,
+  pickBlankSessions,
+  toggleSelectedId,
+  addSelectedIds,
+  removeSelectedIds,
+  isGroupFullySelected,
+} from './src/client/panel/session-model.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
 import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
 
-import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, DRAWER_DEFAULT_WIDTH, DRAWER_MIN_WIDTH, DRAWER_MAX_WIDTH, clampDrawerWidth, readPrefList } from './src/client/state/prefs.js';
+import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, DRAWER_DEFAULT_WIDTH, readPrefList } from './src/client/state/prefs.js';
 import { UpdateBanner, getIconBoundary, Logo, BootstrapSkeleton } from './src/client/ui/skeleton.js';
 import { makeStyles } from './src/client/ui/download.js';
 import { publishSettingsPatch, readBootstrapCache, loadBootstrap } from './src/client/state/bridge.js';
@@ -1237,45 +1249,69 @@ function openNotifyHelpCard(options) {
     now: Date.now(),
   });
 
-  const measureStatsRect = () => {
-    const node = paneRef.current;
-    if (!node) return null;
-    const rect = node.getBoundingClientRect();
-    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
-  };
-
-  const openStats = () => {
-    if (searchOpen) closeSearch();
-    if (statsCloseTimerRef.current) {
-      clearTimeout(statsCloseTimerRef.current);
-      statsCloseTimerRef.current = null;
-    }
-    setStatsClosing(false);
-    setStatsRect(measureStatsRect());
-    setStatsOpen(true);
-  };
-
-  const closeStats = () => {
-    if (!statsOpen || statsClosing) return;
-    setStatsClosing(true);
-    const focusButton = () => {
-      const node = statsBtnRef.current;
-      if (node && typeof node.focus === 'function') {
-        node.dataset.tipSilent = 'true';
-        node.focus();
-        setTimeout(() => {
-          delete node.dataset.tipSilent;
-        }, 500);
-      }
-    };
-    if (statsCloseTimerRef.current) clearTimeout(statsCloseTimerRef.current);
-    statsCloseTimerRef.current = setTimeout(() => {
-      statsCloseTimerRef.current = null;
-      setStatsOpen(false);
-      setStatsClosing(false);
-      focusButton();
-    }, 240);
-  };
+  // 抽屉开合 / 拖宽 / 提示气泡 / 定位样式 / 正文搜索收在 drawer-actions。
+  const drawerActions = createDrawerActions({
+    t,
+    bridge,
+    sessions,
+    paneRef,
+    searchRect,
+    statsRect,
+    searchOpen,
+    statsOpen,
+    searchClosing,
+    statsClosing,
+    setSearchOpen,
+    setStatsOpen,
+    setSearchClosing,
+    setStatsClosing,
+    setSearchRect,
+    setStatsRect,
+    searchCloseTimerRef,
+    statsCloseTimerRef,
+    searchBtnRef,
+    statsBtnRef,
+    drawerWidth,
+    setDrawerWidth,
+    drawerTip,
+    setDrawerTip,
+    drawerTipTimerRef,
+    drawerTipPosRef,
+    searchQuery,
+    searchWorkspace,
+    searchDays,
+    searchRoles,
+    searchSigRef,
+    searchAbortRef,
+    searchBusy,
+    setSearchTouched,
+    setSearchMatches,
+    setSearchScanned,
+    setSearchTruncated,
+    setSearchBusy,
+    setToast,
+  });
+  const {
+    openStats,
+    closeStats,
+    openSearch,
+    closeSearch,
+    runSearch,
+    cancelSearch,
+    startDrawerResize,
+    resetDrawerWidth,
+    onDrawerResizeKeyDown,
+    hideDrawerTip,
+    showDrawerTip,
+    moveDrawerTip,
+    searchDrawerWidth,
+    statsDrawerWidth,
+    searchScrimStyle,
+    searchDrawerStyle,
+    statsScrimStyle,
+    statsDrawerStyle,
+    measurePaneRect,
+  } = drawerActions;
 
   React.useEffect(() => () => {
     if (statsCloseTimerRef.current) clearTimeout(statsCloseTimerRef.current);
@@ -1283,7 +1319,7 @@ function openNotifyHelpCard(options) {
 
   React.useEffect(() => {
     if (!statsOpen) return undefined;
-    const onResize = () => setStatsRect(measureStatsRect());
+    const onResize = () => setStatsRect(measurePaneRect());
     const onKey = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1302,46 +1338,13 @@ function openNotifyHelpCard(options) {
     if (statsOpen) closeStats();
   }, [tab]);
 
-  const openSearch = () => {
-    if (statsOpen) closeStats();
-    if (searchCloseTimerRef.current) {
-      clearTimeout(searchCloseTimerRef.current);
-      searchCloseTimerRef.current = null;
-    }
-    setSearchClosing(false);
-    setSearchRect(measureStatsRect());
-    setSearchOpen(true);
-  };
-
-  const closeSearch = () => {
-    if (!searchOpen || searchClosing) return;
-    setSearchClosing(true);
-    const focusButton = () => {
-      const node = searchBtnRef.current;
-      if (node && typeof node.focus === 'function') {
-        node.dataset.tipSilent = 'true';
-        node.focus();
-        setTimeout(() => {
-          delete node.dataset.tipSilent;
-        }, 500);
-      }
-    };
-    if (searchCloseTimerRef.current) clearTimeout(searchCloseTimerRef.current);
-    searchCloseTimerRef.current = setTimeout(() => {
-      searchCloseTimerRef.current = null;
-      setSearchOpen(false);
-      setSearchClosing(false);
-      focusButton();
-    }, 240);
-  };
-
   React.useEffect(() => () => {
     if (searchCloseTimerRef.current) clearTimeout(searchCloseTimerRef.current);
   }, []);
 
   React.useEffect(() => {
     if (!searchOpen) return undefined;
-    const onResize = () => setSearchRect(measureStatsRect());
+    const onResize = () => setSearchRect(measurePaneRect());
     const onKey = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1381,165 +1384,6 @@ function openNotifyHelpCard(options) {
     return () => clearTimeout(timer);
   }, [searchOpen, searchQuery, searchWorkspace, searchDays, searchRoles, searchBusy]);
 
-  const runSearch = async () => {
-    const value = searchQuery.trim();
-    if (!value) return;
-    searchSigRef.current = [value, searchWorkspace, searchDays, searchRoles].join('|');
-    const run = searchAbortRef.current + 1;
-    searchAbortRef.current = run;
-    setSearchTouched(true);
-    setSearchBusy(true);
-    setSearchMatches([]);
-    setSearchScanned(0);
-    setSearchTruncated(false);
-    const ids = sessions
-      .filter((session) => session && typeof session.id === 'string')
-      .filter((session) => searchWorkspace === 'all' || session.workspaceId === searchWorkspace)
-      .filter((session) => {
-        if (!searchDays) return true;
-        const at = Number(session.updatedAt) || 0;
-        return at >= Date.now() - searchDays * 86400000;
-      })
-      .map((session) => session.id);
-    try {
-      const result = await bridge.api('searchSessions', { query: value, roles: searchRoles, sessionIds: ids });
-      if (run !== searchAbortRef.current) return;
-      setSearchMatches(Array.isArray(result?.matches) ? result.matches : []);
-      setSearchScanned(Number(result?.scanned) || 0);
-      setSearchTruncated(result?.truncated === true);
-    } catch {
-      if (run !== searchAbortRef.current) return;
-      setSearchMatches([]);
-      setSearchScanned(0);
-      setSearchTruncated(false);
-      setToast({ text: t('searchFailed') });
-    } finally {
-      if (run === searchAbortRef.current) setSearchBusy(false);
-    }
-  };
-
-  const cancelSearch = () => {
-    searchAbortRef.current += 1;
-    setSearchBusy(false);
-  };
-
-  const searchDrawerWidth = searchRect ? clampDrawerWidth(drawerWidth, searchRect.width) : 0;
-  const statsDrawerWidth = statsRect ? clampDrawerWidth(drawerWidth, statsRect.width) : 0;
-
-  const applyDrawerWidth = (width) => {
-    const next = Math.max(DRAWER_MIN_WIDTH, Math.round(width));
-    if (next === drawerWidth) return;
-    setDrawerWidth(next);
-    writeUiPrefs({ drawerWidth: next });
-  };
-
-  const resetDrawerWidth = () => {
-    setDrawerWidth(DRAWER_DEFAULT_WIDTH);
-    writeUiPrefs({ drawerWidth: DRAWER_DEFAULT_WIDTH });
-  };
-
-  const startDrawerResize = (event, rect) => {
-    if (!rect) return;
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = clampDrawerWidth(drawerWidth, rect.width);
-    const aside = event.currentTarget.parentElement;
-    let live = startWidth;
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch (error) {
-      /* pointer capture is best effort */
-    }
-    const move = (moveEvent) => {
-      live = clampDrawerWidth(startWidth - (moveEvent.clientX - startX), rect.width);
-      if (aside) {
-        aside.style.width = live + 'px';
-        aside.style.left = rect.left + rect.width - live + 'px';
-      }
-    };
-    const finish = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', finish);
-      const next = Math.round(live);
-      if (next !== drawerWidth) {
-        setDrawerWidth(next);
-        writeUiPrefs({ drawerWidth: next });
-      }
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
-  };
-
-  const onDrawerResizeKeyDown = (event, rect) => {
-    if (!rect) return;
-    const current = clampDrawerWidth(drawerWidth, rect.width);
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      applyDrawerWidth(clampDrawerWidth(current + 24, rect.width));
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      applyDrawerWidth(clampDrawerWidth(current - 24, rect.width));
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      applyDrawerWidth(clampDrawerWidth(DRAWER_MIN_WIDTH, rect.width));
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      applyDrawerWidth(clampDrawerWidth(DRAWER_MAX_WIDTH, rect.width));
-    }
-  };
-
-  const hideDrawerTip = () => {
-    if (drawerTipTimerRef.current) {
-      clearTimeout(drawerTipTimerRef.current);
-      drawerTipTimerRef.current = null;
-    }
-    setDrawerTip(null);
-  };
-
-  const showDrawerTip = (event) => {
-    drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
-    if (drawerTipTimerRef.current) clearTimeout(drawerTipTimerRef.current);
-    drawerTipTimerRef.current = setTimeout(() => {
-      drawerTipTimerRef.current = null;
-      setDrawerTip({ ...drawerTipPosRef.current });
-    }, 320);
-  };
-
-  const moveDrawerTip = (event) => {
-    drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
-    if (drawerTip) setDrawerTip({ x: event.clientX, y: event.clientY });
-  };
-
-  React.useEffect(() => () => {
-    if (drawerTipTimerRef.current) clearTimeout(drawerTipTimerRef.current);
-  }, []);
-
-  const searchScrimStyle = searchRect
-    ? { top: searchRect.top, left: searchRect.left, width: searchRect.width, height: searchRect.height }
-    : null;
-  const searchDrawerStyle = searchRect
-    ? {
-        top: searchRect.top,
-        left: searchRect.left + searchRect.width - searchDrawerWidth,
-        height: searchRect.height,
-        width: searchDrawerWidth,
-      }
-    : null;
-
-  const statsScrimStyle = statsRect
-    ? { top: statsRect.top, left: statsRect.left, width: statsRect.width, height: statsRect.height }
-    : null;
-  const statsDrawerStyle = statsRect
-    ? {
-        top: statsRect.top,
-        left: statsRect.left + statsRect.width - statsDrawerWidth,
-        height: statsRect.height,
-        width: statsDrawerWidth,
-      }
-    : null;
-
   const totalSize = sessions.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
   const runningCount = sessions.filter((session) => session.running).length;
 
@@ -1550,94 +1394,25 @@ function openNotifyHelpCard(options) {
   const listDeleteLabel = listDeleteMode === 'delete' ? t('deleteSession') : t('moveToTrash');
   const listDeleteHint = listDeleteMode === 'delete' ? t('deleteSessionHint') : t('trashSessionHint');
 
-  // Status filter mirrors the plugin manager: one chip narrows the list without
-  // changing which sessions exist, so bulk actions stay scoped to the filter.
-  const sessionStatusMatches = (session) => {
-    if (sessionStatusFilter === 'all') return true;
-    if (sessionStatusFilter === 'running') return session.running === true;
-    if (sessionStatusFilter === 'archived') return session.archived === true;
-    return session.blank === true;
-  };
-
-  const visible = React.useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const searched = needle
-      ? sessions.filter((session) => {
-          // Search both the raw workspace title and the localized alias, so
-          // typing 默认 works even though the host title is default-workspace.
-          const workspaceAlias =
-            session.workspaceTitle === 'default-workspace' ? t('defaultWorkspace') : '';
-          const haystack =
-            `${session.title} ${session.workspaceTitle} ${workspaceAlias} ${session.workspacePath}`.toLowerCase();
-          return haystack.includes(needle);
-        })
-      : sessions.slice();
-    const filtered = searched.filter(sessionStatusMatches);
-    filtered.sort((a, b) => {
-      if (sort === 'size') return (b.sizeBytes || 0) - (a.sizeBytes || 0);
-      if (sort === 'title') return String(a.title).localeCompare(String(b.title));
-      return (b.updatedAt || 0) - (a.updatedAt || 0);
-    });
-    return filtered;
-  }, [sessions, query, sort, sessionStatusFilter]);
-
-  const groups = React.useMemo(() => {
-    const map = new Map();
-    for (const session of visible) {
-      const key = session.workspaceId || session.workspaceTitle;
-      if (!map.has(key)) {
-        map.set(key, {
-          id: session.workspaceId,
-          title: session.workspaceTitle || t('unknownWorkspace'),
-          path: session.workspacePath || '',
-          sessions: [],
-        });
-      }
-      map.get(key).sessions.push(session);
-    }
-    return [...map.values()];
-  }, [visible]);
-
-  // Every session, largest log first; the card scrolls once the list outgrows
-  // its visible height, so nothing is silently dropped at five items.
-  const topSizes = React.useMemo(
-    () => sessions.slice().sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0)),
-    [sessions],
+  // 会话列表模型（状态筛选 / 搜索排序 / 工作区分组 / 体积排序 / 多选集合操作）收在 session-model。
+  const visible = React.useMemo(
+    () => filterVisibleSessions(sessions, { query, sort, statusFilter: sessionStatusFilter, t }),
+    [sessions, query, sort, sessionStatusFilter],
   );
 
-  const toggleSelect = (id) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const groups = React.useMemo(() => groupSessionsByWorkspace(visible, t), [visible]);
 
-  const selectMany = (ids) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) next.add(id);
-      return next;
-    });
-  };
+  const topSizes = React.useMemo(() => sortSessionsBySize(sessions), [sessions]);
 
-  const unselectMany = (ids) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) next.delete(id);
-      return next;
-    });
-  };
+  const toggleSelect = (id) => setSelected((prev) => toggleSelectedId(prev, id));
 
-  const groupAllSelected = (group) =>
-    group.sessions.length > 0 && group.sessions.every((session) => selected.has(session.id));
+  const selectMany = (ids) => setSelected((prev) => addSelectedIds(prev, ids));
 
+  const unselectMany = (ids) => setSelected((prev) => removeSelectedIds(prev, ids));
 
-  const blankSessions = React.useMemo(
-    () => sessions.filter((session) => session.blank && !session.archived && !session.running),
-    [sessions],
-  );
+  const groupAllSelected = (group) => isGroupFullySelected(group, selected);
+
+  const blankSessions = React.useMemo(() => pickBlankSessions(sessions), [sessions]);
 
   // 面板动作（执行器 / 会话删除归档 / 撤销 / 回收站 / 空会话清理）收在 panel-actions。
   const {
@@ -1821,101 +1596,26 @@ function openNotifyHelpCard(options) {
     }
   };
 
-  const groupKeyOf = (group) => String(group.id || group.title || '');
-  // The built-in default workspace is titled "default-workspace" by the host;
-  // in the Chinese UI show its localized name and keep the raw title on hover.
-  const isChineseUi = () => {
-    const language = String((bridge && bridge.getLocaleId && bridge.getLocaleId()) || '').toLowerCase();
-    return language.indexOf('zh') === 0;
-  };
-  const workspaceDisplayName = (group) => {
-    const title = String((group && group.title) || '');
-    if (title === 'default-workspace' && isChineseUi()) return t('defaultWorkspace');
-    return title;
-  };
-
-  const toggleGroupPath = (key) => {
-    setVisiblePaths((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const clearGroupTimer = (key) => {
-    const timer = groupTimersRef.current.get(key);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      groupTimersRef.current.delete(key);
-    }
-  };
-  const finishGroupClose = (key) => {
-    clearGroupTimer(key);
-    groupNodeRefs.current.delete(key);
-    setClosingGroups((previous) => {
-      if (!previous.has(key)) return previous;
-      const next = new Set(previous);
-      next.delete(key);
-      return next;
-    });
-    setCollapsedGroups((previous) => {
-      if (previous.has(key)) return previous;
-      return new Set(previous).add(key);
-    });
-  };
-  const openGroupBody = (key) => {
-    clearGroupTimer(key);
-    openingGroupsRef.current.add(key);
-    setClosingGroups((previous) => {
-      if (!previous.has(key)) return previous;
-      const next = new Set(previous);
-      next.delete(key);
-      return next;
-    });
-    setCollapsedGroups((previous) => {
-      if (!previous.has(key)) return previous;
-      const next = new Set(previous);
-      next.delete(key);
-      return next;
-    });
-    const node = groupNodeRefs.current.get(key);
-    if (node && node.style && node.style.height) {
-      // Re-open interrupted a running collapse: interpolate from the current
-      // height back up instead of snapping to the full height.
-      node.style.height = `${node.getBoundingClientRect().height}px`;
-      void node.offsetHeight;
-      node.style.height = `${node.scrollHeight}px`;
-      groupTimersRef.current.set(key, setTimeout(() => {
-        groupTimersRef.current.delete(key);
-        if (groupNodeRefs.current.get(key) === node && node.style) node.style.height = '';
-      }, GROUP_ANIM_MS + 400));
-    }
-  };
-  const closeGroupBody = (key) => {
-    clearGroupTimer(key);
-    openingGroupsRef.current.delete(key);
-    const node = groupNodeRefs.current.get(key);
-    if (node && node.style && typeof node.getBoundingClientRect === 'function') {
-      node.style.height = `${node.getBoundingClientRect().height}px`;
-      void node.offsetHeight;
-      node.style.height = '0px';
-    }
-    setClosingGroups((previous) => {
-      if (previous.has(key)) return previous;
-      return new Set(previous).add(key);
-    });
-    const timer = setTimeout(() => finishGroupClose(key), node ? GROUP_ANIM_MS + 900 : GROUP_ANIM_MS);
-    groupTimersRef.current.set(key, timer);
-  };
-  const toggleGroupCollapsed = (key) => {
-    if (collapsedGroups.has(key) || closingGroups.has(key)) {
-      openGroupBody(key);
-      return;
-    }
-    closeGroupBody(key);
-  };
-
+  // 分组折叠（分组键 / 工作区显示名 / 路径展开 / 展开收起动画）收在 group-collapse。
+  const {
+    groupKeyOf,
+    workspaceDisplayName,
+    toggleGroupPath,
+    finishGroupClose,
+    toggleGroupCollapsed,
+  } = createGroupCollapse({
+    t,
+    bridge,
+    GROUP_ANIM_MS,
+    collapsedGroups,
+    closingGroups,
+    setClosingGroups,
+    setCollapsedGroups,
+    setVisiblePaths,
+    groupTimersRef,
+    groupNodeRefs,
+    openingGroupsRef,
+  });
   const openWorkspacePath = async (workspacePath) => {
     try {
       await bridge.api('openWorkspacePath', { path: workspacePath });
