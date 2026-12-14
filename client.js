@@ -27,6 +27,7 @@ import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { createPanelActions } from './src/client/panel/panel-actions.js';
 import { createNotifyActions } from './src/client/panel/notify-actions.js';
 import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plugin-helpers.js';
+import { SearchDrawer, StatsDrawer, DrawerTip } from './src/client/panel/panel-drawers.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
@@ -2548,194 +2549,76 @@ function openNotifyHelpCard(options) {
           ),
         )
       : null,
-    searchOpen || searchClosing
-      ? React.createElement(
-          React.Fragment,
-          null,
-          React.createElement('div', {
-            className: 'ss-drawerscrim' + (searchClosing ? ' is-closing' : ''),
-            style: searchScrimStyle || undefined,
-            onClick: closeSearch,
-          }),
-          React.createElement(
-            'aside',
-            {
-              className: 'ss-drawer' + (searchClosing ? ' is-closing' : ''),
-              role: 'dialog',
-              'aria-modal': 'true',
-              'aria-label': t('searchTitle'),
-              style: searchDrawerStyle || undefined,
-            },
-            searchRect
-              ? React.createElement('div', {
-                  className: 'ss-drawerresize',
-                  role: 'separator',
-                  'aria-orientation': 'vertical',
-                  'aria-label': t('drawerResize'),
-                  onPointerEnter: showDrawerTip,
-                  onPointerMove: moveDrawerTip,
-                  onPointerLeave: hideDrawerTip,
-                  'aria-valuenow': searchDrawerWidth,
-                  'aria-valuemin': DRAWER_MIN_WIDTH,
-                  'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, searchRect.width - 100)),
-                  tabIndex: 0,
-                  onPointerDown: (event) => {
-                    hideDrawerTip();
-                    startDrawerResize(event, searchRect);
-                  },
-                  onDoubleClick: resetDrawerWidth,
-                  onKeyDown: (event) => onDrawerResizeKeyDown(event, searchRect),
-                })
-              : null,
-            React.createElement(
-              'div',
-              { className: 'ss-drawerhead' },
-              React.createElement('h3', null, t('searchTitle')),
-              React.createElement(
-                'div',
-                { className: 'ss-draweractions' },
-                Math.round(drawerWidth) !== DRAWER_DEFAULT_WIDTH
-                  ? React.createElement(
-                      'button',
-                      { type: 'button', className: 'ss-btn quiet ss-icontextbtn ss-drawerreset', onClick: resetDrawerWidth },
-                      t('drawerResetWidth'),
-                    )
-                  : null,
-                React.createElement(
-                  'button',
-                  { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeSearch },
-                  React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
-                ),
-              ),
-            ),
-            React.createElement(
-              'div',
-              { className: 'ss-drawerbody' },
-              React.createElement(SearchBody, {
-                t,
-                sessions,
-                searchQuery,
-                setSearchQuery,
-                runSearch,
-                searchBusy,
-                searchWorkspace,
-                setSearchWorkspace,
-                searchDays,
-                setSearchDays,
-                searchRoles,
-                setSearchRoles,
-                searchScanned,
-                cancelSearch,
-                searchTouched,
-                searchMatches,
-                searchTruncated,
-                closeSearch,
-                openSessionSafe,
-              }),
-            ),
-          ),
-        )
-      : null,
-    statsOpen || statsClosing
-      ? React.createElement(
-          React.Fragment,
-          null,
-          React.createElement('div', {
-            className: 'ss-drawerscrim' + (statsClosing ? ' is-closing' : ''),
-            style: statsScrimStyle || undefined,
-            onClick: closeStats,
-          }),
-          React.createElement(
-            'aside',
-            {
-              className: 'ss-drawer' + (statsClosing ? ' is-closing' : ''),
-              role: 'dialog',
-              'aria-modal': 'true',
-              'aria-label': t('tabStats'),
-              style: statsDrawerStyle || undefined,
-            },
-            statsRect
-              ? React.createElement('div', {
-                  className: 'ss-drawerresize',
-                  role: 'separator',
-                  'aria-orientation': 'vertical',
-                  'aria-label': t('drawerResize'),
-                  onPointerEnter: showDrawerTip,
-                  onPointerMove: moveDrawerTip,
-                  onPointerLeave: hideDrawerTip,
-                  'aria-valuenow': statsDrawerWidth,
-                  'aria-valuemin': DRAWER_MIN_WIDTH,
-                  'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, statsRect.width - 100)),
-                  tabIndex: 0,
-                  onPointerDown: (event) => {
-                    hideDrawerTip();
-                    startDrawerResize(event, statsRect);
-                  },
-                  onDoubleClick: resetDrawerWidth,
-                  onKeyDown: (event) => onDrawerResizeKeyDown(event, statsRect),
-                })
-              : null,
-            React.createElement(
-              'div',
-              { className: 'ss-drawerhead' },
-              React.createElement('h3', null, t('tabStats')),
-              React.createElement(
-                'div',
-                { className: 'ss-draweractions' },
-                React.createElement(
-                  'button',
-                  { type: 'button', className: 'ss-btn quiet ss-icontextbtn', onClick: exportStatsCsv },
-                  t('statsExport'),
-                ),
-                Math.round(drawerWidth) !== DRAWER_DEFAULT_WIDTH
-                  ? React.createElement(
-                      'button',
-                      { type: 'button', className: 'ss-btn quiet ss-icontextbtn ss-drawerreset', onClick: resetDrawerWidth },
-                      t('drawerResetWidth'),
-                    )
-                  : null,
-                React.createElement(
-                  'button',
-                  { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeStats },
-                  React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
-                ),
-              ),
-            ),
-            React.createElement(
-              'div',
-              { className: 'ss-drawerbody' },
-              React.createElement(StatsTab, {
-                t,
-                sessions,
-                stats,
-                statsRange,
-                setStatsRange,
-                statsWorkspace,
-                setStatsWorkspace,
-                statsMetric,
-                setStatsMetric,
-              }),
-            ),
-          ),
-        )
-      : null,
-    drawerTip
-      ? React.createElement(
-          'div',
-          {
-            className: 'ss-drawertip',
-            role: 'tooltip',
-            style: {
-              left: Math.min(
-                drawerTip.x + 14,
-                Math.max(8, (typeof window !== 'undefined' ? window.innerWidth : 0) - 230),
-              ),
-              top: drawerTip.y + 18,
-            },
-          },
-          t('drawerResizeHint'),
-        )
-      : null,
+    React.createElement(SearchDrawer, {
+      t,
+      open: searchOpen,
+      closing: searchClosing,
+      scrimStyle: searchScrimStyle,
+      drawerStyle: searchDrawerStyle,
+      rect: searchRect,
+      width: searchDrawerWidth,
+      drawerWidth,
+      defaultWidth: DRAWER_DEFAULT_WIDTH,
+      closeSearch,
+      showDrawerTip,
+      moveDrawerTip,
+      hideDrawerTip,
+      startDrawerResize,
+      resetDrawerWidth,
+      onDrawerResizeKeyDown,
+      body: {
+        t,
+        sessions,
+        searchQuery,
+        setSearchQuery,
+        runSearch,
+        searchBusy,
+        searchWorkspace,
+        setSearchWorkspace,
+        searchDays,
+        setSearchDays,
+        searchRoles,
+        setSearchRoles,
+        searchScanned,
+        cancelSearch,
+        searchTouched,
+        searchMatches,
+        searchTruncated,
+        closeSearch,
+        openSessionSafe,
+      },
+    }),
+    React.createElement(StatsDrawer, {
+      t,
+      open: statsOpen,
+      closing: statsClosing,
+      scrimStyle: statsScrimStyle,
+      drawerStyle: statsDrawerStyle,
+      rect: statsRect,
+      width: statsDrawerWidth,
+      drawerWidth,
+      defaultWidth: DRAWER_DEFAULT_WIDTH,
+      closeStats,
+      exportStatsCsv,
+      showDrawerTip,
+      moveDrawerTip,
+      hideDrawerTip,
+      startDrawerResize,
+      resetDrawerWidth,
+      onDrawerResizeKeyDown,
+      body: {
+        t,
+        sessions,
+        stats,
+        statsRange,
+        setStatsRange,
+        statsWorkspace,
+        setStatsWorkspace,
+        statsMetric,
+        setStatsMetric,
+      },
+    }),
+    React.createElement(DrawerTip, { tip: drawerTip, text: t('drawerResizeHint') }),
     toast
       ? React.createElement(Toast, {
           text: toast.text,
