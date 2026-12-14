@@ -1,0 +1,464 @@
+/**
+ * 面板动作层：统一的执行器（run / runNote）、会话删除与归档、撤销、回收站恢复/彻底删除/清空、
+ * 空会话清理与确认弹窗、侧栏入口（面板可见性）保存。
+ *
+ * 原先是 MainPanel 内的一组闭包函数；搬成工厂后由 MainPanel 传入 deps 并解构返回值。
+ */
+import { fmtBytes } from '../core/format.js';
+import { AlertIcon, TrashIcon } from '../ui/icons.js';
+
+/** 把宿主返回的逐条错误折成「标题（id） - 消息」列表，用于结果页详情。 */
+function describeSessionErrors(errors, nameById) {
+  return (Array.isArray(errors) ? errors : []).map((item) => {
+    const id = item && (item.sessionId || item.session_id || item.id);
+    const message = (item && (item.message || item.code)) || '';
+    const title = id && nameById ? nameById[id] : '';
+    const label = title ? `${title}（${id}）` : id;
+    return label ? `${label} - ${message}` : String(message);
+  });
+}
+
+export function createPanelActions(deps) {
+  const {
+    t,
+    bridge,
+    sessions,
+    trash,
+    trashSize,
+    blankSessions,
+    settings,
+    panels,
+    toast,
+    busy,
+    setHidden,
+    setSelected,
+    setConfirm,
+    setOutcome,
+    setToast,
+    setBusy,
+    setBoot,
+    refresh,
+    showActionNote,
+  } = deps;
+
+  const saveHidden = async (next) => {
+    setHidden(next);
+    bridge.applyHide([...next], panels);
+    try {
+      const value = await bridge.api('setHiddenPanels', { hiddenPanels: [...next] });
+      setBoot((prev) => (prev ? { ...prev, state: { ...prev.state, hiddenPanels: [...next] } } : prev));
+      if (value?.state) setHidden(new Set(value.state.hiddenPanels ?? []));
+      showActionNote(null, t('panelsSaved'));
+    } catch (error) {
+      showActionNote(null, error?.message || String(error), true);
+      refresh();
+    }
+  };
+
+  const run = async (work) => {
+    setBusy(true);
+    try {
+      const text = await work();
+      if (text) setToast({ text });
+      refresh();
+    } catch (error) {
+      setToast({ text: error?.message || String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 插件页的操作反馈统一走顶部居中的 operation note（与设置页一致）：
+  // 顶部正中缓慢下移、停留 3 秒、再淡出，而不是窗口底部的 toast。
+  const runNote = async (work) => {
+    setBusy(true);
+    try {
+      const text = await work();
+      if (text) showActionNote(null, text);
+      refresh();
+    } catch (error) {
+      showActionNote(null, error?.message || String(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteSessionsFromList = (ids) => {
+    const mode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
+    const rows = sessions.filter((session) => ids.includes(session.id));
+    const size = rows.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
+    const workspaceNames = [
+      ...new Set(
+        rows
+          .map((session) => session.workspaceTitle || session.workspaceId || '')
+          .filter(Boolean),
+      ),
+    ];
+    const details = [];
+    if (workspaceNames.length > 0) {
+      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
+    }
+    const items = rows
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((session) => ({
+        key: session.id,
+        title: session.title || session.id,
+        meta: fmtBytes(Number(session.sizeBytes) || 0),
+      }));
+    const nameById = Object.fromEntries(rows.map((session) => [session.id, session.title || '']));
+
+    if (mode === 'trash') {
+      const runTrash = () =>
+        run(async () => {
+          const result = await bridge.api('deleteSessions', { sessionIds: ids, mode: 'trash' });
+          const done = (result?.done ?? []).map((item) => item.sessionId);
+          const errors = result?.errors ?? [];
+          setSelected(new Set());
+          if (errors.length > 0) {
+            if (done.length > 0) {
+              setToast({
+                text: t('movedToTrash').replace('{n}', String(done.length)),
+                undoValue: { kind: 'restore', ids: done },
+              });
+            }
+            setOutcome({
+              title: t('deleteFailedTitle'),
+              icon: AlertIcon,
+              body: t('deletePartial')
+                .replace('{ok}', String(done.length))
+                .replace('{fail}', String(errors.length)),
+              details: describeSessionErrors(errors, nameById),
+            });
+            return '';
+          }
+          if (done.length === 0) return '';
+          setToast({
+            text: t('movedToTrash').replace('{n}', String(done.length)),
+            undoValue: { kind: 'restore', ids: done },
+          });
+          return '';
+        });
+      if (!settings.confirmPurge) {
+        void runTrash();
+        return;
+      }
+      setConfirm({
+        title: t('confirmTrashTitle'),
+        icon: TrashIcon,
+        body: t('confirmTrashBody')
+          .replace('{n}', String(rows.length || ids.length))
+          .replace('{size}', fmtBytes(size)),
+        details,
+        items,
+        confirmLabel: t('moveToTrash'),
+        onConfirm: async () => {
+          setConfirm(null);
+          await runTrash();
+        },
+      });
+      return;
+    }
+
+    const runDelete = () =>
+      run(async () => {
+        const result = await bridge.api('deleteSessionsPermanently', { sessionIds: ids });
+        const done = (result?.done ?? []).map((item) => item.sessionId);
+        const errors = result?.errors ?? [];
+        setSelected(new Set());
+        if (errors.length > 0) {
+          setOutcome({
+            title: t('deleteFailedTitle'),
+            icon: AlertIcon,
+            body: t('deletePartial')
+              .replace('{ok}', String(done.length))
+              .replace('{fail}', String(errors.length)),
+            details: describeSessionErrors(errors, nameById),
+          });
+          return '';
+        }
+        if (done.length === 0) return '';
+        return t('deletedMsg').replace('{n}', String(done.length));
+      });
+    if (!settings.confirmPurge) {
+      void runDelete();
+      return;
+    }
+    setConfirm({
+      title: t('confirmDeleteTitle'),
+      icon: TrashIcon,
+      body: t('confirmDeleteBody')
+        .replace('{n}', String(rows.length || ids.length))
+        .replace('{size}', fmtBytes(size)),
+      details,
+      items,
+      danger: true,
+      onConfirm: async () => {
+        setConfirm(null);
+        await runDelete();
+      },
+    });
+  };
+
+  const archiveSessions = (ids) =>
+    run(async () => {
+      const result = await bridge.api('archiveSessions', { sessionIds: ids });
+      const done = (result?.done ?? []).map((item) => item.sessionId);
+      setSelected(new Set());
+      if (done.length === 0) return '';
+      setToast({
+        text: t('archivedMsg').replace('{n}', String(done.length)),
+        undoValue: { kind: 'unarchive', ids: done },
+      });
+      return '';
+    });
+
+  const undo = async () => {
+    const value = toast?.undoValue;
+    if (!value || busy) return;
+    setToast(null);
+    if (value.kind === 'notify') {
+      setBusy(true);
+      try {
+        await bridge.api('saveSettings', { settings: { notifications: value.settings } });
+        setBoot((previous) =>
+          previous
+            ? {
+                ...previous,
+                state: {
+                  ...previous.state,
+                  settings: {
+                    ...((previous.state && previous.state.settings) || {}),
+                    notifications: value.settings,
+                  },
+                },
+              }
+            : previous,
+        );
+        setToast({ text: t('notifyUndone') });
+      } catch (error) {
+        setToast({ text: error?.message || String(error) });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    setBusy(true);
+    try {
+      const method = value.kind === 'unarchive' ? 'unarchiveSessions' : 'restoreSessions';
+      const result = await bridge.api(method, { sessionIds: value.ids });
+      const done = (result?.done ?? []).length;
+      setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
+      refresh();
+    } catch (error) {
+      setToast({ text: error?.message || String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreFromTrash = (ids) => {
+    const nameById = Object.fromEntries(
+      trash
+        .filter((entry) => ids.includes(entry.sessionId))
+        .map((entry) => [entry.sessionId, entry.title || '']),
+    );
+    return run(async () => {
+      const result = await bridge.api('restoreSessions', { sessionIds: ids });
+      const done = (result?.done ?? []).length;
+      const errors = result?.errors ?? [];
+      setSelected(new Set());
+      if (errors.length > 0) {
+        setOutcome({
+          title: done > 0 ? t('restorePartialTitle') : t('restoreFailedTitle'),
+          icon: AlertIcon,
+          body: done > 0 ? t('restorePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)) : t('restoreFailedHint'),
+          details: describeSessionErrors(errors, nameById),
+        });
+        return '';
+      }
+      setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
+      return '';
+    });
+  };
+
+  const purgeFromTrash = (ids) => {
+    const rows = trash.filter((entry) => ids.includes(entry.sessionId));
+    const size = rows.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
+    const workspaceNames = [
+      ...new Set(rows.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean)),
+    ];
+    const details = [];
+    if (workspaceNames.length > 0) {
+      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
+    }
+    const items = rows
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry) => ({
+        key: entry.sessionId,
+        title: entry.title || entry.sessionId,
+        meta: fmtBytes(Number(entry.sizeBytes) || 0),
+      }));
+    const nameById = Object.fromEntries(rows.map((entry) => [entry.sessionId, entry.title || '']));
+    const runPurge = () =>
+      run(async () => {
+        const result = await bridge.api('purgeSessions', { sessionIds: ids });
+        const done = (result?.done ?? []).length;
+        const errors = result?.errors ?? [];
+        setSelected(new Set());
+        if (errors.length > 0) {
+          setOutcome({
+            title: t('purgeFailedTitle'),
+            icon: AlertIcon,
+            body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
+            details: describeSessionErrors(errors, nameById),
+          });
+          return '';
+        }
+        return t('purgedMsg').replace('{n}', String(done));
+      });
+    if (!settings.confirmPurge) {
+      void runPurge();
+      return;
+    }
+    setConfirm({
+      title: t('confirmPurgeTitle'),
+      icon: TrashIcon,
+      body: t('confirmPurgeBody').replace('{n}', String(rows.length)).replace('{size}', fmtBytes(size)),
+      details,
+      items,
+      danger: true,
+      onConfirm: async () => {
+        setConfirm(null);
+        await runPurge();
+      },
+    });
+  };
+
+  const emptyTrash = () => {
+    if (trash.length === 0) return;
+    const workspaceNames = [
+      ...new Set(trash.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean)),
+    ];
+    const details = [];
+    if (workspaceNames.length > 0) {
+      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
+    }
+    const items = trash
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry) => ({
+        key: entry.sessionId,
+        title: entry.title || entry.sessionId,
+        meta: fmtBytes(Number(entry.sizeBytes) || 0),
+      }));
+    const nameById = Object.fromEntries(trash.map((entry) => [entry.sessionId, entry.title || '']));
+    const runEmpty = () =>
+      run(async () => {
+        const result = await bridge.api('emptyTrash', {});
+        const done = (result?.done ?? []).length;
+        const errors = result?.errors ?? [];
+        if (errors.length > 0) {
+          setOutcome({
+            title: t('purgeFailedTitle'),
+            icon: AlertIcon,
+            body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
+            details: describeSessionErrors(errors, nameById),
+          });
+          return '';
+        }
+        return t('purgedMsg').replace('{n}', String(done));
+      });
+    if (!settings.confirmPurge) {
+      void runEmpty();
+      return;
+    }
+    setConfirm({
+      title: t('confirmEmptyTitle'),
+      icon: TrashIcon,
+      body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize)),
+      details,
+      items,
+      danger: true,
+      onConfirm: async () => {
+        setConfirm(null);
+        await runEmpty();
+      },
+    });
+  };
+
+  const cleanBlank = () =>
+    run(async () => {
+      const result = await bridge.api('cleanBlankSessions', {});
+      const done = (result?.done ?? []).filter((item) => !item.detachedOnly).map((item) => item.sessionId);
+      const errors = result?.errors ?? [];
+      const nameById = Object.fromEntries(blankSessions.map((session) => [session.id, session.title || '']));
+      if (errors.length > 0) {
+        setOutcome({
+          title: t('deleteFailedTitle'),
+          icon: AlertIcon,
+          body: t('cleanPartial').replace('{ok}', String(done.length)).replace('{fail}', String(errors.length)),
+          details: describeSessionErrors(errors, nameById),
+        });
+        return '';
+      }
+      if (done.length === 0) return '';
+      setToast({
+        text: t('cleanedMsg').replace('{n}', String(done.length)),
+        undoValue: { kind: 'restore', ids: done },
+      });
+      return '';
+    });
+
+  const askCleanBlank = () => {
+    if (blankSessions.length === 0) return;
+    const size = blankSessions.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
+    const workspaceNames = [
+      ...new Set(blankSessions.map((session) => session.workspaceTitle || session.workspaceId || '').filter(Boolean)),
+    ];
+    const details = [];
+    if (workspaceNames.length > 0) {
+      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
+    }
+    const items = blankSessions
+      .slice()
+      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((session) => ({
+        key: session.id,
+        title: session.title || session.id,
+        meta: fmtBytes(Number(session.sizeBytes) || 0),
+      }));
+    if (!settings.confirmPurge) {
+      void cleanBlank();
+      return;
+    }
+    setConfirm({
+      title: t('cleanBlankConfirmTitle'),
+      icon: TrashIcon,
+      body: t('cleanBlankConfirmBody')
+        .replace('{n}', String(blankSessions.length))
+        .replace('{size}', fmtBytes(size)),
+      details,
+      items,
+      onConfirm: async () => {
+        setConfirm(null);
+        await cleanBlank();
+      },
+    });
+  };
+
+  return {
+    saveHidden,
+    run,
+    runNote,
+    deleteSessionsFromList,
+    archiveSessions,
+    undo,
+    restoreFromTrash,
+    purgeFromTrash,
+    emptyTrash,
+    cleanBlank,
+    askCleanBlank,
+  };
+}

@@ -18,11 +18,13 @@ import { showDesktopNotification, startNotifier } from './src/client/views/notif
 import { mergeExportBodies } from './src/client/views/export-merge.js';
 import { TrashTab } from './src/client/views/trash/trash-tab.js';
 import { StatsTab } from './src/client/views/stats/stats-tab.js';
+import { createExportActions, EXPORT_FORMATS } from './src/client/panel/export-actions.js';
 import { SearchBody } from './src/client/views/sessions/sessions-search.js';
 import { SessionsTab, GROUP_ANIM_MS } from './src/client/views/sessions/sessions-tab.js';
 import { NotifyTab } from './src/client/views/notify/notify-tab.js';
 import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
+import { createPanelActions } from './src/client/panel/panel-actions.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
@@ -276,15 +278,7 @@ function SidebarLauncher(props) {
   return React.createElement(Boundary, { fallback }, React.createElement(component, { size, active: false }));
 }/* ---------------------------------------------------------------- dialogs */
 
-function describeSessionErrors(errors, nameById) {
-  return (Array.isArray(errors) ? errors : []).map((item) => {
-    const id = item && (item.sessionId || item.session_id || item.id);
-    const message = (item && (item.message || item.code)) || '';
-    const title = id && nameById ? nameById[id] : '';
-    const label = title ? `${title}（${id}）` : id;
-    return label ? `${label} - ${message}` : String(message);
-  });
-}function readFileAsBase64(file) {
+function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
     try {
       const reader = new FileReader();
@@ -1251,53 +1245,6 @@ function openNotifyHelpCard(options) {
     now: Date.now(),
   });
 
-  const statsStatusText = (session) =>
-    [
-      session.running ? t('running') : '',
-      session.archived ? t('archived') : '',
-      session.blank ? t('blank') : '',
-    ]
-      .filter(Boolean)
-      .join(' / ') || '—';
-
-  const exportStatsCsv = () => {
-    try {
-      const cell = (value) => {
-        const text = String(value ?? '');
-        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-      };
-      const rows = [
-        [
-          t('statsSessionColumn'),
-          t('statsColWorkspace'),
-          t('statsColStatus'),
-          t('statsColSize'),
-          t('statsColMessages'),
-          t('statsColLast'),
-          t('statsColCreated'),
-        ],
-        ...stats.filtered.map((session) => [
-          session.title || session.id,
-          session.workspaceTitle || session.workspaceId || '',
-          statsStatusText(session),
-          Number(session.sizeBytes) || 0,
-          Number(session.messageCount) || 0,
-          fmtStamp(session.updatedAt),
-          fmtStamp(session.createdAt),
-        ]),
-      ];
-      const csv = rows.map((row) => row.map(cell).join(',')).join('\r\n');
-      bridge.download(
-        `dsh-keeper-stats-${new Date().toISOString().slice(0, 10)}.csv`,
-        `\uFEFF${csv}`,
-        'text/csv;charset=utf-8',
-      );
-      setToast({ text: t('statsExported') });
-    } catch {
-      setToast({ text: t('statsExportFailed') });
-    }
-  };
-
   const measureStatsRect = () => {
     const node = paneRef.current;
     if (!node) return null;
@@ -1694,417 +1641,46 @@ function openNotifyHelpCard(options) {
   const groupAllSelected = (group) =>
     group.sessions.length > 0 && group.sessions.every((session) => selected.has(session.id));
 
-  const saveHidden = async (next) => {
-    setHidden(next);
-    bridge.applyHide([...next], panels);
-    try {
-      const value = await bridge.api('setHiddenPanels', { hiddenPanels: [...next] });
-      setBoot((prev) => (prev ? { ...prev, state: { ...prev.state, hiddenPanels: [...next] } } : prev));
-      if (value?.state) setHidden(new Set(value.state.hiddenPanels ?? []));
-      showActionNote(null, t('panelsSaved'));
-    } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
-      refresh();
-    }
-  };
-
-  const run = async (work, message) => {
-    setBusy(true);
-    try {
-      const text = await work();
-      if (text) setToast({ text });
-      refresh();
-    } catch (error) {
-      setToast({ text: error?.message || String(error) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // 插件页的操作反馈统一走顶部居中的 operation note（与设置页一致）：
-  // 顶部正中缓慢下移、停留 3 秒、再淡出，而不是窗口底部的 toast。
-  const runNote = async (work) => {
-    setBusy(true);
-    try {
-      const text = await work();
-      if (text) showActionNote(null, text);
-      refresh();
-    } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const deleteSessionsFromList = (ids) => {
-    const mode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
-    const rows = sessions.filter((session) => ids.includes(session.id));
-    const size = rows.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
-    const workspaceNames = [
-      ...new Set(
-        rows
-          .map((session) => session.workspaceTitle || session.workspaceId || '')
-          .filter(Boolean),
-      ),
-    ];
-    const details = [];
-    if (workspaceNames.length > 0) {
-      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
-    }
-    const items = rows
-      .slice()
-      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
-      .map((session) => ({
-        key: session.id,
-        title: session.title || session.id,
-        meta: fmtBytes(Number(session.sizeBytes) || 0),
-      }));
-    const nameById = Object.fromEntries(rows.map((session) => [session.id, session.title || '']));
-
-    if (mode === 'trash') {
-      const runTrash = () =>
-        run(async () => {
-          const result = await bridge.api('deleteSessions', { sessionIds: ids, mode: 'trash' });
-          const done = (result?.done ?? []).map((item) => item.sessionId);
-          const errors = result?.errors ?? [];
-          setSelected(new Set());
-          if (errors.length > 0) {
-            if (done.length > 0) {
-              setToast({
-                text: t('movedToTrash').replace('{n}', String(done.length)),
-                undoValue: { kind: 'restore', ids: done },
-              });
-            }
-            setOutcome({
-              title: t('deleteFailedTitle'),
-              icon: AlertIcon,
-              body: t('deletePartial')
-                .replace('{ok}', String(done.length))
-                .replace('{fail}', String(errors.length)),
-              details: describeSessionErrors(errors, nameById),
-            });
-            return '';
-          }
-          if (done.length === 0) return '';
-          setToast({
-            text: t('movedToTrash').replace('{n}', String(done.length)),
-            undoValue: { kind: 'restore', ids: done },
-          });
-          return '';
-        });
-      if (!settings.confirmPurge) {
-        void runTrash();
-        return;
-      }
-      setConfirm({
-        title: t('confirmTrashTitle'),
-        icon: TrashIcon,
-        body: t('confirmTrashBody')
-          .replace('{n}', String(rows.length || ids.length))
-          .replace('{size}', fmtBytes(size)),
-        details,
-        items,
-        confirmLabel: t('moveToTrash'),
-        onConfirm: async () => {
-          setConfirm(null);
-          await runTrash();
-        },
-      });
-      return;
-    }
-
-    const runDelete = () =>
-      run(async () => {
-        const result = await bridge.api('deleteSessionsPermanently', { sessionIds: ids });
-        const done = (result?.done ?? []).map((item) => item.sessionId);
-        const errors = result?.errors ?? [];
-        setSelected(new Set());
-        if (errors.length > 0) {
-          setOutcome({
-            title: t('deleteFailedTitle'),
-            icon: AlertIcon,
-            body: t('deletePartial')
-              .replace('{ok}', String(done.length))
-              .replace('{fail}', String(errors.length)),
-            details: describeSessionErrors(errors, nameById),
-          });
-          return '';
-        }
-        if (done.length === 0) return '';
-        return t('deletedMsg').replace('{n}', String(done.length));
-      });
-    if (!settings.confirmPurge) {
-      void runDelete();
-      return;
-    }
-    setConfirm({
-      title: t('confirmDeleteTitle'),
-      icon: TrashIcon,
-      body: t('confirmDeleteBody')
-        .replace('{n}', String(rows.length || ids.length))
-        .replace('{size}', fmtBytes(size)),
-      details,
-      items,
-      danger: true,
-      onConfirm: async () => {
-        setConfirm(null);
-        await runDelete();
-      },
-    });
-  };
-
-  const archiveSessions = (ids) =>
-    run(async () => {
-      const result = await bridge.api('archiveSessions', { sessionIds: ids });
-      const done = (result?.done ?? []).map((item) => item.sessionId);
-      setSelected(new Set());
-      if (done.length === 0) return '';
-      setToast({
-        text: t('archivedMsg').replace('{n}', String(done.length)),
-        undoValue: { kind: 'unarchive', ids: done },
-      });
-      return '';
-    });
-
-  const undo = async () => {
-    const value = toast?.undoValue;
-    if (!value || busy) return;
-    setToast(null);
-    if (value.kind === 'notify') {
-      setBusy(true);
-      try {
-        await bridge.api('saveSettings', { settings: { notifications: value.settings } });
-        setBoot((previous) =>
-          previous
-            ? {
-                ...previous,
-                state: {
-                  ...previous.state,
-                  settings: {
-                    ...((previous.state && previous.state.settings) || {}),
-                    notifications: value.settings,
-                  },
-                },
-              }
-            : previous,
-        );
-        setToast({ text: t('notifyUndone') });
-      } catch (error) {
-        setToast({ text: error?.message || String(error) });
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-    setBusy(true);
-    try {
-      const method = value.kind === 'unarchive' ? 'unarchiveSessions' : 'restoreSessions';
-      const result = await bridge.api(method, { sessionIds: value.ids });
-      const done = (result?.done ?? []).length;
-      setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
-      refresh();
-    } catch (error) {
-      setToast({ text: error?.message || String(error) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const restoreFromTrash = (ids) => {
-    const nameById = Object.fromEntries(
-      trash
-        .filter((entry) => ids.includes(entry.sessionId))
-        .map((entry) => [entry.sessionId, entry.title || '']),
-    );
-    return run(async () => {
-      const result = await bridge.api('restoreSessions', { sessionIds: ids });
-      const done = (result?.done ?? []).length;
-      const errors = result?.errors ?? [];
-      setSelected(new Set());
-      if (errors.length > 0) {
-        setOutcome({
-          title: done > 0 ? t('restorePartialTitle') : t('restoreFailedTitle'),
-          icon: AlertIcon,
-          body: done > 0 ? t('restorePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)) : t('restoreFailedHint'),
-          details: describeSessionErrors(errors, nameById),
-        });
-        return '';
-      }
-      setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
-      return '';
-    });
-  };
-
-  const purgeFromTrash = (ids) => {
-    const rows = trash.filter((entry) => ids.includes(entry.sessionId));
-    const size = rows.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
-    const workspaceNames = [
-      ...new Set(rows.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean)),
-    ];
-    const details = [];
-    if (workspaceNames.length > 0) {
-      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
-    }
-    const items = rows
-      .slice()
-      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
-      .map((entry) => ({
-        key: entry.sessionId,
-        title: entry.title || entry.sessionId,
-        meta: fmtBytes(Number(entry.sizeBytes) || 0),
-      }));
-    const nameById = Object.fromEntries(rows.map((entry) => [entry.sessionId, entry.title || '']));
-    const runPurge = () =>
-      run(async () => {
-        const result = await bridge.api('purgeSessions', { sessionIds: ids });
-        const done = (result?.done ?? []).length;
-        const errors = result?.errors ?? [];
-        setSelected(new Set());
-        if (errors.length > 0) {
-          setOutcome({
-            title: t('purgeFailedTitle'),
-            icon: AlertIcon,
-            body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
-            details: describeSessionErrors(errors, nameById),
-          });
-          return '';
-        }
-        return t('purgedMsg').replace('{n}', String(done));
-      });
-    if (!settings.confirmPurge) {
-      void runPurge();
-      return;
-    }
-    setConfirm({
-      title: t('confirmPurgeTitle'),
-      icon: TrashIcon,
-      body: t('confirmPurgeBody').replace('{n}', String(rows.length)).replace('{size}', fmtBytes(size)),
-      details,
-      items,
-      danger: true,
-      onConfirm: async () => {
-        setConfirm(null);
-        await runPurge();
-      },
-    });
-  };
-
-  const emptyTrash = () => {
-    if (trash.length === 0) return;
-    const workspaceNames = [
-      ...new Set(trash.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean)),
-    ];
-    const details = [];
-    if (workspaceNames.length > 0) {
-      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
-    }
-    const items = trash
-      .slice()
-      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
-      .map((entry) => ({
-        key: entry.sessionId,
-        title: entry.title || entry.sessionId,
-        meta: fmtBytes(Number(entry.sizeBytes) || 0),
-      }));
-    const nameById = Object.fromEntries(trash.map((entry) => [entry.sessionId, entry.title || '']));
-    const runEmpty = () =>
-      run(async () => {
-        const result = await bridge.api('emptyTrash', {});
-        const done = (result?.done ?? []).length;
-        const errors = result?.errors ?? [];
-        if (errors.length > 0) {
-          setOutcome({
-            title: t('purgeFailedTitle'),
-            icon: AlertIcon,
-            body: t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
-            details: describeSessionErrors(errors, nameById),
-          });
-          return '';
-        }
-        return t('purgedMsg').replace('{n}', String(done));
-      });
-    if (!settings.confirmPurge) {
-      void runEmpty();
-      return;
-    }
-    setConfirm({
-      title: t('confirmEmptyTitle'),
-      icon: TrashIcon,
-      body: t('confirmEmptyBody').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize)),
-      details,
-      items,
-      danger: true,
-      onConfirm: async () => {
-        setConfirm(null);
-        await runEmpty();
-      },
-    });
-  };
-
-  const cleanBlank = () =>
-    run(async () => {
-      const result = await bridge.api('cleanBlankSessions', {});
-      const done = (result?.done ?? []).filter((item) => !item.detachedOnly).map((item) => item.sessionId);
-      const errors = result?.errors ?? [];
-      const nameById = Object.fromEntries(blankSessions.map((session) => [session.id, session.title || '']));
-      if (errors.length > 0) {
-        setOutcome({
-          title: t('deleteFailedTitle'),
-          icon: AlertIcon,
-          body: t('cleanPartial').replace('{ok}', String(done.length)).replace('{fail}', String(errors.length)),
-          details: describeSessionErrors(errors, nameById),
-        });
-        return '';
-      }
-      if (done.length === 0) return '';
-      setToast({
-        text: t('cleanedMsg').replace('{n}', String(done.length)),
-        undoValue: { kind: 'restore', ids: done },
-      });
-      return '';
-    });
 
   const blankSessions = React.useMemo(
     () => sessions.filter((session) => session.blank && !session.archived && !session.running),
     [sessions],
   );
 
-  const askCleanBlank = () => {
-    if (blankSessions.length === 0) return;
-    const size = blankSessions.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
-    const workspaceNames = [
-      ...new Set(blankSessions.map((session) => session.workspaceTitle || session.workspaceId || '').filter(Boolean)),
-    ];
-    const details = [];
-    if (workspaceNames.length > 0) {
-      details.push(t('deleteWorkspaces').replace('{names}', workspaceNames.join('、')));
-    }
-    const items = blankSessions
-      .slice()
-      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
-      .map((session) => ({
-        key: session.id,
-        title: session.title || session.id,
-        meta: fmtBytes(Number(session.sizeBytes) || 0),
-      }));
-    if (!settings.confirmPurge) {
-      void cleanBlank();
-      return;
-    }
-    setConfirm({
-      title: t('cleanBlankConfirmTitle'),
-      icon: TrashIcon,
-      body: t('cleanBlankConfirmBody')
-        .replace('{n}', String(blankSessions.length))
-        .replace('{size}', fmtBytes(size)),
-      details,
-      items,
-      onConfirm: async () => {
-        setConfirm(null);
-        await cleanBlank();
-      },
-    });
-  };
+  // 面板动作（执行器 / 会话删除归档 / 撤销 / 回收站 / 空会话清理）收在 panel-actions。
+  const {
+    saveHidden,
+    run,
+    runNote,
+    deleteSessionsFromList,
+    archiveSessions,
+    undo,
+    restoreFromTrash,
+    purgeFromTrash,
+    emptyTrash,
+    cleanBlank,
+    askCleanBlank,
+  } = createPanelActions({
+    t,
+    bridge,
+    sessions,
+    trash,
+    trashSize,
+    blankSessions,
+    settings,
+    panels,
+    toast,
+    busy,
+    setHidden,
+    setSelected,
+    setConfirm,
+    setOutcome,
+    setToast,
+    setBusy,
+    setBoot,
+    refresh,
+    showActionNote,
+  });
 
   // ---- 自动整理 ----
   const autoCleanSettings = React.useMemo(
@@ -2361,191 +1937,6 @@ function openNotifyHelpCard(options) {
     hideRowPreview();
     const opened = await bridge.openSession(sessionId);
     if (!opened) setToast({ text: t('openSessionFailed') });
-  };
-
-  const EXPORT_FORMATS = [
-    { id: 'md', labelKey: 'exportFormatMd', hintKey: 'exportFormatMdHint' },
-    { id: 'txt', labelKey: 'exportFormatTxt', hintKey: 'exportFormatTxtHint' },
-    { id: 'html', labelKey: 'exportFormatHtml', hintKey: 'exportFormatHtmlHint' },
-    { id: 'jsonl', labelKey: 'exportFormatJsonl', hintKey: 'exportFormatJsonlHint' },
-    { id: 'zstd', labelKey: 'exportFormatZstd', hintKey: 'exportFormatZstdHint' },
-  ];
-  const MERGE_EXPORT_FORMATS = ['md', 'txt', 'jsonl'];
-  const mergeExportFormats = () => EXPORT_FORMATS.filter((item) => MERGE_EXPORT_FORMATS.includes(item.id));
-
-  const defaultExportFormat = () => {
-    const settings = boot && boot.state && boot.state.settings ? boot.state.settings : {};
-    return EXPORT_FORMATS.some((item) => item.id === settings.defaultExportFormat)
-      ? settings.defaultExportFormat
-      : 'md';
-  };
-
-  const exportExtension = (format) => (format === 'zstd' ? 'jsonl.zstd' : format);
-
-  const exportFileNameFor = (session, format) => {
-    const ms = session && typeof session.updatedAt === 'number' ? session.updatedAt : Date.now();
-    const date = new Date(ms);
-    const pad = (value) => String(value).padStart(2, '0');
-    const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-    const safe = String((session && session.title) || '')
-      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
-      .replace(/[_\s]+/g, '_')
-      .replace(/^[_\s.]+|[_\s.]+$/g, '')
-      .slice(0, 80);
-    const shortId = String((session && session.id) || '').replace(/^session-/, '').slice(0, 8);
-    return `${day}_${safe || t('exportUntitled')}_${shortId}.${exportExtension(format)}`;
-  };
-
-  // The host advertises the formats it can render. A host that predates this
-  // menu returns no list, so the client refuses to open the dialog instead of
-  // downloading a file whose name and body disagree.
-  const hostExportFormats = () => (boot && Array.isArray(boot.exportFormats) ? boot.exportFormats : []);
-  const hostExportReady = () => hostExportFormats().length > 0;
-
-  const openExport = (session, event) => {
-    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
-    if (!hostExportReady()) {
-      notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
-      return;
-    }
-    setExportTarget(session);
-    setExportFormat(defaultExportFormat());
-  };
-
-  const saveExportDefault = async () => {
-    if (!exportFormat) return;
-    setBusy(true);
-    try {
-      const saved = await bridge.api('saveSettings', { settings: { defaultExportFormat: exportFormat } });
-      const persisted = saved && saved.state && saved.state.settings
-        ? saved.state.settings.defaultExportFormat
-        : undefined;
-      if (persisted !== exportFormat) {
-        setToast({ text: t('exportDefaultRestart') });
-        return;
-      }
-      setBoot((previous) => (previous
-        ? {
-            ...previous,
-            state: {
-              ...previous.state,
-              settings: {
-                ...(previous.state && previous.state.settings ? previous.state.settings : {}),
-                defaultExportFormat: exportFormat,
-              },
-            },
-          }
-        : previous));
-      const option = EXPORT_FORMATS.find((item) => item.id === exportFormat);
-      setToast({ text: t('exportDefaultSaved').replace('{name}', option ? t(option.labelKey) : exportFormat) });
-    } catch (error) {
-      setToast({ text: error?.message || String(error) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const runExport = async () => {
-    const target = exportTarget;
-    if (!target) return;
-    setBusy(true);
-    try {
-      const value = await bridge.api('exportSession', {
-        sessionId: target.id,
-        format: exportFormat,
-        title: target.title,
-        updatedAt: target.updatedAt,
-      });
-      if (!value || value.format !== exportFormat) {
-        notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
-        return;
-      }
-      let content = value.content != null ? value.content : '';
-      if (value.encoding === 'base64') {
-        const binary = atob(String(content));
-        const bytes = new Uint8Array(binary.length);
-        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-        content = bytes;
-      }
-      const fileName = exportFileNameFor(target, exportFormat);
-      const saved = await bridge.download(fileName, content, value.mime || 'application/octet-stream');
-      if (!saved) return;
-      setExportTarget(null);
-      notifyNote(exportAnchorRef.current, t('exportDone'), 'success');
-    } catch (error) {
-      notifyNote(exportAnchorRef.current, error?.message || String(error), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const mergeExportFileName = (format) => {
-    const now = new Date();
-    const pad = (value) => String(value).padStart(2, '0');
-    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    const count = exportMerge ? exportMerge.length : 0;
-    return `${day}_dsh-keeper_merge_${count}.${exportExtension(format)}`;
-  };
-
-  const openMergeExport = (event) => {
-    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
-    if (!hostExportReady()) {
-      notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
-      return;
-    }
-    const items = sessions.filter((session) => selected.has(session.id));
-    if (items.length === 0) return;
-    setExportTarget(null);
-    setExportMerge(items);
-    const preferred = defaultExportFormat();
-    setExportFormat(MERGE_EXPORT_FORMATS.includes(preferred) ? preferred : 'md');
-  };
-
-  const runMergeExport = async () => {
-    const items = exportMerge;
-    if (!items || items.length === 0) return;
-    setBusy(true);
-    const bodies = [];
-    const labels = [];
-    let failed = 0;
-    for (const session of items) {
-      try {
-        const value = await bridge.api('exportSession', {
-          sessionId: session.id,
-          format: exportFormat,
-          title: session.title,
-          updatedAt: session.updatedAt,
-        });
-        if (!value || value.format !== exportFormat || value.content == null) {
-          failed += 1;
-          continue;
-        }
-        bodies.push(value.content);
-        labels.push(session.title ? String(session.title) : t('exportUntitled'));
-      } catch {
-        failed += 1;
-      }
-    }
-    if (bodies.length === 0) {
-      setBusy(false);
-      notifyNote(exportAnchorRef.current, t('exportMergeEmpty'), 'warning');
-      return;
-    }
-    const content = mergeExportBodies(bodies, exportFormat, labels);
-    const mime = exportFormat === 'jsonl'
-      ? 'application/jsonl;charset=utf-8'
-      : exportFormat === 'txt' ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8';
-    const saved = await bridge.download(mergeExportFileName(exportFormat), content, mime);
-    if (!saved) {
-      setBusy(false);
-      return;
-    }
-    setExportMerge(null);
-    setBusy(false);
-    const message = failed > 0
-      ? t('exportMergePartial').replace('{ok}', String(bodies.length)).replace('{fail}', String(failed))
-      : t('exportMergeDone').replace('{n}', String(bodies.length));
-    notifyNote(exportAnchorRef.current, message, failed > 0 ? 'warning' : 'success');
   };
 
   const openSettings = () => {
@@ -2937,6 +2328,41 @@ function openNotifyHelpCard(options) {
     if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
     else setToast({ text });
   };
+
+  // 导出动作（单会话 / 合并 / 统计 CSV）收在 export-actions，工厂每次渲染重建以读到最新 state。
+  const {
+    mergeExportFormats,
+    defaultExportFormat,
+    exportExtension,
+    exportFileNameFor,
+    hostExportFormats,
+    hostExportReady,
+    openExport,
+    saveExportDefault,
+    runExport,
+    mergeExportFileName,
+    openMergeExport,
+    runMergeExport,
+    exportStatsCsv,
+  } = createExportActions({
+    t,
+    bridge,
+    boot,
+    sessions,
+    selected,
+    exportAnchorRef,
+    exportFormat,
+    exportTarget,
+    exportMerge,
+    setExportTarget,
+    setExportFormat,
+    setExportMerge,
+    setBusy,
+    setToast,
+    setBoot,
+    notifyNote,
+    stats,
+  });
 
   const grantNotifications = async (event) => {
     setNotifyBusy(true);
