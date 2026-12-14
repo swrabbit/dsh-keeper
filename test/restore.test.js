@@ -14,7 +14,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-keeper-restore-'));
 process.env.DSH_HOME = home;
 process.env.DSH_PROFILE_DIR = path.join(home, 'profiles', 'desktop');
 
-const mod = await import(new URL('../index.js', import.meta.url).href);
+const mod = await import(new URL('../dist/index.js', import.meta.url).href);
 
 let handler = null;
 const workspaces = new Map();

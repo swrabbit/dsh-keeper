@@ -17,7 +17,6 @@
     "jsxFragmentFactory": "React.Fragment"
   },
   "include": [
-    "client.js",
     "src/client/**/*.ts",
     "src/shared/**/*.ts",
     "src/types/**/*.d.ts"

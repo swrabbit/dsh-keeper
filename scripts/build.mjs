@@ -45,9 +45,11 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 // 1. 客户端
-const clientEntry = existsSync(path.join(root, 'src/client/main.ts'))
-  ? path.join(root, 'src/client/main.ts')
-  : path.join(root, 'client.js');
+const clientEntry = path.join(root, 'src/client/main.ts');
+if (!existsSync(clientEntry)) {
+  console.error('[build] 找不到客户端入口 src/client/main.ts');
+  process.exit(1);
+}
 log(`客户端入口：${path.relative(root, clientEntry)}`);
 
 const esbuild = await import('esbuild');

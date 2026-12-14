@@ -40,6 +40,16 @@ test('release helpers compare versions', () => {
   assert.equal(compareVersions('0.0.0', '0.0.1'), -1);
 });
 
+test('root entry files have moved into src/', () => {
+  // 迁移后根目录不再有 client.js / index.js：客户端入口是 src/client/main.ts，
+  // 宿主入口是 src/index.ts（产物 dist/index.js）。防止有人把源码又写回根目录。
+  for (const file of ['client.js', 'index.js']) {
+    assert.equal(fs.existsSync(path.join(ROOT, file)), false, `根目录不应再有 ${file}`);
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, 'src', 'client', 'main.ts')), '缺少 src/client/main.ts');
+  assert.ok(fs.existsSync(path.join(ROOT, 'src', 'index.ts')), '缺少 src/index.ts');
+});
+
 test('release targets the version markers that actually exist in this repo', () => {
   // 迁移后版本号落在三处：package.json、src/shared/constants.ts、客户端 fallback（settings.ts）。
   // 这条测试盯住后两处的写法，避免 release.mjs 的正则与实际源码脱节（改了写法却静默不生效）。
