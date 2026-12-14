@@ -26,6 +26,7 @@ import { createPluginsTab } from './src/client/views/plugins/plugins-tab.js';
 import { buildTabs } from './src/client/panel/panel-tabs.js';
 import { createPanelActions } from './src/client/panel/panel-actions.js';
 import { createNotifyActions } from './src/client/panel/notify-actions.js';
+import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plugin-helpers.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { useKeeperStore } from './src/client/state/keeper-store.js';
 import { createPluginRowViews } from './src/client/views/plugins/row-view.js';
@@ -2006,129 +2007,20 @@ function openNotifyHelpCard(options) {
     );
   };
 
-  const panelStatus = (item) => {
-    if (!item) return null;
-    if (item.fiberPhase === 'failed') return { key: 'panelStateFailed', tone: 'error' };
-    if (item.enabled !== true) return { key: 'panelStateDisabled', tone: 'muted' };
-    if (item.readOnlyReason) return { key: 'panelStateReadOnly', tone: 'info' };
-    return { key: 'panelStateActive', tone: 'ok' };
-  };
-
-  const panelPhaseText = (item) => {
-    if (!item) return t('panelPhaseBuiltin');
-    const phase = item && item.fiberPhase;
-    if (!phase) {
-      if (item && item.enabled === false) return t('panelPhaseNotLoaded');
-      return '—';
-    }
-    if (phase === 'pending') return t('panelPhasePending');
-    if (phase === 'loading') return t('panelPhaseLoading');
-    if (phase === 'active') return t('panelPhaseActive');
-    if (phase === 'failed') return t('panelPhaseFailed');
-    if (phase === 'unloading') return t('panelPhaseUnloading');
-    return String(phase);
-  };
-
-  const panelPhaseNode = (item) => {
-    const phase = item && item.fiberPhase;
-    const known = ['pending', 'loading', 'active', 'failed', 'unloading'];
-    const disabled = !!(item && item.enabled === false && !phase);
-    const tone = !item
-      ? 'builtin'
-      : phase
-        ? (known.includes(phase) ? phase : 'unknown')
-        : disabled
-          ? 'notloaded'
-          : 'unknown';
-    const state = React.createElement(
-      'span',
-      { key: 'state', className: `ss-phase ss-phase-${tone}` },
-      panelPhaseText(item),
-    );
-    if (!disabled) return state;
-    return React.createElement(
-      'span',
-      { className: 'ss-phasewrap' },
-      state,
-      React.createElement(
-        'span',
-        { key: 'reason', className: 'ss-phasereason' },
-        `（${panelDisabledReasonText(item)}）`,
-      ),
-    );
-  };
-
-  const panelReadOnlyText = (item) => {
-    const reason = item && item.readOnlyReason;
-    if (!reason) return '—';
-    if (reason === 'management-required') return t('panelStateReadOnly');
-    if (reason === 'unaddressable') return t('panelStateUnaddressable');
-    if (reason === 'preset-managed') return t('panelStatePresetManaged');
-    return String(reason);
-  };
-
-  const panelPatchOverride = (item) => {
-    if (!item || !profileOverrides.length) return null;
-    const ids = new Set();
-    const add = (value) => {
-      if (typeof value === 'string' && value) ids.add(value);
-    };
-    add(item.entryId);
-    add(item.key);
-    add(item.id);
-    let cursor = item.entryId || item.id || '';
-    while (cursor.includes(':')) {
-      cursor = cursor.slice(cursor.indexOf(':') + 1);
-      add(cursor);
-    }
-    return profileOverrides.find((row) => row && ids.has(row.id)) || null;
-  };
-
-  const panelDisabledReasonText = (item) => {
-    if (!item) return '—';
-    const reason = item.readOnlyReason;
-    if (reason === 'management-required') return t('panelReasonManaged');
-    if (reason === 'preset-managed') return t('panelReasonPreset');
-    if (reason === 'unaddressable') return t('panelReasonUnaddressable');
-    const override = panelPatchOverride(item);
-    if (override) {
-      if (override.conditional) return t('panelReasonConditional');
-      return override.disabled ? t('panelReasonManualDisabled') : t('panelReasonDefaultDisabled');
-    }
-    return t('panelReasonDefaultDisabled');
-  };
-
-  const DETAIL_ANIM_MS = 280;
-  const clearDetailTimer = (id) => {
-    const timer = detailTimersRef.current.get(id);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      detailTimersRef.current.delete(id);
-    }
-  };
-  const finishDetailClose = (id) => {
-    clearDetailTimer(id);
-    // Drop the node reference only. The inline height is intentionally left at
-    // `0px` until React unmounts the block: clearing it first would expand the
-    // detail back to its full height for one layout pass, which made the rows
-    // below visibly flash.
-    detailNodeRefs.current.delete(id);
-    // Expand state goes first: if these two updates ever land in separate
-    // renders, the row must not render its `open` class again (that would
-    // replay the expand animation on a zero-height block).
-    setExpandedPanels((previous) => {
-      if (!previous.has(id)) return previous;
-      const next = new Set(previous);
-      next.delete(id);
-      return next;
-    });
-    setClosingDetails((previous) => {
-      if (!previous.has(id)) return previous;
-      const next = new Set(previous);
-      next.delete(id);
-      return next;
-    });
-  };
+  // 插件面板辅助（阶段节点 / 只读原因 / 禁用原因 / 详情动画）收在 plugin-helpers。
+  const {
+    panelPhaseNode,
+    panelReadOnlyText,
+    clearDetailTimer,
+    finishDetailClose,
+  } = createPluginPanelHelpers({
+    t,
+    profileOverrides,
+    detailTimersRef,
+    detailNodeRefs,
+    setExpandedPanels,
+    setClosingDetails,
+  });
 
   const { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls } = createPluginRowViews({
     BanIcon,
