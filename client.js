@@ -8,10 +8,9 @@
  */
 import { settingsBootstrapCache, SettingsPage } from './src/client/views/settings.js';
 import { formatShortcutKeys, shortcutBindingFromEvent } from './src/client/core/shortcut.js';
-import { copyPlainText } from './src/client/ui/clipboard.js';
 import { backupFileNameNow, BackupDialog } from './src/client/views/backup.js';
 
-import { normalizeNotifySoundEntry, normalizeNotifySettings, NOTIFY_LOG_KEY, readNotifyLog, appendNotifyLog, notifyUnreadCount, notifyMarker, notifyClockMinutes, notifyQuietActive, notifySoundGroup, notificationPermission, requestNotificationPermission } from './src/client/views/notify/notify-policy.js';
+import { normalizeNotifySoundEntry, normalizeNotifySettings, readNotifyLog, appendNotifyLog, notifyUnreadCount, notifyMarker, notifyClockMinutes, notifyQuietActive, notifySoundGroup, requestNotificationPermission } from './src/client/views/notify/notify-policy.js';
 import { notifyAudio, notifyFileAudio, NOTIFY_TONE_PEAK, notifyAudioUnlocked, armNotifyAudioUnlock, playNotifyTone, playToneNote, playNotificationSound } from './src/client/views/notify/notify-audio.js';
 import { showDesktopNotification, startNotifier } from './src/client/views/notify/notifier.js';
 
@@ -29,6 +28,7 @@ import { createNotifyActions } from './src/client/panel/notify-actions.js';
 import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plugin-helpers.js';
 import { PanelHead } from './src/client/panel/panel-head.js';
 import { PanelFooter } from './src/client/panel/panel-footer.js';
+import { useNotifyEffects } from './src/client/panel/use-notify-effects.js';
 import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
 import { createDrawerActions } from './src/client/panel/drawer-actions.js';
@@ -53,7 +53,7 @@ import { createPluginCatalog } from './src/client/views/plugins/catalog.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
 
-import { migrateLegacyStorage, UI_PREFS_KEY, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, readUiPrefs, writeUiPrefs, readPrefList } from './src/client/state/prefs.js';
+import { migrateLegacyStorage, UPDATE_CHECK_INTERVAL, readLastUpdateCheck, writeLastUpdateCheck, writeUpdateCache, writeUiPrefs, readPrefList } from './src/client/state/prefs.js';
 import { UpdateBanner, getIconBoundary, Logo, BootstrapSkeleton } from './src/client/ui/skeleton.js';
 import { makeStyles } from './src/client/ui/download.js';
 import { publishSettingsPatch, readBootstrapCache, loadBootstrap } from './src/client/state/bridge.js';
@@ -301,127 +301,7 @@ function SidebarLauncher(props) {
 
 /* --- quick jump palette (vanilla DOM; react-dom is not available in the plugin bundle) --- */
 
-function notifyHelpPlatform() {
-  try {
-    const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
-    const electron =
-      /electron/i.test(ua) ||
-      (typeof process !== 'undefined' && process.versions && process.versions.electron);
-    if (electron) return /mac/i.test(ua) ? 'mac' : 'win';
-  } catch (error) {
-    /* fall through to web */
-  }
-  return 'web';
-}/**
- * Anchored help popover used by the notification permission strip. It is built
- * with plain DOM on purpose: the plugin bundle has no react-dom, and the card
- * must escape the panel's overflow clipping (position: fixed on body).
- */
-function openNotifyHelpCard(options) {
-  const { anchor, title, steps, actions, closeLabel, onClose } = options;
-  const root = document.createElement('div');
-  root.className = 'ss-helpcard';
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', title);
-  const heading = document.createElement('h5');
-  heading.textContent = title;
-  root.appendChild(heading);
-  const list = document.createElement('div');
-  list.className = 'ss-helpsteps';
-  steps.forEach((step, index) => {
-    const item = document.createElement('div');
-    item.className = 'ss-helpstep';
-    const num = document.createElement('span');
-    num.className = 'ss-helpnum';
-    num.textContent = String(index + 1);
-    const text = document.createElement('span');
-    text.textContent = step;
-    item.appendChild(num);
-    item.appendChild(text);
-    list.appendChild(item);
-  });
-  root.appendChild(list);
-  const tail = document.createElement('span');
-  tail.className = 'ss-helptail';
-  root.appendChild(tail);
-  const foot = document.createElement('div');
-  foot.className = 'ss-helpactions';
-  actions.forEach((action) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'ss-btn' + (action.primary ? '' : ' quiet');
-    button.textContent = action.label;
-    button.addEventListener('click', () => action.onClick());
-    foot.appendChild(button);
-  });
-  root.appendChild(foot);
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.className = 'ss-helpclose';
-  closeButton.setAttribute('aria-label', closeLabel || title);
-  closeButton.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
-  closeButton.addEventListener('click', () => close(true));
-  root.appendChild(closeButton);
-  document.body.appendChild(root);
-
-  let disposed = false;
-  const place = () => {
-    if (disposed || !document.body.contains(anchor) || !document.body.contains(root)) return;
-    const gap = 8;
-    const margin = 8;
-    const rect = anchor.getBoundingClientRect();
-    const width = root.offsetWidth || 300;
-    const height = root.offsetHeight || 160;
-    const centerX = rect.left + rect.width / 2;
-    const left = Math.max(margin, Math.min(centerX - width / 2, window.innerWidth - width - margin));
-    const above = rect.top - gap - height >= margin;
-    const top = above ? rect.top - gap - height : rect.bottom + gap;
-    root.style.left = `${Math.round(left)}px`;
-    root.style.top = `${Math.round(top)}px`;
-    root.classList.toggle('below', !above);
-    const tailX = Math.max(14, Math.min(centerX - left - 5, width - 24));
-    tail.style.left = `${Math.round(tailX)}px`;
-  };
-  place();
-
-  const onResize = () => place();
-  const onScroll = () => place();
-  const onPointer = (event) => {
-    if (disposed) return;
-    if (root.contains(event.target) || anchor.contains(event.target)) return;
-    close(true);
-  };
-  const onKey = (event) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      close(true);
-    }
-  };
-  window.addEventListener('resize', onResize);
-  window.addEventListener('scroll', onScroll, true);
-  document.addEventListener('pointerdown', onPointer, true);
-  document.addEventListener('keydown', onKey, true);
-
-  function close(notify) {
-    if (disposed) return;
-    disposed = true;
-    window.removeEventListener('resize', onResize);
-    window.removeEventListener('scroll', onScroll, true);
-    document.removeEventListener('pointerdown', onPointer, true);
-    document.removeEventListener('keydown', onKey, true);
-    root.remove();
-    try {
-      anchor.focus();
-    } catch (error) {
-      /* ignore */
-    }
-    if (notify === true && typeof onClose === 'function') onClose();
-  }
-
-  const first = foot.querySelector('button');
-  if (first) first.focus();
-  return { close, reposition: place };
-}function MainPanel(props) {
+function MainPanel(props) {
   const { t, bridge, getSessions } = props;
   // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），
   // 因为 bootstrap 会在宿主首轮调用时解码全部会话日志。
@@ -659,157 +539,26 @@ function openNotifyHelpCard(options) {
   const notifyHintKeyRef = React.useRef(0);
   const notifyLoadAtRef = React.useRef(0);
 
-  React.useEffect(() => {
-    const onLog = (event) => {
-      setNotifyLog(event && Array.isArray(event.detail) ? event.detail : readNotifyLog());
-    };
-    const onStorage = (event) => {
-      if (!event || event.key === NOTIFY_LOG_KEY) setNotifyLog(readNotifyLog());
-      if (event && event.key === UI_PREFS_KEY) {
-        setNotifyCollapsed(readUiPrefs().notifyCollapsed === true);
-      }
-    };
-    window.addEventListener('dsh-keeper:notify-log', onLog);
-    window.addEventListener('storage', onStorage);
-    setNotifyLog(readNotifyLog());
-    return () => {
-      window.removeEventListener('dsh-keeper:notify-log', onLog);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  // The permission is granted outside the app (OS settings / site settings), so
-  // re-read it whenever the window regains focus or the tab becomes visible.
-  React.useEffect(() => {
-    const refresh = () => setNotifyPermission(notificationPermission());
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh();
-    };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    if (notifyHelpOpen && notifyPermission !== 'denied') setNotifyHelpOpen(false);
-  }, [notifyHelpOpen, notifyPermission]);
-
-  React.useEffect(() => {
-    if (!notifyHelpOpen) return undefined;
-    const anchor = notifyHelpAnchorRef.current;
-    if (!anchor) {
-      setNotifyHelpOpen(false);
-      return undefined;
-    }
-    const platform = notifyHelpPlatform();
-    const steps =
-      platform === 'win'
-        ? [t('notifyHelpWinStep1'), t('notifyHelpWinStep2'), t('notifyHelpWinStep3')]
-        : platform === 'mac'
-          ? [t('notifyHelpMacStep1'), t('notifyHelpMacStep2'), t('notifyHelpMacStep3')]
-          : [t('notifyHelpWebStep1'), t('notifyHelpWebStep2'), t('notifyHelpWebStep3')];
-    const actions = [];
-    if (platform === 'win') {
-      actions.push({
-        label: t('notifyHelpCopyPath'),
-        onClick: () => {
-          copyPlainText('ms-settings:notifications').then((ok) => {
-            if (ok) notifyNote(anchor, t('notifyHelpCopied'));
-          });
-        },
-      });
-    }
-    actions.push({
-      label: t('notifyRecheck'),
-      primary: true,
-      onClick: () => {
-        const next = notificationPermission();
-        setNotifyPermission(next);
-        if (next === 'granted') {
-          notifyNote(anchor, t('notifyPermissionGrantedToast'), 'success');
-          help.close();
-          setNotifyHelpOpen(false);
-        } else {
-          notifyNote(anchor, t('notifyRecheckHelp'), 'warning');
-        }
-      },
-    });
-    const help = openNotifyHelpCard({
-      anchor,
-      title: t('notifyHelpTitle'),
-      steps,
-      actions,
-      closeLabel: t('close'),
-      onClose: () => setNotifyHelpOpen(false),
-    });
-    return () => help.close();
-  }, [notifyHelpOpen]);
-
-  React.useEffect(() => {
-    const el = notifyLogRef.current;
-    const prev = notifyLogLayoutRef.current;
-    const firstId = notifyLog.length > 0 ? notifyLog[0].id : null;
-    if (!el) {
-      notifyLogLayoutRef.current = { firstId, scrollHeight: 0 };
-      return;
-    }
-    if (prev.firstId !== null && prev.scrollHeight > 0 && firstId !== prev.firstId && el.scrollTop > 0) {
-      el.scrollTop += el.scrollHeight - prev.scrollHeight;
-    }
-    notifyLogLayoutRef.current = { firstId, scrollHeight: el.scrollHeight };
-  }, [notifyLog, notifyVisible]);
-
-  React.useEffect(() => {
-    const logEl = notifyLogRef.current;
-    const actionsEl = notifyActionsRef.current;
-    if (!logEl || !actionsEl) return undefined;
-    const sync = () => {
-      const row = logEl.querySelector('.ss-notifylogrow');
-      if (!row || notifyCollapsed || !row.getClientRects().length) {
-        actionsEl.style.paddingRight = '';
-        return;
-      }
-      actionsEl.style.paddingRight = '';
-      const delta = actionsEl.getBoundingClientRect().right - row.getBoundingClientRect().right;
-      actionsEl.style.paddingRight = delta > 0 ? `${Math.round(delta)}px` : '';
-    };
-    sync();
-    const delays = [0, 60, 180, 400, 800].map((ms) => setTimeout(sync, ms));
-    const interval = setInterval(sync, 250);
-    const stopInterval = setTimeout(() => clearInterval(interval), 3000);
-    let frame = 0;
-    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-      frame = window.requestAnimationFrame(sync);
-    }
-    let observer = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(sync);
-      observer.observe(logEl);
-    }
-    logEl.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', sync);
-    return () => {
-      delays.forEach((id) => clearTimeout(id));
-      clearInterval(interval);
-      clearTimeout(stopInterval);
-      if (frame) window.cancelAnimationFrame(frame);
-      if (observer) observer.disconnect();
-      logEl.removeEventListener('scroll', sync);
-      window.removeEventListener('resize', sync);
-    };
-  }, [notifyLog, notifyVisible, tab, notifyCollapsed]);
-
-
-
-  React.useEffect(
-    () => () => {
-      if (notifyHintTimerRef.current) clearTimeout(notifyHintTimerRef.current);
-    },
-    [],
-  );
+  // 通知域副作用（日志订阅、权限刷新、帮助卡片、列表布局与提示清理）收在 use-notify-effects。
+  useNotifyEffects({
+    t,
+    notifyNote: (...args) => notifyNote(...args),
+    setNotifyLog,
+    setNotifyCollapsed,
+    setNotifyPermission,
+    notifyHelpOpen,
+    setNotifyHelpOpen,
+    notifyPermission,
+    notifyHelpAnchorRef,
+    notifyLog,
+    notifyVisible,
+    tab,
+    notifyCollapsed,
+    notifyLogRef,
+    notifyActionsRef,
+    notifyLogLayoutRef,
+    notifyHintTimerRef,
+  });
 
   // 通知列表滚动加载与「已加载 / 全部加载完」提示收在 notify-scroll。
   const { handleNotifyScroll } = createNotifyScroll({
