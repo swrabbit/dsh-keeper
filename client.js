@@ -15,6 +15,7 @@ import { NOTIFY_CURSOR_KEY, truncateNotifyText, NOTIFY_SOUND_KINDS, normalizeNot
 import { notifyAudio, notifyFileAudio, NOTIFY_TONE_PEAK, notifyAudioUnlocked, armNotifyAudioUnlock, playNotifyTone, playToneNote, playNotificationSound } from './src/client/views/notify/notify-audio.js';
 
 import { mergeExportBodies } from './src/client/views/export-merge.js';
+import { TrashTab } from './src/client/views/trash/trash-tab.js';
 import { AUTO_CLEAN_ACTIONS, normalizeAutoCleanSettings, buildAutoCleanCandidates, summarizeAutoCleanScope } from './src/client/views/auto-clean-policy.js';
 import { AutoCleanDialog } from './src/client/views/auto-clean.js';
 
@@ -32,7 +33,7 @@ import { cx, resolveLabel, cssAttr, fmtBytes, fmtStamp, fmtWhen } from './src/cl
 import { compatibilityState, compatibilityLabel, compatibilityReasonLabel } from './src/client/core/semver.js';
 import { computeSessionStats } from './src/client/core/stats.js';
 import { React, setReact } from './src/client/core/react.js';
-import { PanelIcon, TrashEmptyIcon, ChevronDownIcon, ArrowUpIcon, MoonIcon, BellOffIcon, FolderOffIcon, BellIcon, BannerIcon, SpeakerIcon, ExternalLinkIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, iconLabel, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, NoteIcon, PlayIcon, BanIcon, CheckCircleIcon, UploadIcon, ResetIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
+import { PanelIcon, ChevronDownIcon, ArrowUpIcon, MoonIcon, BellOffIcon, FolderOffIcon, BellIcon, BannerIcon, SpeakerIcon, ExternalLinkIcon, TrashIcon, ShieldIcon, SidebarIcon, ExportFileIcon, EraserIcon, AlertIcon, FolderIcon, EyeIcon, KeyboardIcon, iconLabel, PackageMinusIcon, GearIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, MenuCheckIcon, CopyIcon, NoteIcon, PlayIcon, BanIcon, CheckCircleIcon, UploadIcon, ResetIcon, SpinnerIcon, RefreshIcon, JumpIcon, ChartIcon, SearchIcon } from './src/client/ui/icons.js';
 import { TIP_DELAY, computeTipLayout, Tip } from './src/client/ui/tip.js';
 
 (function dshKeeperModule() {
@@ -4434,100 +4435,6 @@ function openNotifyHelpCard(options) {
         ),
     );
 
-  const renderTrashTab = () =>
-    React.createElement(
-      'div',
-      null,
-      trash.length > 0
-        ? React.createElement(
-            'div',
-            { className: 'ss-toolbar' },
-            React.createElement('span', { className: 'ss-kpis' }, t('total').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize))),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'ss-chip',
-                onClick: () => {
-                  const allSelected = trash.every((entry) => selected.has(entry.sessionId));
-                  const next = new Set(selected);
-                  trash.forEach((entry) => {
-                    if (allSelected) next.delete(entry.sessionId);
-                    else next.add(entry.sessionId);
-                  });
-                  setSelected(next);
-                },
-              },
-              trash.every((entry) => selected.has(entry.sessionId)) ? t('clearAll') : t('selectAll'),
-            ),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'ss-btn danger',
-                disabled: busy,
-                onClick: emptyTrash,
-                style: { marginLeft: 'auto' },
-              },
-              t('emptyTrash'),
-            ),
-          )
-        : null,
-      React.createElement('div', { className: 'ss-hint', style: { marginBottom: 12 } }, t('trashHint')),
-      trash.length === 0
-        ? React.createElement(
-            'div',
-            { className: 'ss-empty ss-empty-illustrated' },
-            React.createElement(TrashEmptyIcon, { size: 40 }),
-            React.createElement('div', null, t('noTrash')),
-          )
-        : trash.map((entry) =>
-            React.createElement(
-              'div',
-              { key: entry.sessionId, className: cx('ss-row', selected.has(entry.sessionId) && 'selected') },
-              React.createElement('input', {
-                type: 'checkbox',
-                className: 'ss-check',
-                checked: selected.has(entry.sessionId),
-                onChange: () => toggleSelect(entry.sessionId),
-                'aria-label': entry.title,
-              }),
-              React.createElement(
-                'div',
-                { className: 'ss-rowmain' },
-                React.createElement('span', { className: 'ss-rowtitle', title: entry.title }, entry.title),
-                React.createElement(
-                  'span',
-                  { className: 'ss-rowmeta' },
-                  React.createElement('span', null, entry.workspaceTitle || t('unknownWorkspace')),
-                  React.createElement('span', { title: fmtStamp(entry.deletedAt) }, t('deletedAt').replace('{time}', fmtWhen(entry.deletedAt))),
-                  React.createElement('span', null, fmtBytes(entry.sizeBytes)),
-                  entry.wasArchived ? React.createElement('span', { className: 'ss-badge archived' }, t('archived')) : null,
-                ),
-              ),
-              React.createElement(
-                'div',
-                { className: 'ss-rowactions' },
-                React.createElement('button', { type: 'button', className: 'ss-iconbtn', disabled: busy, onClick: () => restoreFromTrash([entry.sessionId]) }, t('restore')),
-                React.createElement('button', { type: 'button', className: 'ss-iconbtn danger', disabled: busy, onClick: () => purgeFromTrash([entry.sessionId]) }, t('purge')),
-              ),
-            ),
-          ),
-      selected.size > 0 && trash.length > 0
-        ? React.createElement(
-            'div',
-            { className: 'ss-card ss-selectbar', style: { marginTop: 14 } },
-            React.createElement(
-              'div',
-              { className: 'ss-toolbar', style: { marginBottom: 0 } },
-              React.createElement('span', { className: 'ss-kpis' }, t('selectedN').replace('{n}', String(selected.size))),
-              React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => restoreFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('restore')),
-              React.createElement('button', { type: 'button', className: 'ss-btn danger', disabled: busy, onClick: () => purgeFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('purge')),
-              React.createElement('button', { type: 'button', className: 'ss-btn ghost', onClick: () => setSelected(new Set()) }, t('clearSelection')),
-            ),
-          )
-        : null,
-    );
 
   const normalizeName = (value) =>
     String(value ?? '')
@@ -7476,7 +7383,18 @@ function openNotifyHelpCard(options) {
                     tab === 'sessions'
                       ? renderSessionsTab()
                       : tab === 'trash'
-                        ? renderTrashTab()
+                        ? React.createElement(TrashTab, {
+                            busy,
+                            emptyTrash,
+                            purgeFromTrash,
+                            restoreFromTrash,
+                            selected,
+                            setSelected,
+                            t,
+                            toggleSelect,
+                            trash,
+                            trashSize,
+                          })
                         : renderNotifyTab(),
                   ),
                 ),

@@ -1,0 +1,107 @@
+/**
+ * 回收站标签页：条目列表、全选/清空、逐条与批量恢复、彻底删除。
+ *
+ * 原先是 MainPanel 内部的 renderTrashTab，靠闭包拿 state 与动作；搬成组件后由 MainPanel 传 props。
+ */
+import { React } from '../../core/react.js';
+import { cx, fmtBytes, fmtStamp, fmtWhen } from '../../core/format.js';
+import { TrashEmptyIcon } from '../../ui/icons.js';
+
+export function TrashTab(props) {
+  const { busy, emptyTrash, purgeFromTrash, restoreFromTrash, selected, setSelected, t, toggleSelect, trash, trashSize } = props;
+  return (
+    React.createElement(
+      'div',
+      null,
+      trash.length > 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-toolbar' },
+            React.createElement('span', { className: 'ss-kpis' }, t('total').replace('{n}', String(trash.length)).replace('{size}', fmtBytes(trashSize))),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-chip',
+                onClick: () => {
+                  const allSelected = trash.every((entry) => selected.has(entry.sessionId));
+                  const next = new Set(selected);
+                  trash.forEach((entry) => {
+                    if (allSelected) next.delete(entry.sessionId);
+                    else next.add(entry.sessionId);
+                  });
+                  setSelected(next);
+                },
+              },
+              trash.every((entry) => selected.has(entry.sessionId)) ? t('clearAll') : t('selectAll'),
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'ss-btn danger',
+                disabled: busy,
+                onClick: emptyTrash,
+                style: { marginLeft: 'auto' },
+              },
+              t('emptyTrash'),
+            ),
+          )
+        : null,
+      React.createElement('div', { className: 'ss-hint', style: { marginBottom: 12 } }, t('trashHint')),
+      trash.length === 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-empty ss-empty-illustrated' },
+            React.createElement(TrashEmptyIcon, { size: 40 }),
+            React.createElement('div', null, t('noTrash')),
+          )
+        : trash.map((entry) =>
+            React.createElement(
+              'div',
+              { key: entry.sessionId, className: cx('ss-row', selected.has(entry.sessionId) && 'selected') },
+              React.createElement('input', {
+                type: 'checkbox',
+                className: 'ss-check',
+                checked: selected.has(entry.sessionId),
+                onChange: () => toggleSelect(entry.sessionId),
+                'aria-label': entry.title,
+              }),
+              React.createElement(
+                'div',
+                { className: 'ss-rowmain' },
+                React.createElement('span', { className: 'ss-rowtitle', title: entry.title }, entry.title),
+                React.createElement(
+                  'span',
+                  { className: 'ss-rowmeta' },
+                  React.createElement('span', null, entry.workspaceTitle || t('unknownWorkspace')),
+                  React.createElement('span', { title: fmtStamp(entry.deletedAt) }, t('deletedAt').replace('{time}', fmtWhen(entry.deletedAt))),
+                  React.createElement('span', null, fmtBytes(entry.sizeBytes)),
+                  entry.wasArchived ? React.createElement('span', { className: 'ss-badge archived' }, t('archived')) : null,
+                ),
+              ),
+              React.createElement(
+                'div',
+                { className: 'ss-rowactions' },
+                React.createElement('button', { type: 'button', className: 'ss-iconbtn', disabled: busy, onClick: () => restoreFromTrash([entry.sessionId]) }, t('restore')),
+                React.createElement('button', { type: 'button', className: 'ss-iconbtn danger', disabled: busy, onClick: () => purgeFromTrash([entry.sessionId]) }, t('purge')),
+              ),
+            ),
+          ),
+      selected.size > 0 && trash.length > 0
+        ? React.createElement(
+            'div',
+            { className: 'ss-card ss-selectbar', style: { marginTop: 14 } },
+            React.createElement(
+              'div',
+              { className: 'ss-toolbar', style: { marginBottom: 0 } },
+              React.createElement('span', { className: 'ss-kpis' }, t('selectedN').replace('{n}', String(selected.size))),
+              React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => restoreFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('restore')),
+              React.createElement('button', { type: 'button', className: 'ss-btn danger', disabled: busy, onClick: () => purgeFromTrash([...selected].filter((id) => trash.some((entry) => entry.sessionId === id))) }, t('purge')),
+              React.createElement('button', { type: 'button', className: 'ss-btn ghost', onClick: () => setSelected(new Set()) }, t('clearSelection')),
+            ),
+          )
+        : null,
+    )
+  );
+}
