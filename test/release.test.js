@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   applyChangelog,
   applyClient,
@@ -8,6 +11,8 @@ import {
   applyReadme,
   compareVersions,
 } from '../scripts/release.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('release helpers bump package, host and client versions', () => {
   const pkg = applyPackageJson('{"name":"x","version":"0.0.1"}', '0.0.2');
@@ -33,4 +38,18 @@ test('release helpers compare versions', () => {
   assert.equal(compareVersions('0.1.0', '0.0.9'), 1);
   assert.equal(compareVersions('0.0.1', '0.0.1'), 0);
   assert.equal(compareVersions('0.0.0', '0.0.1'), -1);
+});
+
+test('release targets the version markers that actually exist in this repo', () => {
+  // 迁移后版本号落在三处：package.json、src/shared/constants.ts、客户端 fallback（settings.ts）。
+  // 这条测试盯住后两处的写法，避免 release.mjs 的正则与实际源码脱节（改了写法却静默不生效）。
+  const settings = fs.readFileSync(path.join(ROOT, 'src', 'client', 'views', 'settings.ts'), 'utf8');
+  assert.match(settings, /boot\?\.version \?\? '\d+\.\d+\.\d+'/, 'settings.ts 里应有 boot?.version ?? 版本号');
+
+  const constants = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'constants.ts'), 'utf8');
+  const match = /export const PLUGIN_VERSION = '(\d+\.\d+\.\d+)';/.exec(constants);
+  assert.ok(match, 'constants.ts 里应有 export const PLUGIN_VERSION');
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(match[1], pkg.version, 'PLUGIN_VERSION 必须与 package.json version 一致');
 });

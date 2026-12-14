@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Release preparation for dsh-keeper-plugin.
 // Usage: node scripts/release.mjs <x.y.z> [--date YYYY-MM-DD] [--dry-run] [--skip-checks] [--root DIR]
-// It bumps versions, promotes README/CHANGELOG "未发布" sections, updates screenshot cache
-// versions, and runs syntax/tests/pack checks. Publishing is still manual (npm 2FA).
+// It bumps versions (package.json + src/shared/constants.ts + the client fallback in
+// src/client/views/settings.ts), promotes README/CHANGELOG "未发布" sections, updates
+// screenshot cache versions, and runs typecheck/tests/pack checks. Publishing is still
+// manual (npm 2FA). 迁移后源码在 src/ 下，根目录不再有 client.js / index.js。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,7 +86,7 @@ function applyHostVersion(text, version) {
 
 function applyClient(text, version) {
   const next = text.replace(/boot\?\.version \?\? '[^']+'/, `boot?.version ?? '${version}'`);
-  if (next === text) fail('client.js: fallback version not found');
+  if (next === text) fail('src/client/views/settings.ts: fallback version not found');
   return next;
 }
 
@@ -121,7 +123,13 @@ function main() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(`invalid --date "${date}" (expected YYYY-MM-DD)`);
 
   const root = args.root;
-  const names = ['package.json', 'src/shared/constants.ts', 'client.js', 'README.md', 'CHANGELOG.md'];
+  const names = [
+    'package.json',
+    'src/shared/constants.ts',
+    'src/client/views/settings.ts',
+    'README.md',
+    'CHANGELOG.md',
+  ];
   const before = Object.fromEntries(names.map((name) => [name, read(root, name)]));
 
   const current = JSON.parse(before['package.json']).version;
@@ -132,7 +140,7 @@ function main() {
   const after = {
     'package.json': applyPackageJson(before['package.json'], args.version),
     'src/shared/constants.ts': applyHostVersion(before['src/shared/constants.ts'], args.version),
-    'client.js': applyClient(before['client.js'], args.version),
+    'src/client/views/settings.ts': applyClient(before['src/client/views/settings.ts'], args.version),
     'README.md': applyReadme(before['README.md'], args.version, date),
     'CHANGELOG.md': applyChangelog(before['CHANGELOG.md'], args.version, date),
   };
@@ -148,10 +156,12 @@ function main() {
   for (const name of changed) fs.writeFileSync(path.join(root, name), after[name], 'utf8');
   try {
     if (!args.skipChecks) {
-      run('node --check index.js', process.execPath, ['--check', 'index.js'], root);
-      run('node --check client.js', process.execPath, ['--check', 'client.js'], root);
-      run('npm test', process.platform === 'win32' ? 'npm.cmd' : 'npm', ['test'], root);
-      run('npm pack --dry-run', process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--dry-run'], root);
+      const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+      // 迁移后根目录没有 client.js / index.js，语法自检改为「类型检查 + 构建 + 产物冒烟」；
+      // npm test 内部已经先跑一次 npm run build。
+      run('npm run typecheck', npm, ['run', 'typecheck'], root);
+      run('npm test', npm, ['test'], root);
+      run('npm pack --dry-run', npm, ['pack', '--dry-run'], root);
     }
   } catch (error) {
     console.error('release: checks failed, restoring original files');
@@ -160,7 +170,7 @@ function main() {
   }
 
   console.log(`\nOK: ${args.version} prepared. Next steps (manual):`);
-  console.log(`  git add package.json src/shared/constants.ts client.js README.md CHANGELOG.md`);
+  console.log(`  git add package.json src/shared/constants.ts src/client/views/settings.ts README.md CHANGELOG.md`);
   console.log(`  git commit -m "chore: release ${args.version}"`);
   console.log(`  git tag v${args.version}`);
   console.log(`  git -c http.version=HTTP/1.1 -c http.sslBackend=openssl push origin main v${args.version}`);
