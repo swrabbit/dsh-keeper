@@ -25,6 +25,8 @@ import { createPluginPanelHelpers, DETAIL_ANIM_MS } from './src/client/panel/plu
 import { PanelHead } from './src/client/panel/panel-head.js';
 import { PanelFooter } from './src/client/panel/panel-footer.js';
 import { useNotifyEffects } from './src/client/panel/use-notify-effects.js';
+import { usePanelsTick, usePanelWindowEvents, useSettingsPatch, useToastAutoHide } from './src/client/panel/use-panel-events.js';
+import { useUiPrefsSync } from './src/client/panel/use-ui-prefs.js';
 import { useLiveSync } from './src/client/panel/use-live-sync.js';
 import { PanelDialogs } from './src/client/panel/panel-overlays.js';
 import { useBackToTop } from './src/client/panel/panel-scroll.js';
@@ -448,33 +450,8 @@ function MainPanel(props) {
   const drawerTipPosRef = React.useRef({ x: 0, y: 0 });
   const searchBtnRef = React.useRef(null);
   const searchCloseTimerRef = React.useRef(null);
-  React.useEffect(() => {
-    if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
-    return bridge.subscribeShortcutKeys((keys) => setQjKeys(Array.isArray(keys) ? keys : []));
-  }, []);
-  React.useEffect(() => {
-    const onSwitchTab = (event) => {
-      const detail = event && event.detail ? event.detail : {};
-      if (typeof detail.tab === 'string') setTab(detail.tab);
-      if (typeof detail.query === 'string') setQuery(detail.query);
-      if (typeof detail.panelQuery === 'string') setPanelQuery(detail.panelQuery);
-      if (typeof bridge?.takePendingTab === 'function') bridge.takePendingTab();
-    };
-    const onRefresh = () => setReloadKey((key) => key + 1);
-    window.addEventListener('dsh-keeper:switch-tab', onSwitchTab);
-    window.addEventListener('dsh-keeper:refresh', onRefresh);
-    return () => {
-      window.removeEventListener('dsh-keeper:switch-tab', onSwitchTab);
-      window.removeEventListener('dsh-keeper:refresh', onRefresh);
-    };
-  }, []);
-  React.useEffect(() => {
-    const pending = typeof bridge?.takePendingTab === 'function' ? bridge.takePendingTab() : null;
-    if (!pending) return;
-    if (typeof pending.tab === 'string') setTab(pending.tab);
-    if (typeof pending.query === 'string') setQuery(pending.query);
-    if (typeof pending.panelQuery === 'string') setPanelQuery(pending.panelQuery);
-  }, []);
+  // 快捷键键位、切标签/刷新广播、待切标签三组订阅收在 use-panel-events。
+  usePanelWindowEvents({ bridge, setQjKeys, setTab, setQuery, setPanelQuery, setReloadKey });
   const {
     show: showBackTop,
     handleScroll: handleRootScroll,
@@ -549,45 +526,13 @@ function MainPanel(props) {
     setNotifyVisible,
   });
 
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
-    const onSettings = (event) => {
-      const patch = event && event.detail;
-      if (!patch || typeof patch !== 'object') return;
-      setBoot((previous) => {
-        if (!previous) return previous;
-        const state = previous.state ?? {};
-        const current = state.settings ?? {};
-        const next = { ...current, ...patch };
-        if (patch.notifications) {
-          next.notifications = { ...(current.notifications ?? {}), ...patch.notifications };
-        }
-        return { ...previous, state: { ...state, settings: next } };
-      });
-    };
-    window.addEventListener('dsh-keeper:settings', onSettings);
-    return () => {
-      window.removeEventListener('dsh-keeper:settings', onSettings);
-    };
-  }, []);
+  // 设置补丁广播订阅收在 use-panel-events。
+  useSettingsPatch({ setBoot });
 
   const refresh = () => setReloadKey((key) => key + 1);
 
-  React.useEffect(() => {
-    writeUiPrefs({ sort });
-  }, [sort]);
-
-  React.useEffect(() => {
-    writeUiPrefs({ visiblePaths: [...visiblePaths] });
-  }, [visiblePaths]);
-
-  React.useEffect(() => {
-    writeUiPrefs({ collapsedGroups: [...collapsedGroups] });
-  }, [collapsedGroups]);
-
-  React.useEffect(() => {
-    writeUiPrefs({ sessionStatusFilter });
-  }, [sessionStatusFilter]);
+  // UI 偏好落盘（排序、展开路径、折叠分组、状态筛选）收在 use-ui-prefs。
+  useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter });
 
   // 会话目录实时同步（目录订阅、详情队列、兜底轮询）收在 use-live-sync。
   useLiveSync({
@@ -604,30 +549,11 @@ function MainPanel(props) {
     boot && boot.state && boot.state.settings ? boot.state.settings.notifications : null,
   );
 
-  React.useEffect(() => {
-    const bump = () => setTick((value) => value + 1);
-    const off = bridge.subscribePanels(bump);
-    return () => {
-      try {
-        if (typeof off === 'function') off();
-      } catch {
-        /* ignore */
-      }
-    };
-  }, []);
+  // 面板列表变更计数收在 use-panel-events。
+  usePanelsTick({ bridge, setTick });
 
-  React.useEffect(() => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    if (!toast) {
-      if (toastHovered) setToastHovered(false);
-      return undefined;
-    }
-    if (toastHovered) return undefined;
-    toastTimer.current = setTimeout(() => setToast(null), toast.undoValue ? 5000 : 4200);
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, [toast, toastHovered]);
+  // 轻提示自动消失倒计时（悬停时暂停）收在 use-panel-events。
+  useToastAutoHide({ toast, toastHovered, toastTimer, setToast, setToastHovered });
 
   const panels = React.useMemo(() => bridge.listPanels(), [tick]);
 
