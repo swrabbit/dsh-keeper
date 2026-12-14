@@ -12,8 +12,12 @@ import { readBootstrapCache } from './bridge.js';
 import { DRAWER_DEFAULT_WIDTH, readPrefList, readUiPrefs, readUpdateCache } from './prefs.js';
 import { notificationPermission, readNotifyLog } from '../views/notify/notify-policy.js';
 
-/** 面板壳层共享状态：bootstrap 数据、加载错误、忙碌中、当前标签、会话选择、全局提示与对话框。 */
-export function useKeeperStore() {
+/**
+ * 面板壳层共享状态：bootstrap 数据、加载错误、忙碌中、当前标签、会话选择、全局提示与对话框。
+ *
+ * `bridge` 只用于取首帧的快捷键文案（快速跳转键位），其余状态不依赖宿主句柄。
+ */
+export function useKeeperStore(bridge) {
   const [boot, setBoot] = React.useState(() => readBootstrapCache());
   const [loadError, setLoadError] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
@@ -88,6 +92,21 @@ export function useKeeperStore() {
   const [notifyVisible, setNotifyVisible] = React.useState(30);
   const [notifyCollapsed, setNotifyCollapsed] = React.useState(() => readUiPrefs().notifyCollapsed === true);
   const [notifyHint, setNotifyHint] = React.useState(null);
+
+  // 自动整理域：预览弹层的开关、预演结果、勾选集合、执行中与执行结果。
+  const [autoCleanOpen, setAutoCleanOpen] = React.useState(false);
+  const [autoCleanDraft, setAutoCleanDraft] = React.useState(null);
+  const [autoCleanSelected, setAutoCleanSelected] = React.useState(() => new Set());
+  const [autoCleanBusy, setAutoCleanBusy] = React.useState(false);
+  const [autoCleanResult, setAutoCleanResult] = React.useState(null);
+
+  // 杂项域：快速跳转键位（宿主订阅推送）、导出对话框的目标与格式。
+  const [qjKeys, setQjKeys] = React.useState(() =>
+    typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : [],
+  );
+  const [exportTarget, setExportTarget] = React.useState(null);
+  const [exportMerge, setExportMerge] = React.useState(null);
+  const [exportFormat, setExportFormat] = React.useState('md');
 
   return {
     boot,
@@ -192,5 +211,23 @@ export function useKeeperStore() {
     setNotifyCollapsed,
     notifyHint,
     setNotifyHint,
+    qjKeys,
+    setQjKeys,
+    exportTarget,
+    setExportTarget,
+    exportMerge,
+    setExportMerge,
+    exportFormat,
+    setExportFormat,
+    autoCleanOpen,
+    setAutoCleanOpen,
+    autoCleanDraft,
+    setAutoCleanDraft,
+    autoCleanSelected,
+    setAutoCleanSelected,
+    autoCleanBusy,
+    setAutoCleanBusy,
+    autoCleanResult,
+    setAutoCleanResult,
   };
 }

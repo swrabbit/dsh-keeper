@@ -424,12 +424,6 @@ function openNotifyHelpCard(options) {
   return { close, reposition: place };
 }function MainPanel(props) {
   const { t, bridge, getSessions } = props;
-  // 自动整理（P1-1）：默认关闭，打开弹层时按当前规则只读预演，确认后再执行。
-  const [autoCleanOpen, setAutoCleanOpen] = React.useState(false);
-  const [autoCleanDraft, setAutoCleanDraft] = React.useState(null);
-  const [autoCleanSelected, setAutoCleanSelected] = React.useState(() => new Set());
-  const [autoCleanBusy, setAutoCleanBusy] = React.useState(false);
-  const [autoCleanResult, setAutoCleanResult] = React.useState(null);
   // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），
   // 因为 bootstrap 会在宿主首轮调用时解码全部会话日志。
   const {
@@ -535,7 +529,25 @@ function openNotifyHelpCard(options) {
     setNotifyCollapsed,
     notifyHint,
     setNotifyHint,
-  } = useKeeperStore();
+    qjKeys,
+    setQjKeys,
+    exportTarget,
+    setExportTarget,
+    exportMerge,
+    setExportMerge,
+    exportFormat,
+    setExportFormat,
+    autoCleanOpen,
+    setAutoCleanOpen,
+    autoCleanDraft,
+    setAutoCleanDraft,
+    autoCleanSelected,
+    setAutoCleanSelected,
+    autoCleanBusy,
+    setAutoCleanBusy,
+    autoCleanResult,
+    setAutoCleanResult,
+  } = useKeeperStore(bridge);
   const [statsRange, setStatsRange] = React.useState(0);
   const [statsWorkspace, setStatsWorkspace] = React.useState('all');
   const [statsMetric, setStatsMetric] = React.useState('size');
@@ -562,7 +574,6 @@ function openNotifyHelpCard(options) {
   const [searchTruncated, setSearchTruncated] = React.useState(false);
   const searchAbortRef = React.useRef(0);
   const searchSigRef = React.useRef('');
-  const [qjKeys, setQjKeys] = React.useState(() => (typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : []));
   React.useEffect(() => {
     if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
     return bridge.subscribeShortcutKeys((keys) => setQjKeys(Array.isArray(keys) ? keys : []));
@@ -618,9 +629,6 @@ function openNotifyHelpCard(options) {
     new Map(Object.entries((bridge && bridge.panelMemory) || {})),
   );
   const panelMemoryJsonRef = React.useRef('');
-  const [exportTarget, setExportTarget] = React.useState(null);
-  const [exportMerge, setExportMerge] = React.useState(null);
-  const [exportFormat, setExportFormat] = React.useState('md');
   const toastTimer = React.useRef(null);
   const notifyHelpAnchorRef = React.useRef(null);
   const notifyFileRef = React.useRef(null);
