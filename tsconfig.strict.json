@@ -16,6 +16,9 @@
     "src/host/notify-sound.ts",
     "src/host/translate.ts",
     "src/host/workspace.ts",
-    "src/host/plugins-inventory.ts"
+    "src/host/plugins-inventory.ts",
+    "src/host/plugins-actions.ts",
+    "src/host/sessions-read.ts",
+    "src/host/sessions-write.ts"
   ]
 }

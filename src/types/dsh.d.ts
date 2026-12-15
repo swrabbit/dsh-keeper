@@ -84,6 +84,11 @@ interface DshHostCtx {
   get?(name: string): unknown;
   workspaceRegistry: DshWorkspaceRegistry;
   sessionController?: DshSessionController;
+  /** 会话持久层：列快照、读单个快照、按 id 打开事件流。 */
+  sessionPersistence: DshSessionPersistence;
+  /** 运行中的会话服务（0.3 起可能缺失）。 */
+  sessions?: unknown;
+  emit?(event: string, payload: unknown): void;
 }
 
 /** `workspaceRegistry` 里的一条工作区：会话清单 + 挂载/卸载。 */
@@ -92,17 +97,53 @@ interface DshWorkspace {
   title?: string;
   /** 工作区目录；宿主没给时为 undefined（回收站记录按空串兜底）。 */
   path?: string;
+  createdAt?: number;
+  updatedAt?: number;
   sessionIds: string[];
   detachSession(sessionId: string): Promise<unknown>;
   attachSession(sessionId: string): Promise<unknown>;
 }
 
-/** 工作区注册表：按 id / 路径查，缺路径时可新建。 */
+/** 工作区注册表：按 id / 路径查，缺路径时可新建；会话的归档与固定也挂在这里。 */
 interface DshWorkspaceRegistry {
   list(): DshWorkspace[];
   get(id: string): DshWorkspace | null;
   resolveByPath(cwd: string): DshWorkspace | null;
   create(cwd: string, title?: string): DshWorkspace;
+  archiveSession?(sessionId: string, options?: { stopActivity?: boolean }): Promise<unknown>;
+  unarchiveSession?(sessionId: string): Promise<unknown>;
+  unpinSession?(sessionId: string): Promise<unknown>;
+}
+
+/** 会话持久层的快照：头部元信息与日志位置，`stat()` 不解码日志。 */
+interface DshSessionSnapshot {
+  sizeBytes?: number;
+  revision?: string | number;
+  eventCount?: number;
+  formatStatus?: string;
+  header?: {
+    id?: string;
+    createdAt?: number;
+    origin?: string;
+    parentSession?: string;
+  };
+  location?: {
+    kind?: string;
+    path?: string;
+  };
+}
+
+/** 打开后的事件流句柄。 */
+interface DshSessionHandle {
+  read(): Promise<{ events?: unknown[] }>;
+  close(): Promise<void>;
+}
+
+/** 会话持久层服务。 */
+interface DshSessionPersistence {
+  list(): Promise<DshSessionSnapshot[]>;
+  stat(sessionId: string): Promise<DshSessionSnapshot | null>;
+  open(sessionId: string, mode: string): Promise<DshSessionHandle>;
 }
 
 /** 会话控制器：列运行态会话；0.2 时代还兼管「打开工作区路径」。 */

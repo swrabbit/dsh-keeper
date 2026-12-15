@@ -119,6 +119,7 @@ export function loadSearchSessions() {
     extractConst(hostSrc, 'SEARCH_BUDGET_MS'),
     extractConst(hostSrc, 'SEARCH_CONCURRENCY'),
     extractFunction(hostSrc, 'fail'),
+    extractFunction(hostSrc, 'asRecord'),
     extractFunction(hostSrc, 'assertSessionId'),
     extractFunction(hostSrc, 'contentTextOf'),
     extractFunction(hostSrc, 'messageText'),

@@ -3,33 +3,75 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { dirSize, listSessionDirs, sessionInfo } from './sessions-read.js';
+import { dirSize, listSessionDirs, sessionInfo, type SessionDirEntry } from './sessions-read.js';
 import { attachSession, detachSession, runningSet, workspaceContaining } from './workspace.js';
 import { META_NAME } from './constants.js';
 import { sessionsRoot, trashRoot } from './paths.js';
-import { assertSessionId, fail, readJson, readRegistryState, writeJson } from './state.js';
+import { asRecord, assertSessionId, errorCode, errorMessage, fail, readJson, readRegistryState, writeJson } from './state.js';
 import { LEGACY_META_NAME } from '../shared/constants.js';
+import type { TrashEntry } from '../types/session.js';
+
+/** 移入回收站时写进 `meta.json` 的最小快照。 */
+export interface TrashMeta {
+  title: string;
+  workspaceId: string | null;
+  workspaceTitle: string;
+  workspacePath: string;
+  originalDir: string;
+  wasArchived: boolean;
+}
+
+/** 批量操作成功的一条；`mode` 区分归档 / 移入回收站 / 永久删除。 */
+export interface SessionOpDone {
+  sessionId: string;
+  mode?: 'archive' | 'trash' | 'delete';
+  trashId?: string;
+  /** 磁盘上没有日志、只解绑了工作区引用。 */
+  detachedOnly?: boolean;
+  workspaceId?: string | null;
+}
+
+/** 批量操作失败的一条，`code` 供客户端分支，`message` 直接展示。 */
+export interface SessionOpError {
+  sessionId: string;
+  code: string;
+  message: string;
+}
+
+/** 批量操作统一返回：逐条成功与逐条失败，互不影响。 */
+export interface SessionOpResult {
+  done: SessionOpDone[];
+  errors: SessionOpError[];
+}
+
+/** 运行中的会话服务（0.3 起可能缺失，调用点一律先判方法）。 */
+interface SessionsServiceLike {
+  get?(sessionId: string): unknown;
+  flush?(session: unknown): Promise<unknown>;
+  liveEntryFor?(session: unknown): unknown;
+  detachEntered?(entry: unknown): Promise<unknown>;
+}
 
 /* ------------------------------------------------------------------ trash */
 
-export function sanitizeTrashId(id) {
+export function sanitizeTrashId(id: unknown): string {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(id)) {
     throw fail('BAD_TRASH_ID', `Invalid trash id: ${String(id)}`);
   }
   return id;
 }
-export function trashDirOf(trashId) {
+export function trashDirOf(trashId: string): string {
   return path.join(trashRoot(), sanitizeTrashId(trashId));
 }
-export function readTrash() {
+export function readTrash(): TrashEntry[] {
   const root = trashRoot();
-  let names = [];
+  let names: string[] = [];
   try {
     names = fs.readdirSync(root);
   } catch {
     return [];
   }
-  const entries = [];
+  const entries: TrashEntry[] = [];
   for (const name of names) {
     const dir = path.join(root, name);
     let stat;
@@ -39,8 +81,10 @@ export function readTrash() {
       continue;
     }
     if (!stat.isDirectory()) continue;
-    const meta = readJson(path.join(dir, META_NAME), null) ?? readJson(path.join(dir, LEGACY_META_NAME), null);
-    if (!meta || typeof meta !== 'object' || typeof meta.sessionId !== 'string') continue;
+    const meta = asRecord(
+      readJson<unknown>(path.join(dir, META_NAME), null) ?? readJson<unknown>(path.join(dir, LEGACY_META_NAME), null),
+    );
+    if (typeof meta.sessionId !== 'string') continue;
     entries.push({
       trashId: name,
       sessionId: meta.sessionId,
@@ -58,21 +102,21 @@ export function readTrash() {
 }
 /* --------------------------------------------------------------- mutations */
 
-export function moveToTrash(sessionId, dir, meta) {
+export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { trashId: string; target: string } {
   const trashId = `${Date.now().toString(36)}-${sessionId.replace(/^session-/, '')}`;
   const target = path.join(trashRoot(), trashId);
   fs.mkdirSync(trashRoot(), { recursive: true });
   if (fs.existsSync(target)) throw fail('TRASH_CONFLICT', '回收站条目重名，请重试。');
   let moved = false;
-  let lastError = null;
+  let lastCode = 'UNKNOWN';
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       fs.renameSync(dir, target);
       moved = true;
       break;
     } catch (error) {
-      lastError = error;
-      const transient = error?.code === 'EBUSY' || error?.code === 'EPERM' || error?.code === 'EACCES';
+      lastCode = errorCode(error, 'UNKNOWN');
+      const transient = lastCode === 'EBUSY' || lastCode === 'EPERM' || lastCode === 'EACCES';
       if (!transient) break;
       const until = Date.now() + 200 * (attempt + 1);
       while (Date.now() < until) {
@@ -83,7 +127,7 @@ export function moveToTrash(sessionId, dir, meta) {
   if (!moved) {
     throw fail(
       'SESSION_BUSY',
-      `无法移动会话日志（${lastError?.code ?? 'UNKNOWN'}），它可能仍被当前进程占用，请稍后重试。`,
+      `无法移动会话日志（${lastCode}），它可能仍被当前进程占用，请稍后重试。`,
     );
   }
   try {
@@ -94,27 +138,28 @@ export function moveToTrash(sessionId, dir, meta) {
     } catch {
       /* best effort rollback */
     }
-    throw fail('TRASH_WRITE_FAILED', `无法写入回收站元数据：${error?.message ?? error}`);
+    throw fail('TRASH_WRITE_FAILED', `无法写入回收站元数据：${errorMessage(error, String(error))}`);
   }
   return { trashId, target };
 }
-export async function deleteSessions(ctx, payload) {
-  const mode = payload?.mode === 'archive' ? 'archive' : 'trash';
-  const sessionIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
+export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
+  const body = asRecord(payload);
+  const mode: 'archive' | 'trash' = body.mode === 'archive' ? 'archive' : 'trash';
+  const sessionIds: unknown[] = Array.isArray(body.sessionIds) ? body.sessionIds : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择会话。');
   if (sessionIds.length > 100) throw fail('BAD_REQUEST', '一次最多处理 100 个会话。');
   const running = await runningSet(ctx);
   const registry = readRegistryState();
-  const dirMap = new Map(listSessionDirs().map((entry) => [entry.id, entry]));
+  const dirMap = new Map(listSessionDirs().map((entry): [string, SessionDirEntry] => [entry.id, entry]));
 
-  const done = [];
-  const errors = [];
+  const done: SessionOpDone[] = [];
+  const errors: SessionOpError[] = [];
   for (const rawId of sessionIds) {
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch (error) {
-      errors.push({ sessionId: String(rawId), code: error.code ?? 'BAD_SESSION_ID', message: error.message });
+      errors.push({ sessionId: String(rawId), code: errorCode(error, 'BAD_SESSION_ID'), message: errorMessage(error, String(error)) });
       continue;
     }
     if (running.has(id)) {
@@ -123,10 +168,12 @@ export async function deleteSessions(ctx, payload) {
     }
     if (mode === 'archive') {
       try {
-        await ctx.workspaceRegistry.archiveSession(id, { stopActivity: true });
+        const archive = ctx.workspaceRegistry.archiveSession;
+        if (typeof archive !== 'function') throw fail('UNSUPPORTED', '当前环境不支持归档。');
+        await archive.call(ctx.workspaceRegistry, id, { stopActivity: true });
         done.push({ sessionId: id, mode: 'archive' });
       } catch (error) {
-        errors.push({ sessionId: id, code: 'ARCHIVE_FAILED', message: error?.message ?? '归档失败' });
+        errors.push({ sessionId: id, code: 'ARCHIVE_FAILED', message: errorMessage(error, '归档失败') });
       }
       continue;
     }
@@ -138,7 +185,7 @@ export async function deleteSessions(ctx, payload) {
       done.push({ sessionId: id, mode: 'trash', detachedOnly: true, workspaceId });
       continue;
     }
-    let info;
+    let info: { title: string; sizeBytes: number };
     try {
       info = await sessionInfo(
         ctx,
@@ -164,24 +211,24 @@ export async function deleteSessions(ctx, payload) {
       await detachSession(ctx, id);
       done.push({ sessionId: id, mode: 'trash', trashId: moved.trashId });
     } catch (error) {
-      errors.push({ sessionId: id, code: error.code ?? 'DELETE_FAILED', message: error.message });
+      errors.push({ sessionId: id, code: errorCode(error, 'DELETE_FAILED'), message: errorMessage(error, '删除失败') });
     }
   }
   return { done, errors };
 }
-export async function restoreSessions(ctx, payload) {
-  const sessionIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
+export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
+  const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
   const trash = readTrash();
-  const bySession = new Map(trash.map((entry) => [entry.sessionId, entry]));
-  const done = [];
-  const errors = [];
+  const bySession = new Map(trash.map((entry): [string, TrashEntry] => [entry.sessionId, entry]));
+  const done: SessionOpDone[] = [];
+  const errors: SessionOpError[] = [];
   for (const rawId of sessionIds) {
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch (error) {
-      errors.push({ sessionId: String(rawId), code: error.code ?? 'BAD_SESSION_ID', message: error.message });
+      errors.push({ sessionId: String(rawId), code: errorCode(error, 'BAD_SESSION_ID'), message: errorMessage(error, String(error)) });
       continue;
     }
     const entry = bySession.get(id);
@@ -190,8 +237,10 @@ export async function restoreSessions(ctx, payload) {
       continue;
     }
     const trashDir = path.join(trashRoot(), entry.trashId);
-    const meta = readJson(path.join(trashDir, META_NAME), null) ?? readJson(path.join(trashDir, LEGACY_META_NAME), null);
-    const originalDir = typeof meta?.originalDir === 'string' ? meta.originalDir : '';
+    const meta = asRecord(
+      readJson<unknown>(path.join(trashDir, META_NAME), null) ?? readJson<unknown>(path.join(trashDir, LEGACY_META_NAME), null),
+    );
+    const originalDir = typeof meta.originalDir === 'string' ? meta.originalDir : '';
     const root = sessionsRoot();
     if (!originalDir || !path.resolve(originalDir).startsWith(path.resolve(root) + path.sep)) {
       errors.push({ sessionId: id, code: 'BAD_ORIGINAL_DIR', message: '回收站元数据的原始路径无效。' });
@@ -205,7 +254,7 @@ export async function restoreSessions(ctx, payload) {
       }
       fs.renameSync(trashDir, originalDir);
     } catch (error) {
-      errors.push({ sessionId: id, code: 'RESTORE_FAILED', message: error?.message ?? '恢复失败' });
+      errors.push({ sessionId: id, code: 'RESTORE_FAILED', message: errorMessage(error, '恢复失败') });
       continue;
     }
     let attached = false;
@@ -230,29 +279,31 @@ export async function restoreSessions(ctx, payload) {
       } catch {
         rolledBack = false;
       }
-      const reason = error?.message ?? '恢复后无法挂回工作区';
+      const reason = errorMessage(error, '恢复后无法挂回工作区');
       errors.push({
         sessionId: id,
         code: 'ATTACH_FAILED',
         message: rolledBack ? `${reason}（已放回回收站，可稍后重试）` : `${reason}（文件已回到原路径，但未能挂回工作区）`,
       });
     }
+    /* `attached` 只用于留痕：失败分支已写入 errors，成功分支已进 done。 */
+    void attached;
   }
   return { done, errors };
 }
-export async function purgeSessions(ctx, payload) {
-  const sessionIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
+export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
+  const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
   const trash = readTrash();
-  const bySession = new Map(trash.map((entry) => [entry.sessionId, entry]));
-  const done = [];
-  const errors = [];
+  const bySession = new Map(trash.map((entry): [string, TrashEntry] => [entry.sessionId, entry]));
+  const done: SessionOpDone[] = [];
+  const errors: SessionOpError[] = [];
   for (const rawId of sessionIds) {
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch (error) {
-      errors.push({ sessionId: String(rawId), code: error.code ?? 'BAD_SESSION_ID', message: error.message });
+      errors.push({ sessionId: String(rawId), code: errorCode(error, 'BAD_SESSION_ID'), message: errorMessage(error, String(error)) });
       continue;
     }
     const entry = bySession.get(id);
@@ -268,16 +319,16 @@ export async function purgeSessions(ctx, payload) {
     try {
       fs.rmSync(trashDir, { recursive: true, force: true });
     } catch (error) {
-      errors.push({ sessionId: id, code: 'PURGE_FAILED', message: error?.message ?? '彻底删除失败' });
+      errors.push({ sessionId: id, code: 'PURGE_FAILED', message: errorMessage(error, '彻底删除失败') });
       continue;
     }
     try {
-      await ctx.workspaceRegistry.unarchiveSession(id);
+      await ctx.workspaceRegistry.unarchiveSession?.(id);
     } catch {
       /* stale archive flag is harmless */
     }
     try {
-      await ctx.workspaceRegistry.unpinSession(id);
+      await ctx.workspaceRegistry.unpinSession?.(id);
     } catch {
       /* ignore */
     }
@@ -290,7 +341,7 @@ export async function purgeSessions(ctx, payload) {
 }
 /* ------------------------------------------------------ permanent delete */
 
-export function sessionService(ctx) {
+export function sessionService(ctx: DshHostCtx): unknown {
   try {
     if (ctx && typeof ctx.get === 'function') {
       const service = ctx.get('sessions');
@@ -305,27 +356,28 @@ export function sessionService(ctx) {
     return undefined;
   }
 }
-export function insideDirectory(root, target) {
+export function insideDirectory(root: string, target: string): boolean {
   const base = path.resolve(root);
   const resolved = path.resolve(target);
   return resolved === base || resolved.startsWith(base + path.sep);
 }
-export async function forgetSessionProjection(ctx, sessionId) {
+export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
-    const cache = ctx.get('sessionProjectionCache');
-    if (cache && typeof cache.requireTable === 'function') {
-      await cache.requireTable().delete(sessionId);
-    }
+    const cache = asRecord(ctx.get('sessionProjectionCache'));
+    const requireTable = cache.requireTable;
+    if (typeof requireTable !== 'function') return;
+    const table = (requireTable as () => { delete(id: string): Promise<unknown> }).call(cache);
+    await table.delete(sessionId);
   } catch {
     /* projection cache cleanup is best effort */
   }
 }
-export async function cleanSessionSpill(ctx, sessionId) {
+export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
-    const store = ctx.get('spillStore');
-    const root = store && typeof store.root === 'string' ? store.root : '';
+    const store = asRecord(ctx.get('spillStore'));
+    const root = typeof store.root === 'string' ? store.root : '';
     if (!root) return;
     const target = path.join(root, sessionId);
     if (!insideDirectory(root, target) || !fs.existsSync(target)) return;
@@ -334,19 +386,19 @@ export async function cleanSessionSpill(ctx, sessionId) {
     /* spill cleanup is best effort */
   }
 }
-export function removeSessionTranscriptDir(dir) {
+export function removeSessionTranscriptDir(dir: string): void {
   if (!insideDirectory(sessionsRoot(), dir)) {
     throw fail('BAD_SESSION_DIR', '会话目录不在 sessions 根目录下，拒绝删除。');
   }
   fs.rmSync(dir, { recursive: true, force: true });
 }
-export async function subagentDescendantIds(ctx, parentId) {
-  const ids = [];
+export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): Promise<string[]> {
+  const ids: string[] = [];
   try {
     const snapshots = await ctx.sessionPersistence.list();
     for (const snapshot of snapshots) {
-      const header = snapshot && snapshot.header;
-      if (!header || typeof header.id !== 'string' || header.id === parentId) continue;
+      const header = asRecord(snapshot?.header);
+      if (typeof header.id !== 'string' || header.id === parentId) continue;
       if (header.origin === 'subagent' && header.parentSession === parentId) ids.push(header.id);
     }
   } catch {
@@ -354,17 +406,17 @@ export async function subagentDescendantIds(ctx, parentId) {
   }
   return ids;
 }
-export function emitSessionRemoved(ctx, sessionId) {
+export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
   try {
     if (ctx && typeof ctx.emit === 'function') ctx.emit('api-session/removed', sessionId);
   } catch {
     /* listeners are best effort */
   }
 }
-export async function detachLiveSession(ctx, sessionId) {
-  const sessions = sessionService(ctx);
+export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Promise<void> {
+  const sessions = sessionService(ctx) as SessionsServiceLike | undefined;
   if (!sessions || typeof sessions.get !== 'function') return;
-  let live;
+  let live: unknown;
   try {
     live = sessions.get(sessionId);
   } catch {
@@ -384,22 +436,22 @@ export async function detachLiveSession(ctx, sessionId) {
     /* detach is best effort */
   }
 }
-export async function deleteSessionsPermanently(ctx, payload) {
-  const sessionIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
+export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
+  const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择会话。');
   if (sessionIds.length > 100) throw fail('BAD_REQUEST', '一次最多处理 100 个会话。');
   const running = await runningSet(ctx);
-  const done = [];
-  const errors = [];
-  const pending = [...sessionIds];
-  const seen = new Set();
+  const done: SessionOpDone[] = [];
+  const errors: SessionOpError[] = [];
+  const pending: unknown[] = [...sessionIds];
+  const seen = new Set<string>();
   while (pending.length > 0) {
     const rawId = pending.shift();
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch (error) {
-      errors.push({ sessionId: String(rawId), code: error.code ?? 'BAD_SESSION_ID', message: error.message });
+      errors.push({ sessionId: String(rawId), code: errorCode(error, 'BAD_SESSION_ID'), message: errorMessage(error, String(error)) });
       continue;
     }
     if (seen.has(id)) continue;
@@ -415,12 +467,12 @@ export async function deleteSessionsPermanently(ctx, payload) {
       await forgetSessionProjection(ctx, id);
       await cleanSessionSpill(ctx, id);
       try {
-        await ctx.workspaceRegistry.unarchiveSession(id);
+        await ctx.workspaceRegistry.unarchiveSession?.(id);
       } catch {
         /* stale archive flag is harmless */
       }
       try {
-        await ctx.workspaceRegistry.unpinSession(id);
+        await ctx.workspaceRegistry.unpinSession?.(id);
       } catch {
         /* stale pin flag is harmless */
       }
@@ -431,24 +483,25 @@ export async function deleteSessionsPermanently(ctx, payload) {
         if (!seen.has(childId) && !running.has(childId)) pending.push(childId);
       }
     } catch (error) {
-      errors.push({ sessionId: id, code: error.code ?? 'DELETE_FAILED', message: error?.message ?? '删除失败' });
+      errors.push({ sessionId: id, code: errorCode(error, 'DELETE_FAILED'), message: errorMessage(error, '删除失败') });
     }
   }
   return { done, errors };
 }
-export async function cleanBlankSessions(ctx) {
+export async function cleanBlankSessions(ctx: DshHostCtx): Promise<SessionOpResult> {
   const running = await runningSet(ctx);
   const registry = readRegistryState();
-  const dirMap = new Map(listSessionDirs().map((entry) => [entry.id, entry]));
-  const snapshotMap = new Map();
+  const dirMap = new Map(listSessionDirs().map((entry): [string, SessionDirEntry] => [entry.id, entry]));
+  const snapshotMap = new Map<string, DshSessionSnapshot>();
   try {
     for (const snapshot of await ctx.sessionPersistence.list()) {
-      if (snapshot?.header?.id) snapshotMap.set(snapshot.header.id, snapshot);
+      const headerId = snapshot?.header?.id;
+      if (typeof headerId === 'string' && headerId) snapshotMap.set(headerId, snapshot);
     }
   } catch {
     /* ignore */
   }
-  const blank = [];
+  const blank: string[] = [];
   for (const workspace of ctx.workspaceRegistry.list()) {
     for (const id of workspace.sessionIds) {
       if (running.has(id)) continue;

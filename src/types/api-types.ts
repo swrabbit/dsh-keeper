@@ -6,6 +6,7 @@
  * 只覆盖 `src/host/api.ts` 里已明确的动作；其余动作的 payload 由 P7 的 host 批次补齐。
  */
 import type { AutoCleanSettings, DeleteMode, ExportFormat, KeeperState, NotifySettings, RowPreviewSettings } from './state.js';
+import type { SessionInfo, TrashEntry } from './session.js';
 
 /** 失败时的错误体，`code` 供代码分支判断，`message` 直接展示。 */
 export interface ApiErrorBody {
@@ -47,3 +48,37 @@ export interface StatePayload {
 export interface SessionIdsPayload {
   sessionIds: string[];
 }
+
+/** 首屏里的一个工作区：带它的会话行，行按更新时间内排序。 */
+export interface BootstrapWorkspace {
+  id: string;
+  title: string;
+  path: string;
+  createdAt: number;
+  updatedAt: number;
+  sessions: SessionInfo[];
+}
+
+/** 宿主三个目录的绝对路径，设置页「打开路径」直接用。 */
+export interface BootstrapPaths {
+  sessionsRoot: string;
+  dataDir: string;
+  trashDir: string;
+}
+
+/** 面板首屏：版本信息、设置、工作区会话目录、回收站与路径。 */
+export interface Bootstrap {
+  version: string;
+  engineRange: string;
+  dshVersion: string;
+  panelId: string;
+  state: KeeperState;
+  workspaces: BootstrapWorkspace[];
+  trash: TrashEntry[];
+  canOpenPath: boolean;
+  exportFormats: ExportFormat[];
+  paths: BootstrapPaths;
+}
+
+/** 设置页首屏：只要设置与路径，不带会话目录。 */
+export type SettingsBootstrap = Omit<Bootstrap, 'workspaces'>;

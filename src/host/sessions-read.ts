@@ -8,14 +8,41 @@ import { readTrash } from './sessions-write.js';
 import { runningSet, canOpenWorkspacePath } from './workspace.js';
 import { ASSISTANT_MESSAGE_PREFIX, LINE_START_BYTE, MAX_PENDING_BYTES, NEWLINE_BYTE, SESSION_TITLE_PREFIX, USER_MESSAGE_PREFIX, ZSTD_MAGIC } from './constants.js';
 import { ENGINE_RANGE, dataDir, detectHostVersion, sessionsRoot, trashRoot } from './paths.js';
-import { assertSessionId, readRegistryState, readState } from './state.js';
+import { asRecord, assertSessionId, readRegistryState, readState, type RegistryState } from './state.js';
 import { EXPORT_FORMATS, PANEL_ID, PLUGIN_VERSION } from '../shared/constants.js';
+import type { Bootstrap, SettingsBootstrap } from '../types/api-types.js';
+import type { SessionFormatStatus, SessionInfo } from '../types/session.js';
 
-export const infoCache = new Map();
-export function listSessionDirs() {
+/** 磁盘上发现的一个会话目录（按 `session-` 前缀与目录类型筛过）。 */
+export interface SessionDirEntry {
+  id: string;
+  dir: string;
+  group?: string;
+  mtimeMs?: number;
+}
+
+/** `sessionInfo()` 里不含注册表状态的那半截，缓存的就是它。 */
+type SessionBase = Omit<SessionInfo, 'running' | 'archived' | 'pinned' | 'origin' | 'parentSession'>;
+
+interface CachedSessionInfo {
+  revision: DshSessionSnapshot['revision'];
+  sizeBytes: number;
+  dir: string | null;
+  info: SessionBase;
+}
+
+interface LogSummary {
+  title: string;
+  messageCount: number;
+  eventCount: number;
+  lastTime: number;
+}
+
+export const infoCache = new Map<string, CachedSessionInfo>();
+export function listSessionDirs(): SessionDirEntry[] {
   const root = sessionsRoot();
-  const out = [];
-  let groups = [];
+  const out: SessionDirEntry[] = [];
+  let groups: string[] = [];
   try {
     groups = fs.readdirSync(root);
   } catch {
@@ -30,7 +57,7 @@ export function listSessionDirs() {
       continue;
     }
     if (!groupStat.isDirectory()) continue;
-    let names = [];
+    let names: string[] = [];
     try {
       names = fs.readdirSync(groupPath);
     } catch {
@@ -51,8 +78,8 @@ export function listSessionDirs() {
   }
   return out;
 }
-export function sessionLogFile(dir) {
-  let names = [];
+export function sessionLogFile(dir: string): string | null {
+  let names: string[] = [];
   try {
     names = fs.readdirSync(dir);
   } catch {
@@ -61,9 +88,9 @@ export function sessionLogFile(dir) {
   const log = names.find((n) => n.endsWith('.jsonl.zstd')) ?? names.find((n) => n.endsWith('.jsonl'));
   return log ? path.join(dir, log) : null;
 }
-export function dirSize(dir) {
+export function dirSize(dir: string): number {
   let total = 0;
-  let names = [];
+  let names: fs.Dirent[] = [];
   try {
     names = fs.readdirSync(dir, { withFileTypes: true });
   } catch {
@@ -80,7 +107,7 @@ export function dirSize(dir) {
   }
   return total;
 }
-export function hasZstd() {
+export function hasZstd(): boolean {
   return typeof zlib.zstdDecompressSync === 'function';
 }
 /**
@@ -93,8 +120,8 @@ export function hasZstd() {
  * which is quadratic in time and memory (a 30 MB log ballooned the host by
  * 10 GB+ and pinned a core until the desktop window could never handshake).
  */
-export let zstdMultiFrame;
-export function zstdDecodesAllFrames() {
+export let zstdMultiFrame: boolean | undefined;
+export function zstdDecodesAllFrames(): boolean {
   if (zstdMultiFrame !== undefined) return zstdMultiFrame;
   try {
     const frames = ['1\n', '2\n'].map((text) => zlib.zstdCompressSync(Buffer.from(text, 'utf8')));
@@ -105,7 +132,7 @@ export function zstdDecodesAllFrames() {
   return zstdMultiFrame;
 }
 /** Yield the decoded content of a log's frames, in file order, without overlap. */
-function* zstdFrames(buffer) {
+function* zstdFrames(buffer: Buffer): Generator<Buffer> {
   const first = buffer.indexOf(ZSTD_MAGIC);
   if (first === -1) return;
   if (zstdDecodesAllFrames()) {
@@ -126,25 +153,25 @@ function* zstdFrames(buffer) {
     index = buffer.indexOf(ZSTD_MAGIC, index + 4);
   }
 }
-export function decodeZstdLog(file) {
+export function decodeZstdLog(file: string): { text: string; events: Record<string, unknown>[] } {
   const buffer = fs.readFileSync(file);
-  const chunks = [];
+  const chunks: Buffer[] = [];
   for (const frame of zstdFrames(buffer)) chunks.push(frame);
   const text = Buffer.concat(chunks).toString('utf8');
-  const events = [];
+  const events: Record<string, unknown>[] = [];
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     try {
-      const parsed = JSON.parse(trimmed);
-      if (parsed && typeof parsed === 'object') events.push(parsed);
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (parsed && typeof parsed === 'object') events.push(parsed as Record<string, unknown>);
     } catch {
       /* partial line in a frame boundary; ignore */
     }
   }
   return { text, events };
 }
-export function bufferStartsWith(buffer, prefix) {
+export function bufferStartsWith(buffer: Buffer, prefix: Buffer): boolean {
   return buffer.length >= prefix.length && buffer.compare(prefix, 0, prefix.length, 0, prefix.length) === 0;
 }
 /**
@@ -156,24 +183,26 @@ export function bufferStartsWith(buffer, prefix) {
  * message are parsed at all, and the text is scanned in place instead of being
  * split into hundreds of thousands of strings.
  */
-export function summarizeZstdLog(file) {
+export function summarizeZstdLog(file: string): LogSummary {
   const buffer = fs.readFileSync(file);
   let title = '';
   let firstUser = '';
   let messages = 0;
   let eventCount = 0;
-  let lastLine = null;
-  let pending = Buffer.alloc(0);
+  // 放在对象里，避免 TS 对「闭包内赋值、外部读取」的变量把类型窄化成初始值 null。
+  const scan: { lastLine: Buffer | null } = { lastLine: null };
+  let pending: Buffer = Buffer.alloc(0);
 
-  const handleLine = (line) => {
+  const handleLine = (line: Buffer): void => {
     if (line.length === 0 || line[0] !== LINE_START_BYTE) return;
     eventCount += 1;
-    lastLine = line;
+    scan.lastLine = line;
     if (bufferStartsWith(line, SESSION_TITLE_PREFIX)) {
       try {
-        const parsed = JSON.parse(line.toString('utf8'));
-        if (parsed && typeof parsed.data?.title === 'string' && parsed.data.title.trim()) {
-          title = parsed.data.title.trim();
+        const parsed = asRecord(JSON.parse(line.toString('utf8')));
+        const data = asRecord(parsed.data);
+        if (typeof data.title === 'string' && data.title.trim()) {
+          title = data.title.trim();
         }
       } catch {
         /* ignore a torn line */
@@ -184,7 +213,7 @@ export function summarizeZstdLog(file) {
       messages += 1;
       if (!firstUser) {
         try {
-          firstUser = messageText(JSON.parse(line.toString('utf8'))?.data);
+          firstUser = messageText(asRecord(JSON.parse(line.toString('utf8'))).data);
         } catch {
           /* ignore a torn line */
         }
@@ -215,10 +244,11 @@ export function summarizeZstdLog(file) {
   if (pending.length > 0) handleLine(pending);
 
   let lastTime = 0;
+  const lastLine = scan.lastLine;
   if (lastLine) {
     try {
-      const parsed = JSON.parse(lastLine.toString('utf8'));
-      if (parsed && typeof parsed.time === 'number') lastTime = parsed.time;
+      const parsed = asRecord(JSON.parse(lastLine.toString('utf8')));
+      if (typeof parsed.time === 'number') lastTime = parsed.time;
     } catch {
       /* ignore a torn last line */
     }
@@ -230,8 +260,8 @@ export function summarizeZstdLog(file) {
     lastTime,
   };
 }
-export async function readEventsViaPersistence(ctx, id) {
-  let handle;
+export async function readEventsViaPersistence(ctx: DshHostCtx, id: string): Promise<unknown[]> {
+  let handle: DshSessionHandle;
   try {
     handle = await ctx.sessionPersistence.open(id, 'read');
   } catch {
@@ -239,7 +269,7 @@ export async function readEventsViaPersistence(ctx, id) {
   }
   try {
     const result = await handle.read();
-    return Array.isArray(result?.events) ? result.events : [];
+    return Array.isArray(result?.events) ? (result.events as unknown[]) : [];
   } catch {
     return [];
   } finally {
@@ -250,16 +280,17 @@ export async function readEventsViaPersistence(ctx, id) {
     }
   }
 }
-export function messageText(data) {
-  const direct = contentTextOf(data?.content);
+export function messageText(data: unknown): string {
+  const row = asRecord(data);
+  const direct = contentTextOf(row.content);
   if (direct) return direct;
   // Assistant events keep the model message under `data.message`.
-  const nested = contentTextOf(data?.message?.content);
+  const nested = contentTextOf(asRecord(row.message).content);
   if (nested) return nested;
-  if (typeof data?.text === 'string' && data.text.trim()) return data.text.trim();
+  if (typeof row.text === 'string' && row.text.trim()) return row.text.trim();
   return '';
 }
-export function truncate(text, max) {
+export function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return '';
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
@@ -268,7 +299,7 @@ export function truncate(text, max) {
  * Toast bodies are plain text: strip the Markdown the model writes so that
  * `**bold**` / `` `code` `` never leak into a Windows notification.
  */
-export function stripMarkdown(text) {
+export function stripMarkdown(text: unknown): string {
   return String(text ?? '')
     .replace(/```[^\n]*\n?([\s\S]*?)```/g, ' $1 ')
     .replace(/`([^`]+)`/g, '$1')
@@ -287,22 +318,29 @@ export function stripMarkdown(text) {
     .replace(/\|/g, ' ')
     .replace(/[ \t]+/g, ' ');
 }
-export function deriveFromEvents(events, fallbackTitle) {
+export function deriveFromEvents(
+  events: unknown[],
+  fallbackTitle: string | null | undefined,
+): { title: string; messageCount: number; lastTime: number } {
   let title = '';
   let firstUser = '';
   let messages = 0;
   let lastTime = 0;
   for (const event of events) {
     if (!event || typeof event !== 'object') continue;
-    if (typeof event.time === 'number' && event.time > lastTime) lastTime = event.time;
-    if (event.type === 'session/title' && typeof event.data?.title === 'string') {
-      const candidate = event.data.title.trim();
-      if (candidate) title = candidate;
+    const row = asRecord(event);
+    if (typeof row.time === 'number' && row.time > lastTime) lastTime = row.time;
+    if (row.type === 'session/title') {
+      const data = asRecord(row.data);
+      if (typeof data.title === 'string') {
+        const candidate = data.title.trim();
+        if (candidate) title = candidate;
+      }
     }
-    if (event.type === 'user/message') {
+    if (row.type === 'user/message') {
       messages += 1;
-      if (!firstUser) firstUser = messageText(event.data);
-    } else if (event.type === 'assistant/message') {
+      if (!firstUser) firstUser = messageText(row.data);
+    } else if (row.type === 'assistant/message') {
       messages += 1;
     }
   }
@@ -312,12 +350,19 @@ export function deriveFromEvents(events, fallbackTitle) {
     lastTime,
   };
 }
-export async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registry) {
+export async function sessionInfo(
+  ctx: DshHostCtx,
+  id: string,
+  snapshot: DshSessionSnapshot | null | undefined,
+  dirMap: Map<string, SessionDirEntry>,
+  runningSet: Set<string>,
+  registry: RegistryState,
+): Promise<SessionInfo> {
   const found = dirMap.get(id);
   const dir = found?.dir ?? null;
   const logFile = dir ? sessionLogFile(dir) : null;
-  let sizeBytes = snapshot?.sizeBytes;
-  if (typeof sizeBytes !== 'number') {
+  let sizeBytes = typeof snapshot?.sizeBytes === 'number' ? snapshot.sizeBytes : -1;
+  if (sizeBytes < 0) {
     try {
       sizeBytes = logFile ? fs.statSync(logFile).size : dirSize(dir ?? '');
     } catch {
@@ -326,12 +371,12 @@ export async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registr
   }
   const revision = snapshot?.revision;
   const cached = infoCache.get(id);
-  let base;
+  let base: SessionBase;
   if (cached && cached.revision === revision && cached.sizeBytes === sizeBytes && cached.dir === dir) {
     base = cached.info;
   } else {
-    let events = [];
-    let summary = null;
+    let events: unknown[] = [];
+    let summary: LogSummary | null = null;
     if (logFile && hasZstd()) {
       try {
         summary = summarizeZstdLog(logFile);
@@ -356,7 +401,7 @@ export async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registr
       blank: derived.messageCount === 0,
       createdAt: typeof createdAt === 'number' ? createdAt : (dir ? safeMtime(logFile) : Date.now()),
       updatedAt: derived.lastTime || safeMtime(logFile) || Date.now(),
-      formatStatus: snapshot?.formatStatus ?? 'current',
+      formatStatus: (snapshot?.formatStatus ?? 'current') as SessionFormatStatus,
       missingLog: !logFile,
       hasTitle: Boolean(derived.title),
     };
@@ -371,41 +416,42 @@ export async function sessionInfo(ctx, id, snapshot, dirMap, runningSet, registr
     parentSession: typeof snapshot?.header?.parentSession === 'string' ? snapshot.header.parentSession : '',
   };
 }
-export function safeMtime(file) {
+export function safeMtime(file: string | null): number {
   try {
     return file ? Math.round(fs.statSync(file).mtimeMs) : 0;
   } catch {
     return 0;
   }
 }
-export async function buildBootstrap(ctx) {
+export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
   const state = readState();
   const registry = readRegistryState();
   const running = await runningSet(ctx);
 
-  let snapshots = [];
+  let snapshots: DshSessionSnapshot[] = [];
   try {
     snapshots = await ctx.sessionPersistence.list();
   } catch {
     snapshots = [];
   }
-  const snapshotMap = new Map();
+  const snapshotMap = new Map<string, DshSessionSnapshot>();
   for (const snapshot of snapshots) {
-    if (snapshot?.header?.id) snapshotMap.set(snapshot.header.id, snapshot);
+    const headerId = snapshot?.header?.id;
+    if (typeof headerId === 'string' && headerId) snapshotMap.set(headerId, snapshot);
   }
 
-  const dirMap = new Map(listSessionDirs().map((entry) => [entry.id, entry]));
+  const dirMap = new Map(listSessionDirs().map((entry): [string, SessionDirEntry] => [entry.id, entry]));
 
-  let registryWorkspaces = [];
+  let registryWorkspaces: DshWorkspace[] = [];
   try {
     registryWorkspaces = ctx.workspaceRegistry.list();
   } catch {
     registryWorkspaces = [];
   }
-  const cache = new Map();
-  const workspaces = [];
+  const cache = new Map<string, SessionInfo>();
+  const workspaces: Bootstrap['workspaces'] = [];
   for (const workspace of registryWorkspaces) {
-    const sessions = [];
+    const sessions: SessionInfo[] = [];
     for (const id of workspace.sessionIds) {
       let info = cache.get(id);
       if (!info) {
@@ -417,10 +463,10 @@ export async function buildBootstrap(ctx) {
     sessions.sort((a, b) => b.updatedAt - a.updatedAt);
     workspaces.push({
       id: workspace.id,
-      title: workspace.title,
-      path: workspace.path,
-      createdAt: workspace.createdAt,
-      updatedAt: workspace.updatedAt,
+      title: workspace.title ?? '',
+      path: workspace.path ?? '',
+      createdAt: workspace.createdAt ?? 0,
+      updatedAt: workspace.updatedAt ?? 0,
       sessions,
     });
   }
@@ -439,7 +485,7 @@ export async function buildBootstrap(ctx) {
   };
 }
 /** Small read for the settings page: no session catalog, no log decoding. */
-export function buildSettingsBootstrap(ctx) {
+export function buildSettingsBootstrap(ctx: DshHostCtx): SettingsBootstrap {
   return {
     version: PLUGIN_VERSION,
     engineRange: ENGINE_RANGE,
@@ -452,12 +498,18 @@ export function buildSettingsBootstrap(ctx) {
     paths: { sessionsRoot: sessionsRoot(), dataDir: dataDir(), trashDir: trashRoot() },
   };
 }
-export let bootstrapMemo = { at: 0, value: null, pending: null };
+interface BootstrapMemo {
+  at: number;
+  value: Bootstrap | null;
+  pending: Promise<Bootstrap> | null;
+}
+
+export const bootstrapMemo: BootstrapMemo = { at: 0, value: null, pending: null };
 export const BOOTSTRAP_MEMO_TTL = 2000;
-export function invalidateBootstrap() {
+export function invalidateBootstrap(): void {
   bootstrapMemo.at = 0;
 }
-export async function bootstrapCached(ctx) {
+export async function bootstrapCached(ctx: DshHostCtx): Promise<Bootstrap> {
   const now = Date.now();
   if (bootstrapMemo.value && now - bootstrapMemo.at < BOOTSTRAP_MEMO_TTL) return bootstrapMemo.value;
   if (bootstrapMemo.pending) return bootstrapMemo.pending;
@@ -480,12 +532,13 @@ export async function bootstrapCached(ctx) {
  * cache for quiet sessions. This keeps live refresh at roughly one header read
  * per changed session instead of a full bootstrap scan.
  */
-export async function sessionDetails(ctx, payload) {
-  const rawIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
-  const ids = [];
-  const seen = new Set();
+export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise<{ sessions: SessionInfo[] }> {
+  const raw = asRecord(payload).sessionIds;
+  const rawIds: unknown[] = Array.isArray(raw) ? raw : [];
+  const ids: string[] = [];
+  const seen = new Set<string>();
   for (const rawId of rawIds) {
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch {
@@ -498,18 +551,18 @@ export async function sessionDetails(ctx, payload) {
   }
   if (ids.length === 0) return { sessions: [] };
 
-  let registry;
+  let registry: RegistryState;
   try {
     registry = readRegistryState();
   } catch {
-    registry = { archived: new Set(), pinned: new Set() };
+    registry = { archived: new Set<string>(), pinned: new Set<string>() };
   }
 
-  const snapshots = new Map();
-  const dirMap = new Map();
-  const missing = [];
+  const snapshots = new Map<string, DshSessionSnapshot>();
+  const dirMap = new Map<string, SessionDirEntry>();
+  const missing: string[] = [];
   for (const id of ids) {
-    let snapshot = null;
+    let snapshot: DshSessionSnapshot | null = null;
     try {
       snapshot = await ctx.sessionPersistence.stat(id);
     } catch {
@@ -520,9 +573,8 @@ export async function sessionDetails(ctx, payload) {
       continue;
     }
     snapshots.set(id, snapshot);
-    const logPath = snapshot?.location?.kind === 'jsonl' && typeof snapshot.location.path === 'string'
-      ? snapshot.location.path
-      : '';
+    const location = asRecord(snapshot.location);
+    const logPath = location.kind === 'jsonl' && typeof location.path === 'string' ? location.path : '';
     if (logPath) dirMap.set(id, { id, dir: path.dirname(logPath) });
   }
   if (missing.length > 0) {
@@ -536,10 +588,10 @@ export async function sessionDetails(ctx, payload) {
     }
   }
 
-  const sessions = [];
+  const sessions: SessionInfo[] = [];
   for (const id of ids) {
     try {
-      const info = await sessionInfo(ctx, id, snapshots.get(id), dirMap, new Set(), registry);
+      const info = await sessionInfo(ctx, id, snapshots.get(id), dirMap, new Set<string>(), registry);
       sessions.push(info);
     } catch {
       /* unreadable sessions keep their last known row on the client */
@@ -547,22 +599,24 @@ export async function sessionDetails(ctx, payload) {
   }
   return { sessions };
 }
-export function contentTextOf(content) {
+export function contentTextOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
-  const parts = [];
+  const parts: string[] = [];
   for (const part of content) {
-    if (part && part.type === 'text' && typeof part.text === 'string' && part.text.trim() !== '') {
-      parts.push(part.text);
+    const row = asRecord(part);
+    if (row.type === 'text' && typeof row.text === 'string' && row.text.trim() !== '') {
+      parts.push(row.text);
     }
   }
   return parts.join('\n\n').trim();
 }
-export function contentReasoningOf(content) {
+export function contentReasoningOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
-  const parts = [];
+  const parts: string[] = [];
   for (const part of content) {
-    if (part && part.type === 'reasoning' && typeof part.text === 'string' && part.text.trim() !== '') {
-      parts.push(part.text);
+    const row = asRecord(part);
+    if (row.type === 'reasoning' && typeof row.text === 'string' && row.text.trim() !== '') {
+      parts.push(row.text);
     }
   }
   return parts.join('\n\n').trim();

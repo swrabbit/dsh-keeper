@@ -36,6 +36,22 @@ export function fail(code: string, message: string): Error & { code: string } {
   error.code = code;
   return error;
 }
+
+/**
+ * `catch` 里的 error 是 unknown：这里取它的 message，`Error` 之外一律退回兜底文案。
+ * 不直接写 `error.message`，那样在 strict 下拿不到类型。
+ */
+export function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && typeof error.message === 'string' && error.message) return error.message;
+  const message = asRecord(error).message;
+  return typeof message === 'string' && message ? message : fallback;
+}
+
+/** 取 error 上的 `code`（Node 的 fs 错误与 `fail()` 都有），没有则用兜底码。 */
+export function errorCode(error: unknown, fallback: string): string {
+  const code = asRecord(error).code;
+  return typeof code === 'string' && code ? code : fallback;
+}
 /* ------------------------------------------------------------------ state */
 
 export function readState(): KeeperState {
