@@ -39,6 +39,7 @@ interface LogSummary {
 }
 
 export const infoCache = new Map<string, CachedSessionInfo>();
+
 export function listSessionDirs(): SessionDirEntry[] {
   const root = sessionsRoot();
   const out: SessionDirEntry[] = [];
@@ -78,6 +79,7 @@ export function listSessionDirs(): SessionDirEntry[] {
   }
   return out;
 }
+
 export function sessionLogFile(dir: string): string | null {
   let names: string[] = [];
   try {
@@ -88,6 +90,7 @@ export function sessionLogFile(dir: string): string | null {
   const log = names.find((n) => n.endsWith('.jsonl.zstd')) ?? names.find((n) => n.endsWith('.jsonl'));
   return log ? path.join(dir, log) : null;
 }
+
 export function dirSize(dir: string): number {
   let total = 0;
   let names: fs.Dirent[] = [];
@@ -107,9 +110,11 @@ export function dirSize(dir: string): number {
   }
   return total;
 }
+
 export function hasZstd(): boolean {
   return typeof zlib.zstdDecompressSync === 'function';
 }
+
 /**
  * Whether this runtime decodes back-to-back zstd frames in one call.
  *
@@ -121,6 +126,7 @@ export function hasZstd(): boolean {
  * 10 GB+ and pinned a core until the desktop window could never handshake).
  */
 export let zstdMultiFrame: boolean | undefined;
+
 export function zstdDecodesAllFrames(): boolean {
   if (zstdMultiFrame !== undefined) return zstdMultiFrame;
   try {
@@ -131,6 +137,7 @@ export function zstdDecodesAllFrames(): boolean {
   }
   return zstdMultiFrame;
 }
+
 /** Yield the decoded content of a log's frames, in file order, without overlap. */
 function* zstdFrames(buffer: Buffer): Generator<Buffer> {
   const first = buffer.indexOf(ZSTD_MAGIC);
@@ -153,6 +160,7 @@ function* zstdFrames(buffer: Buffer): Generator<Buffer> {
     index = buffer.indexOf(ZSTD_MAGIC, index + 4);
   }
 }
+
 export function decodeZstdLog(file: string): { text: string; events: Record<string, unknown>[] } {
   const buffer = fs.readFileSync(file);
   const chunks: Buffer[] = [];
@@ -171,9 +179,11 @@ export function decodeZstdLog(file: string): { text: string; events: Record<stri
   }
   return { text, events };
 }
+
 export function bufferStartsWith(buffer: Buffer, prefix: Buffer): boolean {
   return buffer.length >= prefix.length && buffer.compare(prefix, 0, prefix.length, 0, prefix.length) === 0;
 }
+
 /**
  * Summarize a zstd session log for the catalog without materializing it.
  *
@@ -260,6 +270,7 @@ export function summarizeZstdLog(file: string): LogSummary {
     lastTime,
   };
 }
+
 export async function readEventsViaPersistence(ctx: DshHostCtx, id: string): Promise<unknown[]> {
   let handle: DshSessionHandle;
   try {
@@ -280,6 +291,7 @@ export async function readEventsViaPersistence(ctx: DshHostCtx, id: string): Pro
     }
   }
 }
+
 export function messageText(data: unknown): string {
   const row = asRecord(data);
   const direct = contentTextOf(row.content);
@@ -290,11 +302,13 @@ export function messageText(data: unknown): string {
   if (typeof row.text === 'string' && row.text.trim()) return row.text.trim();
   return '';
 }
+
 export function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return '';
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
+
 /**
  * Toast bodies are plain text: strip the Markdown the model writes so that
  * `**bold**` / `` `code` `` never leak into a Windows notification.
@@ -318,6 +332,7 @@ export function stripMarkdown(text: unknown): string {
     .replace(/\|/g, ' ')
     .replace(/[ \t]+/g, ' ');
 }
+
 export function deriveFromEvents(
   events: unknown[],
   fallbackTitle: string | null | undefined,
@@ -350,6 +365,7 @@ export function deriveFromEvents(
     lastTime,
   };
 }
+
 export async function sessionInfo(
   ctx: DshHostCtx,
   id: string,
@@ -416,6 +432,7 @@ export async function sessionInfo(
     parentSession: typeof snapshot?.header?.parentSession === 'string' ? snapshot.header.parentSession : '',
   };
 }
+
 export function safeMtime(file: string | null): number {
   try {
     return file ? Math.round(fs.statSync(file).mtimeMs) : 0;
@@ -423,6 +440,7 @@ export function safeMtime(file: string | null): number {
     return 0;
   }
 }
+
 export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
   const state = readState();
   const registry = readRegistryState();
@@ -484,6 +502,7 @@ export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
     paths: { sessionsRoot: sessionsRoot(), dataDir: dataDir(), trashDir: trashRoot() },
   };
 }
+
 /** Small read for the settings page: no session catalog, no log decoding. */
 export function buildSettingsBootstrap(ctx: DshHostCtx): SettingsBootstrap {
   return {
@@ -498,6 +517,7 @@ export function buildSettingsBootstrap(ctx: DshHostCtx): SettingsBootstrap {
     paths: { sessionsRoot: sessionsRoot(), dataDir: dataDir(), trashDir: trashRoot() },
   };
 }
+
 interface BootstrapMemo {
   at: number;
   value: Bootstrap | null;
@@ -506,9 +526,11 @@ interface BootstrapMemo {
 
 export const bootstrapMemo: BootstrapMemo = { at: 0, value: null, pending: null };
 export const BOOTSTRAP_MEMO_TTL = 2000;
+
 export function invalidateBootstrap(): void {
   bootstrapMemo.at = 0;
 }
+
 export async function bootstrapCached(ctx: DshHostCtx): Promise<Bootstrap> {
   const now = Date.now();
   if (bootstrapMemo.value && now - bootstrapMemo.at < BOOTSTRAP_MEMO_TTL) return bootstrapMemo.value;
@@ -524,6 +546,7 @@ export async function bootstrapCached(ctx: DshHostCtx): Promise<Bootstrap> {
     });
   return bootstrapMemo.pending;
 }
+
 /**
  * Refresh display metadata for a small set of sessions. The client already
  * owns the session catalog (membership, running, title), so only the fields
@@ -599,6 +622,7 @@ export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise
   }
   return { sessions };
 }
+
 export function contentTextOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
   const parts: string[] = [];
@@ -610,6 +634,7 @@ export function contentTextOf(content: unknown): string {
   }
   return parts.join('\n\n').trim();
 }
+
 export function contentReasoningOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
   const parts: string[] = [];

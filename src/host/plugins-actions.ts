@@ -56,6 +56,7 @@ export async function setPluginEnabled(ctx: DshHostCtx, payload: unknown): Promi
     error: result.error ?? null,
   };
 }
+
 /** Uninstall one profile-owned bundle through the profile plugin manager. */
 export async function uninstallPlugin(ctx: DshHostCtx, payload: unknown): Promise<PluginUninstallResult> {
   const body = asRecord(payload);
@@ -92,6 +93,7 @@ export async function uninstallPlugin(ctx: DshHostCtx, payload: unknown): Promis
     error: result.error ?? null,
   };
 }
+
 /**
  * Re-enable a row this profile disabled through a pure patch override. The
  * Loader drops disabled rows from listPlugins(), so pluginManager has no row to

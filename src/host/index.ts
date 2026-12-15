@@ -11,7 +11,9 @@ import { sessionDetails, sessionInfo } from './sessions-read.js';
 import { asRecord, errorCode, errorMessage } from './state.js';
 import { API_PATH, NS, PANEL_ID, PLUGIN_VERSION } from '../shared/constants.js';
 
+/** 插件名：宿主的注册标识，改名会让已有配置与自更新判定一起失效。 */
 export const name = 'dsh-keeper';
+
 /** Host services this plugin composes. */
 export const inject = [
   'webServer',
@@ -112,6 +114,7 @@ export function apply(ctx: DshHostCtx): void {
     };
   }, 'dsh-keeper: plugin update progress');
 }
+
 /** Exported for tests and for the host package metadata. */
 export const plugin = { name, NS, PANEL_ID, version: PLUGIN_VERSION };
 export { sessionInfo as _sessionInfo, sessionDetails as _sessionDetails };

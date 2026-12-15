@@ -22,7 +22,10 @@ export interface TranslateResult {
   cached: boolean;
 }
 
+/** 进程内缓存：`sha1(原文)` → 译文条目；首次读盘后常驻，写入时才落盘。 */
 export let translationCache: TranslationMap | null = null;
+
+/** 读译文缓存：首次调用读盘并常驻内存，之后返回同一份对象。 */
 export function readTranslations(): TranslationMap {
   if (translationCache) return translationCache;
   const raw = asRecord(readJson<unknown>(translationsFile(), null));
@@ -30,6 +33,8 @@ export function readTranslations(): TranslationMap {
   translationCache = entries;
   return translationCache;
 }
+
+/** 写译文缓存：超过 400 条时按写入时间保留最新，落盘失败只忽略（缓存属尽力而为）。 */
 export function writeTranslations(map: TranslationMap): void {
   try {
     const keys = Object.keys(map);
@@ -45,6 +50,7 @@ export function writeTranslations(map: TranslationMap): void {
     /* the translation cache is best effort */
   }
 }
+
 /** 请求体里的文本是否够格调用模型翻译。 */
 function isLlmService(value: unknown): value is DshLlmService {
   const service = asRecord(value);
@@ -54,6 +60,7 @@ function isLlmService(value: unknown): value is DshLlmService {
     typeof service.listModels === 'function'
   );
 }
+
 /** Translate one short English text into Simplified Chinese with the Host model. */
 export async function translateWithLlm(llm: DshLlmService, text: string): Promise<string> {
   const providers = typeof llm.listProviders === 'function' ? llm.listProviders() : [];
@@ -111,6 +118,7 @@ export async function translateWithLlm(llm: DshLlmService, text: string): Promis
   }
   throw fail('TRANSLATE_FAILED', '翻译失败，请稍后重试。');
 }
+
 /** Translate plugin description text to Simplified Chinese, with a local cache. */
 export async function translateText(ctx: DshHostCtx, payload: unknown): Promise<TranslateResult> {
   const rawText = asRecord(payload).text;
@@ -132,6 +140,7 @@ export async function translateText(ctx: DshHostCtx, payload: unknown): Promise<
   writeTranslations(cache);
   return { text: translated, cached: false };
 }
+
 /** Drop every cached plugin-description translation. */
 export function clearTranslationCache(): { cleared: boolean } {
   translationCache = {};

@@ -60,9 +60,11 @@ export function sanitizeTrashId(id: unknown): string {
   }
   return id;
 }
+
 export function trashDirOf(trashId: string): string {
   return path.join(trashRoot(), sanitizeTrashId(trashId));
 }
+
 export function readTrash(): TrashEntry[] {
   const root = trashRoot();
   let names: string[] = [];
@@ -142,6 +144,7 @@ export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { 
   }
   return { trashId, target };
 }
+
 export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const body = asRecord(payload);
   const mode: 'archive' | 'trash' = body.mode === 'archive' ? 'archive' : 'trash';
@@ -216,6 +219,7 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
   }
   return { done, errors };
 }
+
 export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
@@ -291,6 +295,7 @@ export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promis
   }
   return { done, errors };
 }
+
 export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
@@ -356,11 +361,13 @@ export function sessionService(ctx: DshHostCtx): unknown {
     return undefined;
   }
 }
+
 export function insideDirectory(root: string, target: string): boolean {
   const base = path.resolve(root);
   const resolved = path.resolve(target);
   return resolved === base || resolved.startsWith(base + path.sep);
 }
+
 export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
@@ -373,6 +380,7 @@ export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string
     /* projection cache cleanup is best effort */
   }
 }
+
 export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
@@ -386,12 +394,14 @@ export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Pro
     /* spill cleanup is best effort */
   }
 }
+
 export function removeSessionTranscriptDir(dir: string): void {
   if (!insideDirectory(sessionsRoot(), dir)) {
     throw fail('BAD_SESSION_DIR', '会话目录不在 sessions 根目录下，拒绝删除。');
   }
   fs.rmSync(dir, { recursive: true, force: true });
 }
+
 export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): Promise<string[]> {
   const ids: string[] = [];
   try {
@@ -406,6 +416,7 @@ export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): 
   }
   return ids;
 }
+
 export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
   try {
     if (ctx && typeof ctx.emit === 'function') ctx.emit('api-session/removed', sessionId);
@@ -413,6 +424,7 @@ export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
     /* listeners are best effort */
   }
 }
+
 export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Promise<void> {
   const sessions = sessionService(ctx) as SessionsServiceLike | undefined;
   if (!sessions || typeof sessions.get !== 'function') return;
@@ -436,6 +448,7 @@ export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Pro
     /* detach is best effort */
   }
 }
+
 export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择会话。');
@@ -488,6 +501,7 @@ export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknow
   }
   return { done, errors };
 }
+
 export async function cleanBlankSessions(ctx: DshHostCtx): Promise<SessionOpResult> {
   const running = await runningSet(ctx);
   const registry = readRegistryState();

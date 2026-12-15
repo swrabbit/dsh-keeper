@@ -81,6 +81,7 @@ function asPluginManager(value: unknown): PluginManagerLike | null {
   if (!value || typeof (value as { listPlugins?: unknown }).listPlugins !== 'function') return null;
   return value as PluginManagerLike;
 }
+
 function asPresetsService(value: unknown): DshAgentPresets | null {
   if (!value || typeof (value as { compositionInventory?: unknown }).compositionInventory !== 'function') return null;
   return value as DshAgentPresets;
@@ -91,6 +92,7 @@ export function normalizeModuleName(value: unknown): string {
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 }
+
 /** `@deepseek-ai/cordis-plugin-timer` → `timer`；`@deepseek-ai/dsh-llm` → `llm`。 */
 export function shortModuleName(value: unknown): string {
   let name = String(value ?? '').trim();
@@ -101,6 +103,7 @@ export function shortModuleName(value: unknown): string {
   }
   return name.replace(/^cordis-plugin-/, '').replace(/^dsh-/, '');
 }
+
 /** 取本地化标题：`language` 只是调用方的偏好，缺省时按默认顺序取。 */
 export function pickLocalized(value: unknown, language?: string | null): string | null {
   if (!value) return null;
@@ -123,6 +126,7 @@ export function pickLocalized(value: unknown, language?: string | null): string 
     null
   );
 }
+
 export function pickChinese(value: unknown): string | null {
   if (!value) return null;
   if (typeof value === 'string') return CJK_TEXT.test(value) ? value : null;
@@ -137,6 +141,7 @@ export function pickChinese(value: unknown): string | null {
   );
   return typeof first === 'string' ? first : null;
 }
+
 export function builtinTitleZh(moduleName: unknown): string | null {
   if (typeof moduleName !== 'string' || moduleName === '') return null;
   return (
@@ -148,6 +153,7 @@ export function builtinTitleZh(moduleName: unknown): string | null {
     null
   );
 }
+
 export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string; en: string | null } | null {
   if (!key || key.length < 3) return null;
   const matches = new Map<string, string | null>();
@@ -160,6 +166,7 @@ export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string
   const [zh, en] = [...matches.entries()][0];
   return { zh, en };
 }
+
 /**
  * Read the host plugin inventory and join it with the profile's bundle rows so
  * the panel page can show versions, origins and load state next to each entry.
@@ -331,6 +338,7 @@ export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInvent
   inventoryCache.value = value;
   return value;
 }
+
 /**
  * Split every inventory row into its composition plane(s): rows mounted by the
  * host Loader are global, rows declared by an Agent preset are session-scoped,
@@ -340,6 +348,7 @@ export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInvent
  */
 export const scopeCache: { at: number; value: PluginScopesResult | null } = { at: 0, value: null };
 export const SCOPE_TTL = 30_000;
+
 export async function readPluginScopes(ctx: DshHostCtx): Promise<PluginScopesResult> {
   const now = Date.now();
   if (scopeCache.value && now - scopeCache.at < SCOPE_TTL) return scopeCache.value;

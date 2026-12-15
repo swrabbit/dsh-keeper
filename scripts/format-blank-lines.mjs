@@ -95,6 +95,8 @@ function scanStates(lines) {
   let inComment = false;
   let inTemplate = false;
   let level = 0;
+  // 行内上一个有意义的字符，用来区分正则字面量与除号（`= /…/` 是正则，`a / b` 是除号）。
+  let last = '';
   for (let i = 0; i < lines.length; i += 1) {
     comment[i] = inComment;
     template[i] = inTemplate;
@@ -127,10 +129,35 @@ function scanStates(lines) {
         j += 2;
         continue;
       }
+      // 正则字面量整段跳过：里面的 `(`、`[`、引号会把括号深度算歪，进而把后面的顶层声明误判成函数体。
+      if (ch === '/' && line[j + 1] !== '/' && line[j + 1] !== '*') {
+        const canStart = last === '' || /[=(,:;[!&|?{}+\-*%<>~^]/.test(last);
+        if (canStart) {
+          j += 1;
+          let inClass = false;
+          while (j < line.length) {
+            const c = line[j];
+            if (c === '\\') {
+              j += 2;
+              continue;
+            }
+            if (c === '[') inClass = true;
+            else if (c === ']') inClass = false;
+            else if (c === '/' && !inClass) {
+              j += 1;
+              break;
+            }
+            j += 1;
+          }
+          last = '/';
+          continue;
+        }
+      }
       if (ch === '/' && line[j + 1] === '/') break;
       if (ch === '`') {
         inTemplate = true;
         j += 1;
+        last = '`';
         continue;
       }
       if (ch === '"' || ch === "'") {
@@ -147,10 +174,12 @@ function scanStates(lines) {
           }
           j += 1;
         }
+        last = quote;
         continue;
       }
       if (ch === '{' || ch === '(' || ch === '[') level += 1;
       else if (ch === '}' || ch === ')' || ch === ']') level -= 1;
+      if (!/\s/.test(ch)) last = ch;
       j += 1;
     }
   }

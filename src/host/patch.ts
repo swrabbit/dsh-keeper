@@ -20,13 +20,23 @@ export interface ProfileOverrideRow {
   conditional: boolean;
 }
 
+/** 判断某个条目 id 是否属于本插件（含改名前的旧 bundle 名），自保护判断统一走这里。 */
 export function isSelfEntryId(value: unknown): boolean {
   return typeof value === 'string' && (value.indexOf('dsh-keeper') !== -1 || value.indexOf(LEGACY_BUNDLE) !== -1);
 }
+
+/** 一条 patch 记录的起始行（`- ` 开头，或单独一行 `-`）。 */
 export const PATCH_BLOCK_START = /^\s*-\s/;
+
+/** 块内 `id:` 的取值，兼容 `- id:` 与带引号写法。 */
 export const PATCH_BLOCK_ID = /^\s*-?\s*id:\s*["']?([^"'\s#]+)/;
+
+/** 块内 `name:` 的取值；缺省时调用方按 null 处理。 */
 export const PATCH_BLOCK_NAME = /^\s*name:\s*["']?([^"'\s#]+)/;
+
+/** 判断整块里是否有字面量 `disabled: true`（不接受表达式）。 */
 export const PATCH_BLOCK_DISABLED = /^\s*disabled:\s*true\s*$/m;
+
 /**
  * Rows this profile disables through a patch override (`- id: <x>` plus only
  * `disabled: true`). The Loader drops those rows from its live entry list, so
@@ -68,6 +78,7 @@ export function readDisabledPatches(): DisabledPatchRow[] {
   }
   return rows;
 }
+
 /**
  * Read every profile patch block that toggles one plugin with a literal boolean
  * `disabled`, so the UI can tell a manual override from the installation default.
@@ -108,6 +119,7 @@ export function readProfileOverrides(): ProfileOverrideRow[] {
   }
   return rows;
 }
+
 /** Remove one pure `- id / disabled: true` override so the Loader mounts it again. */
 export function enableDisabledPatch(patchId: string): boolean {
   let text = '';

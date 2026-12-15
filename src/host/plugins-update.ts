@@ -153,6 +153,7 @@ export function compareVersionStrings(a: unknown, b: unknown): number {
   }
   return 0;
 }
+
 /** Fetch one package's latest dist-tag from the npm registry. */
 export function fetchLatestPackageVersion(name: string, timeoutMs: number): Promise<string | null> {
   return new Promise((resolve, reject) => {
@@ -182,8 +183,10 @@ export function fetchLatestPackageVersion(name: string, timeoutMs: number): Prom
     request.on('error', reject);
   });
 }
+
 export const updateCheckCache: UpdateCheckCache = { at: 0, value: null };
 export const UPDATE_CHECK_TTL = 10 * 60 * 1000;
+
 /**
  * Ask npm for the latest published version of every npm-managed third-party
  * plugin in the profile. Read-only and manual: nothing installs or updates.
@@ -244,6 +247,7 @@ export async function checkPluginUpdates(ctx: DshHostCtx): Promise<UpdateCheckRe
   updateCheckCache.value = value;
   return value;
 }
+
 /** Highest semver among versions the host can install; listVersions may include incompatible prereleases. */
 export function latestCompatibleVersion(versions: unknown): string {
   if (!Array.isArray(versions)) return '';
@@ -256,6 +260,7 @@ export function latestCompatibleVersion(versions: unknown): string {
   list.sort((a, b) => compareVersionStrings(b, a));
   return list[0] || '';
 }
+
 export function newestIncompatibleVersion(versions: unknown, currentVersion: string): IncompatibleVersion | null {
   if (!Array.isArray(versions)) return null;
   const blocked = (versions as unknown[])
@@ -273,6 +278,7 @@ export function newestIncompatibleVersion(versions: unknown, currentVersion: str
     reason: typeof reason === 'string' ? reason.trim() : '',
   };
 }
+
 export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
   const pm = asRecord(typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined);
   if (typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
@@ -280,6 +286,7 @@ export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
   }
   return pm as unknown as PluginManagerService;
 }
+
 export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promise<UpdatePlan> {
   const body = asRecord(payload);
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -327,13 +334,16 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
       .slice(0, 8),
   };
 }
+
 export const pendingUpdateProgress = new Map<string, UpdateProgressEntry>();
+
 export function updateProgressOf(requestId: unknown): UpdateProgress | null {
   if (typeof requestId !== 'string' || requestId.length === 0 || requestId.length > 80) return null;
   const entry = pendingUpdateProgress.get(requestId);
   if (!entry) return null;
   return { requestId, step: entry.step, startedAt: entry.startedAt, updatedAt: entry.updatedAt };
 }
+
 export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<UpdateResultOk | UpdateResultFail> {
   const plan = await planPluginUpdate(ctx, payload);
   const pm = pluginManagerService(ctx);
@@ -403,6 +413,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
     result,
   };
 }
+
 export function updateFailureMessage(plan: UpdatePlan, installed: string, result: unknown): string {
   const parts: string[] = [];
   const seen = new Set<string>();

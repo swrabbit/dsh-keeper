@@ -43,10 +43,12 @@ export function escapeHtml(value: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
 export function formatExportTime(value: unknown): string {
   const ms = typeof value === 'number' && Number.isFinite(value) ? value : Date.now();
   return new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
+
 export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
   const blocks: TranscriptBlock[] = [];
   let pending: TranscriptBlock | null = null;
@@ -88,6 +90,7 @@ export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
   flush();
   return blocks;
 }
+
 export function exportMetaLines(meta: ExportMeta, count: number): string[] {
   return [
     `会话 ID：${meta.sessionId}`,
@@ -96,6 +99,7 @@ export function exportMetaLines(meta: ExportMeta, count: number): string[] {
     `消息数：${count}`,
   ];
 }
+
 export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [
     `# ${meta.title}`,
@@ -121,6 +125,7 @@ export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[])
   });
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
+
 export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length), '', '----------', ''];
   for (const block of blocks) {
@@ -135,6 +140,7 @@ export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): st
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
+
 export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const sections = blocks.map((block) => {
     const reasoning = block.reasoning
@@ -183,6 +189,7 @@ ${sections}
 </html>
 `;
 }
+
 export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<ExportResult> {
   const body = asRecord(payload);
   const id = assertSessionId(body.sessionId);

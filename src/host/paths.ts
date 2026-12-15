@@ -21,6 +21,7 @@ export interface PackageMeta {
 
 export const PACKAGE_META: PackageMeta = readPackageMeta();
 export const ENGINE_RANGE = typeof PACKAGE_META?.engines?.dsh === 'string' ? PACKAGE_META.engines.dsh : '';
+
 /**
  * 从当前文件所在目录向上找 package.json。
  * 入口既可能在包根（开发/测试），也可能在 dist/（构建产物），不能写死相对层级。
@@ -40,6 +41,7 @@ export function readPackageMeta(): PackageMeta {
   }
   return {};
 }
+
 export function detectHostVersion(): string {
   const fromEnv = process.env.DSH_VERSION || process.env.DSH_DESKTOP_VERSION || '';
   if (fromEnv && fromEnv.trim()) return fromEnv.trim();
@@ -63,15 +65,19 @@ export function dshHome(): string {
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(os.homedir(), '.dsh');
 }
+
 export function storagesDir(): string {
   return path.join(dshHome(), 'storages');
 }
+
 export function dataDir(): string {
   return path.join(storagesDir(), NS);
 }
+
 export function legacyDataDir(): string {
   return path.join(storagesDir(), LEGACY_NS);
 }
+
 export function copyMissingTree(from: string, to: string): void {
   const stat = fs.statSync(from);
   if (stat.isDirectory()) {
@@ -81,12 +87,14 @@ export function copyMissingTree(from: string, to: string): void {
   }
   if (!fs.existsSync(to)) fs.copyFileSync(from, to);
 }
+
 /**
  * Move an old `storages/sidebar-studio` tree into the new data directory without
  * overwriting anything the user already created under the new name. The old
  * directory is left in place as a one-version rollback.
  */
 export const MIGRATION_MARKER = '.dsh-keeper-migrated';
+
 export function migrateLegacyData(): boolean {
   const target = dataDir();
   const legacy = legacyDataDir();
@@ -106,18 +114,23 @@ export function migrateLegacyData(): boolean {
     return false;
   }
 }
+
 export function stateFile(): string {
   return path.join(dataDir(), 'state.json');
 }
+
 export function trashRoot(): string {
   return path.join(dataDir(), 'trash');
 }
+
 export function soundsDir(): string {
   return path.join(dataDir(), 'sounds');
 }
+
 export function workspaceFile(): string {
   return path.join(storagesDir(), 'workspace.json');
 }
+
 export function sessionsRoot(): string {
   return path.join(dshHome(), 'sessions');
 }
@@ -128,13 +141,17 @@ export function profileDir(): string {
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(dshHome(), 'profiles', 'desktop');
 }
+
 export function profilePatchFile(): string {
   return path.join(profileDir(), 'cordis.patch.yml');
 }
+
 export function translationsFile(): string {
   return path.join(dataDir(), TRANSLATIONS_FILE);
 }
+
 export const NOTIFY_DEBUG_PATH = (): string => path.join(dataDir(), 'notify-debug.log');
+
 export function backupDir(): string {
   return path.join(dataDir(), 'backups');
 }

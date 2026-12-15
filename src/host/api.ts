@@ -37,6 +37,7 @@ export interface SessionBulkResult {
 
 /* ------------------------------------------------------------------- http */
 
+/** 统一 JSON 响应：显式 content-length、固定 `no-store`，状态码由调用方决定。 */
 export function writeJsonResponse(res: ServerResponse, status: number, payload: unknown): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
@@ -46,12 +47,17 @@ export function writeJsonResponse(res: ServerResponse, status: number, payload: 
   });
   res.end(body);
 }
+
+/** 成功响应：HTTP 200 + `{ ok: true, value }`，客户端 `bridge.api` 按这个形状取值。 */
 export function writeOk(res: ServerResponse, value: unknown): void {
   writeJsonResponse(res, 200, { ok: true, value });
 }
+
+/** 失败响应同为 HTTP 200，错误放在 `{ ok: false, error }` 里，`message` 直接展示给用户。 */
 export function writeError(res: ServerResponse, code: string, message: string): void {
   writeJsonResponse(res, 200, { ok: false, error: { code, message } });
 }
+
 /** Read the JSON body; an empty body is `{}` so handlers can treat payload as optional. */
 export async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -68,6 +74,7 @@ export async function readBody(req: IncomingMessage): Promise<Record<string, unk
     throw fail('BAD_JSON', '请求体不是合法 JSON。');
   }
 }
+
 /** 路由表：每个动作都收 `unknown` payload，由动作自己收窄。 */
 export function createApi(ctx: DshHostCtx) {
   return {
@@ -227,5 +234,6 @@ export function createApi(ctx: DshHostCtx) {
     ping: async (_payload: unknown) => ({ pong: true, version: PLUGIN_VERSION, root: dshHome() }),
   };
 }
+
 /** 路由表类型：保留每个动作的返回值，同时允许按下发的方法名动态索引。 */
 export type KeeperApi = ReturnType<typeof createApi> & Record<string, (payload: unknown) => Promise<unknown>>;

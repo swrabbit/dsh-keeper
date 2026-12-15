@@ -27,9 +27,11 @@ export interface SoundReadResult {
 }
 
 const KIND_SET: ReadonlySet<string> = new Set(SOUND_KINDS);
+
 function isSoundKind(value: string): value is SoundKind {
   return KIND_SET.has(value);
 }
+
 /** 从请求体里取出提示音类型；不认识的值直接报错，不做兜底。 */
 function soundKindOf(payload: unknown): SoundKind {
   const value = asRecord(payload).kind;
@@ -45,6 +47,7 @@ export function soundExtFor(buffer: Buffer): SoundExt {
   if (buffer.length >= 4 && buffer.toString('ascii', 0, 4) === 'OggS') return 'ogg';
   return 'mp3';
 }
+
 export function findSoundFile(kind: SoundKind): { file: string; ext: SoundExt } | null {
   for (const ext of Object.keys(SOUND_MIME) as SoundExt[]) {
     const file = path.join(soundsDir(), `${kind}.${ext}`);
@@ -56,6 +59,7 @@ export function findSoundFile(kind: SoundKind): { file: string; ext: SoundExt } 
   }
   return null;
 }
+
 export function saveNotificationSound(_ctx: DshHostCtx, payload: unknown): SoundSaveResult {
   const kind = soundKindOf(payload);
   const body = asRecord(payload);
@@ -92,6 +96,7 @@ export function saveNotificationSound(_ctx: DshHostCtx, payload: unknown): Sound
   const saved = writeState(state);
   return { kind, name: state.settings.notifications.sounds[kind].name, state: saved };
 }
+
 export function readNotificationSound(payload: unknown): SoundReadResult {
   const kind = soundKindOf(payload);
   const found = findSoundFile(kind);
@@ -111,6 +116,7 @@ export function readNotificationSound(payload: unknown): SoundReadResult {
     data: buffer.toString('base64'),
   };
 }
+
 export function clearNotificationSound(payload: unknown): SoundSaveResult {
   const kind = soundKindOf(payload);
   for (const ext of Object.keys(SOUND_MIME) as SoundExt[]) {

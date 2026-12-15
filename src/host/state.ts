@@ -17,6 +17,7 @@ export function asRecord(value: unknown): Record<string, unknown> {
 
 /* ------------------------------------------------------------------- json */
 
+/** 读 JSON 文件：文件缺失或解析失败一律回落 `fallback`，不抛错。 */
 export function readJson<T>(file: string, fallback: T): T {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
@@ -24,12 +25,15 @@ export function readJson<T>(file: string, fallback: T): T {
     return fallback;
   }
 }
+
+/** 原子写 JSON：先写同目录临时文件再 rename，避免宿主读到半截内容。 */
 export function writeJson(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
   fs.renameSync(tmp, file);
 }
+
 /** 抛出带 code 的错误：宿主 API 靠这个 code 让客户端分辨失败原因。 */
 export function fail(code: string, message: string): Error & { code: string } {
   const error = new Error(message) as Error & { code: string };
@@ -54,6 +58,7 @@ export function errorCode(error: unknown, fallback: string): string {
 }
 /* ------------------------------------------------------------------ state */
 
+/** 读 `state.json` 并逐字段归一化：脏值收敛成合法设置，缺字段取默认。 */
 export function readState(): KeeperState {
   const raw = asRecord(readJson<unknown>(stateFile(), null));
   const settings = asRecord(raw.settings);
@@ -73,6 +78,8 @@ export function readState(): KeeperState {
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
   };
 }
+
+/** 归一化后写回 `state.json`，刷新 `updatedAt` 并返回实际落盘的内容。 */
 export function writeState(state: KeeperState): KeeperState {
   const next: KeeperState = {
     version: 1,
@@ -90,10 +97,14 @@ export function writeState(state: KeeperState): KeeperState {
   writeJson(stateFile(), next);
   return next;
 }
+
+/** `workspace.json` 里与本插件相关的注册表状态：归档与固定的会话 id 集合。 */
 export interface RegistryState {
   archived: Set<string>;
   pinned: Set<string>;
 }
+
+/** 读注册表，只取归档与固定的会话 id；文件缺失时两个集合都为空。 */
 export function readRegistryState(): RegistryState {
   const raw = asRecord(readJson<unknown>(workspaceFile(), null));
   const global = asRecord(raw.global);
@@ -106,6 +117,7 @@ export function readRegistryState(): RegistryState {
 }
 /* --------------------------------------------------------------- sessions */
 
+/** 校验会话 id 的形状（`session-` 前缀），不合规直接抛 `BAD_SESSION_ID`。 */
 export function assertSessionId(id: unknown): string {
   if (typeof id !== 'string' || !/^session-[A-Za-z0-9_-]{1,120}$/.test(id)) {
     throw fail('BAD_SESSION_ID', `Invalid session id: ${String(id)}`);

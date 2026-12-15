@@ -22,6 +22,7 @@ interface LiveSessionLike {
 }
 
 export const notificationMetaCache = new Map<string, { at: number; value: NotificationMetaInfo }>();
+
 /** The last real user prompt, skipping the injected time-context snapshot. */
 export function lastUserExcerpt(events: unknown[]): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
@@ -34,6 +35,7 @@ export function lastUserExcerpt(events: unknown[]): string {
   }
   return '';
 }
+
 /** The last assistant answer, used as the task summary in a notification. */
 export function lastAssistantExcerpt(events: unknown[], max: number): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
@@ -44,6 +46,7 @@ export function lastAssistantExcerpt(events: unknown[], max: number): string {
   }
   return '';
 }
+
 export function notificationMetaFromEvents(events: unknown[]): { title: string; model: string; cwd: string; summary: string } {
   let title = '';
   let model = '';
@@ -68,6 +71,7 @@ export function notificationMetaFromEvents(events: unknown[]): { title: string; 
     summary: lastAssistantExcerpt(events, 100),
   };
 }
+
 /**
  * Resolve the friendly bits of a notification: the session title with a
  * message-excerpt fallback (never the raw session id), the workspace label and
@@ -122,7 +126,9 @@ export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: s
   }
   return value;
 }
+
 export const callSessionCache = new Map<string, { at: number; sessionId: string }>();
+
 export function liveSessions(ctx: DshHostCtx): unknown[] {
   try {
     const sessions = ctx.sessions as { list?(): unknown; values?(): unknown } | undefined;
@@ -140,6 +146,7 @@ export function liveSessions(ctx: DshHostCtx): unknown[] {
   }
   return [];
 }
+
 // Legacy (non-timed) questions carry no agent, only the tool call id from the
 // session stream. Find the owning session so the reminder still names it.
 export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
@@ -171,6 +178,7 @@ export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
   }
   return result;
 }
+
 // Short, human-readable summaries for the "waiting for you" reminders.
 export function questionSummary(questions: unknown): string {
   const list: unknown[] = Array.isArray(questions) ? questions : [];
@@ -183,6 +191,7 @@ export function questionSummary(questions: unknown): string {
   }
   return '';
 }
+
 export function approvalSummary(request: unknown): string {
   const row = asRecord(request);
   const fields = ['prompt', 'title', 'description', 'message', 'reason'];
@@ -192,6 +201,7 @@ export function approvalSummary(request: unknown): string {
   }
   return '';
 }
+
 export function installNotificationWatchers(ctx: DshHostCtx): () => void {
   const disposers: Array<() => void> = [];
   const add = (dispose: (() => void) | void): void => {

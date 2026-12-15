@@ -50,10 +50,12 @@ export interface NotificationReadResult {
 export const notificationQueue: NotificationItem[] = [];
 export const recentNotificationKeys = new Map<string, number>();
 export let notificationSeq = 0;
+
 // Identifies this host process: the client keeps its cursor across page reloads
 // but the in-memory sequence restarts with the process, so a changed epoch
 // tells the client to discard a stale cursor instead of missing new items.
 export const notificationEpoch = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
 /**
  * Append one diagnostic line for the notification pipeline. The desktop app
  * hides the host console, so both host events and client-side steps are
@@ -79,6 +81,7 @@ export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
     }
   }
 }
+
 export function pushNotification(ctx: DshHostCtx, entry: NotificationEntry): NotificationItem | null {
   const now = Date.now();
   const dedupeKey = `${entry.kind}|${entry.sessionId ?? ''}|${entry.detail ?? ''}`;
@@ -127,6 +130,7 @@ export function pushNotification(ctx: DshHostCtx, entry: NotificationEntry): Not
   });
   return notification;
 }
+
 export function readNotifications(ctx: DshHostCtx, payload: unknown): NotificationReadResult {
   const after = Number(asRecord(payload).after);
   const items: NotificationItem[] =

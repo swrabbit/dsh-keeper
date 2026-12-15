@@ -27,6 +27,7 @@ export function workspaceContaining(ctx: DshHostCtx, sessionId: string): DshWork
     return null;
   }
 }
+
 export async function detachSession(ctx: DshHostCtx, sessionId: string): Promise<string | null> {
   const workspace = workspaceContaining(ctx, sessionId);
   if (!workspace) return null;
@@ -37,6 +38,7 @@ export async function detachSession(ctx: DshHostCtx, sessionId: string): Promise
     return null;
   }
 }
+
 export async function attachSession(
   ctx: DshHostCtx,
   sessionId: string,
@@ -86,6 +88,7 @@ export async function runningSet(ctx: DshHostCtx): Promise<Set<string>> {
   }
   return set;
 }
+
 /**
  * The service that hands Host paths to the native desktop.
  *
@@ -107,6 +110,7 @@ export function desktopFilesService(ctx: DshHostCtx): DesktopFilesReady | null {
   }
   return null;
 }
+
 /**
  * Absolute path of the platform's own file manager.
  *
@@ -137,6 +141,7 @@ function systemFileManagerPath(): string {
   }
   return 'xdg-open';
 }
+
 /** Last resort: ask the platform's own file manager, straight from the Host process. */
 export function openWithSystemFileManager(target: string, action: OpenAction): Promise<void> {
   const command = systemFileManagerPath();
@@ -161,6 +166,7 @@ export function openWithSystemFileManager(target: string, action: OpenAction): P
     });
   });
 }
+
 /** Whether this deployment can hand a workspace folder to the native desktop. */
 export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
   const files = desktopFilesService(ctx);
@@ -190,6 +196,7 @@ export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
     return false;
   }
 }
+
 /** Open one workspace folder in the Host desktop file manager. */
 export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Promise<OpenPathResult> {
   const body = asRecord(payload);
@@ -221,6 +228,7 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
     throw fail('OPEN_FAILED', serviceError ? `打开本地路径失败：${detail}（桌面服务返回：${serviceError}）` : `打开本地路径失败：${detail}`);
   }
 }
+
 export function workspaceLabelFor(ctx: DshHostCtx, cwd: string | null | undefined): string {
   if (!cwd) return '';
   try {

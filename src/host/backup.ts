@@ -115,15 +115,18 @@ export function backupStamp(date: Date = new Date()): string {
   const pad = (value: number): string => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
+
 export function backupFileName(date: Date = new Date()): string {
   return `dsh-keeper-backup-${backupStamp(date)}.tar.gz`;
 }
+
 export function backupPathOf(name: unknown): string {
   if (typeof name !== 'string' || !/^dsh-keeper-backup-[A-Za-z0-9_-]+\.tar\.gz$/.test(name)) {
     throw fail('BAD_BACKUP_NAME', 'Invalid backup file name');
   }
   return path.join(backupDir(), name);
 }
+
 export function listBackupFiles(): BackupFileMeta[] {
   let names: string[] = [];
   try {
@@ -144,6 +147,7 @@ export function listBackupFiles(): BackupFileMeta[] {
   files.sort((a, b) => b.mtime - a.mtime);
   return files;
 }
+
 export function backupDelete(payload: unknown): { ok: true; name: string } {
   const name = typeof asRecord(payload).name === 'string' ? (asRecord(payload).name as string).trim() : '';
   const file = backupPathOf(name);
@@ -158,6 +162,7 @@ export function backupDelete(payload: unknown): { ok: true; name: string } {
   }
   return { ok: true, name };
 }
+
 export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{ ok: true; name: string; size: number }> {
   const body = asRecord(payload);
   const rawName = typeof body.name === 'string' ? path.basename(body.name.trim()) : '';
@@ -179,9 +184,11 @@ export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{
   fs.writeFileSync(file, buffer);
   return { ok: true, name, size: buffer.length };
 }
+
 export function tarOctal(value: number, width: number): string {
   return `${Math.max(0, Math.floor(value)).toString(8).padStart(width - 1, '0')}\0`;
 }
+
 export function tarHeader(name: string, size: number, mtime: number, type = '0'): Buffer {
   const header = Buffer.alloc(512);
   let prefix = '';
@@ -210,6 +217,7 @@ export function tarHeader(name: string, size: number, mtime: number, type = '0')
   header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
   return header;
 }
+
 export function tarPack(entries: TarEntry[]): Buffer {
   const chunks: Buffer[] = [];
   for (const entry of entries) {
@@ -222,6 +230,7 @@ export function tarPack(entries: TarEntry[]): Buffer {
   chunks.push(Buffer.alloc(1024));
   return Buffer.concat(chunks);
 }
+
 export function tarUnpack(buffer: Buffer): TarEntry[] {
   const entries: TarEntry[] = [];
   let offset = 0;
@@ -243,6 +252,7 @@ export function tarUnpack(buffer: Buffer): TarEntry[] {
   }
   return entries;
 }
+
 export function backupFileOf(payload: unknown): string {
   const body = asRecord(payload);
   const raw = typeof body.path === 'string' ? body.path.trim() : '';
@@ -261,12 +271,14 @@ export function backupFileOf(payload: unknown): string {
   }
   return backupPathOf(body.name);
 }
+
 /** Read one member that the loader below knows must exist. */
 function archiveEntryOf(map: Map<string, Buffer>, name: string): Buffer {
   const data = map.get(name);
   if (data === undefined) throw fail('BAD_BACKUP', `Backup entry is missing: ${name}`);
   return data;
 }
+
 export function readBackupArchive(payload: unknown): BackupArchive {
   const file = backupFileOf(payload);
   const compressed = fs.readFileSync(file);
@@ -280,6 +292,7 @@ export function readBackupArchive(payload: unknown): BackupArchive {
   }
   return { file, entries, map, manifest: parsed as BackupManifest };
 }
+
 export function walkTrashFiles(root: string, relative = ''): Array<{ rel: string; size: number; mtime: number }> {
   const out: Array<{ rel: string; size: number; mtime: number }> = [];
   const dir = relative ? path.join(root, relative) : root;
@@ -303,6 +316,7 @@ export function walkTrashFiles(root: string, relative = ''): Array<{ rel: string
   }
   return out;
 }
+
 export function isBackupPlugin(item: PluginInventoryItem): item is PluginInventoryItem & { moduleName: string } {
   if (!item || typeof item.moduleName !== 'string' || !item.moduleName) return false;
   if (item.official === true || item.removable === false) return false;
@@ -310,11 +324,13 @@ export function isBackupPlugin(item: PluginInventoryItem): item is PluginInvento
   if (item.moduleName.startsWith('@deepseek-ai/')) return false;
   return true;
 }
+
 export function inventoryItemsOf(value: unknown): PluginInventoryItem[] {
   if (Array.isArray(value)) return value as PluginInventoryItem[];
   const row = asRecord(value);
   return Array.isArray(row.items) ? (row.items as PluginInventoryItem[]) : [];
 }
+
 export async function backupPreview(ctx: DshHostCtx): Promise<BackupPreview> {
   const trash = readTrash();
   const inventory = await readPluginInventory(ctx);
@@ -332,6 +348,7 @@ export async function backupPreview(ctx: DshHostCtx): Promise<BackupPreview> {
     lastBackup: backups[0] ?? null,
   };
 }
+
 export async function backupCreate(ctx: DshHostCtx, payload: unknown): Promise<BackupCreateResult> {
   const body = asRecord(payload);
   const includeTrash = body.trash !== false;
@@ -394,6 +411,7 @@ export async function backupCreate(ctx: DshHostCtx, payload: unknown): Promise<B
   fs.writeFileSync(file, gz);
   return { ok: true, name, path: file, size: gz.length, manifest, plugins, trash: manifest.contents.trash };
 }
+
 /** 备份里的插件行 + 当前安装状态（inspect 与 restore 共用同一段判定）。 */
 function pluginStatusOf(item: unknown, installed: Map<string, PluginInventoryItem>): BackupPluginStatus {
   const row = asRecord(item);
@@ -410,6 +428,7 @@ function pluginStatusOf(item: unknown, installed: Map<string, PluginInventoryIte
     currentEnabled: current?.enabled === true,
   };
 }
+
 export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<BackupInspectResult> {
   const archive = readBackupArchive(payload);
   const { entries, map, manifest } = archive;
@@ -432,6 +451,7 @@ export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<
     entryCount: entries.length,
   };
 }
+
 export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<BackupRestoreResult> {
   const body = asRecord(payload);
   const { map, manifest } = readBackupArchive(payload);
@@ -525,6 +545,7 @@ export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<
   }
   return result;
 }
+
 export async function installPluginForRestore(
   ctx: DshHostCtx,
   payload: unknown,
