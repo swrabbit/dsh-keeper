@@ -38,8 +38,10 @@ interface LogSummary {
   lastTime: number;
 }
 
+/** 会话信息缓存，键为会话 id；比对 revision、sizeBytes、所在目录三项，任一变化才重算。 */
 export const infoCache = new Map<string, CachedSessionInfo>();
 
+/** 扫 `sessions/<分组>/session-*`，列出所有会话目录及其 mtime；根目录读不到时返回空表。 */
 export function listSessionDirs(): SessionDirEntry[] {
   const root = sessionsRoot();
   const out: SessionDirEntry[] = [];
@@ -80,6 +82,7 @@ export function listSessionDirs(): SessionDirEntry[] {
   return out;
 }
 
+/** 在会话目录里找日志文件：优先 `.jsonl.zstd`，其次 `.jsonl`，都没有返回 null。 */
 export function sessionLogFile(dir: string): string | null {
   let names: string[] = [];
   try {
@@ -91,6 +94,7 @@ export function sessionLogFile(dir: string): string | null {
   return log ? path.join(dir, log) : null;
 }
 
+/** 递归统计目录占用的字节数，读不出的项直接跳过。 */
 export function dirSize(dir: string): number {
   let total = 0;
   let names: fs.Dirent[] = [];
@@ -111,6 +115,7 @@ export function dirSize(dir: string): number {
   return total;
 }
 
+/** 当前 Node 是否自带 zstd 解压能力（0.3 起的会话日志是拼接的 zstd 帧）。 */
 export function hasZstd(): boolean {
   return typeof zlib.zstdDecompressSync === 'function';
 }
@@ -127,6 +132,7 @@ export function hasZstd(): boolean {
  */
 export let zstdMultiFrame: boolean | undefined;
 
+/** 探测运行时能否一次解出连续多个 zstd 帧，结论缓存在 `zstdMultiFrame` 里只探一次。 */
 export function zstdDecodesAllFrames(): boolean {
   if (zstdMultiFrame !== undefined) return zstdMultiFrame;
   try {
@@ -161,6 +167,7 @@ function* zstdFrames(buffer: Buffer): Generator<Buffer> {
   }
 }
 
+/** 解整个 zstd 日志：按帧拼接文本，再逐行解析成事件，跨帧截断的坏行跳过。 */
 export function decodeZstdLog(file: string): { text: string; events: Record<string, unknown>[] } {
   const buffer = fs.readFileSync(file);
   const chunks: Buffer[] = [];
@@ -180,6 +187,7 @@ export function decodeZstdLog(file: string): { text: string; events: Record<stri
   return { text, events };
 }
 
+/** 判断 Buffer 是否以指定字节序列开头，避免为此先把整段转成字符串。 */
 export function bufferStartsWith(buffer: Buffer, prefix: Buffer): boolean {
   return buffer.length >= prefix.length && buffer.compare(prefix, 0, prefix.length, 0, prefix.length) === 0;
 }
@@ -271,6 +279,7 @@ export function summarizeZstdLog(file: string): LogSummary {
   };
 }
 
+/** 走宿主的 sessionPersistence 打开会话读事件，打不开或读失败都返回空数组；句柄必定关闭。 */
 export async function readEventsViaPersistence(ctx: DshHostCtx, id: string): Promise<unknown[]> {
   let handle: DshSessionHandle;
   try {
@@ -292,6 +301,7 @@ export async function readEventsViaPersistence(ctx: DshHostCtx, id: string): Pro
   }
 }
 
+/** 从一条消息里取正文：先看 `content`，再看 `message.content`，最后退到 `text` 字段。 */
 export function messageText(data: unknown): string {
   const row = asRecord(data);
   const direct = contentTextOf(row.content);
@@ -303,6 +313,7 @@ export function messageText(data: unknown): string {
   return '';
 }
 
+/** 压掉换行与多余空白后截到指定长度，超出时以省略号收尾。 */
 export function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return '';
@@ -333,6 +344,10 @@ export function stripMarkdown(text: unknown): string {
     .replace(/[ \t]+/g, ' ');
 }
 
+/**
+ * 直接遍历事件算标题、消息数与最后时间，作为读不到 zstd 摘要时的兜底。
+ * 标题按「标题事件 → 首条用户消息 → 传入的兜底标题」依次回退。
+ */
 export function deriveFromEvents(
   events: unknown[],
   fallbackTitle: string | null | undefined,
@@ -366,6 +381,10 @@ export function deriveFromEvents(
   };
 }
 
+/**
+ * 组装单个会话的完整信息：缓存命中就不读盘，否则用 zstd 摘要（读不到再退回事件流）重算，
+ * 最后叠加注册表里的运行、归档、置顶与来源字段。
+ */
 export async function sessionInfo(
   ctx: DshHostCtx,
   id: string,
@@ -433,6 +452,7 @@ export async function sessionInfo(
   };
 }
 
+/** 取文件 mtime（毫秒取整），文件为空或读不到时返回 0。 */
 export function safeMtime(file: string | null): number {
   try {
     return file ? Math.round(fs.statSync(file).mtimeMs) : 0;
@@ -441,6 +461,7 @@ export function safeMtime(file: string | null): number {
   }
 }
 
+/** 全量构建首屏数据：状态、注册表、运行态、快照与目录一并读入，再按工作区归类会话。 */
 export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
   const state = readState();
   const registry = readRegistryState();
@@ -524,13 +545,18 @@ interface BootstrapMemo {
   pending: Promise<Bootstrap> | null;
 }
 
+/** 首屏数据的内存缓存：`pending` 用来合并并发请求，避免同一时刻重复全量扫描。 */
 export const bootstrapMemo: BootstrapMemo = { at: 0, value: null, pending: null };
+
+/** 首屏缓存 2 秒：足以挡住同一帧内的多次请求，又不至于让界面看到明显过期的数据。 */
 export const BOOTSTRAP_MEMO_TTL = 2000;
 
+/** 让首屏缓存立刻失效，写操作之后调用。 */
 export function invalidateBootstrap(): void {
   bootstrapMemo.at = 0;
 }
 
+/** 带缓存的首屏读取：缓存新鲜时直接返回，正在构建时复用同一个 Promise。 */
 export async function bootstrapCached(ctx: DshHostCtx): Promise<Bootstrap> {
   const now = Date.now();
   if (bootstrapMemo.value && now - bootstrapMemo.at < BOOTSTRAP_MEMO_TTL) return bootstrapMemo.value;
@@ -623,6 +649,7 @@ export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise
   return { sessions };
 }
 
+/** 从 content 数组里拼出所有 text 块，块间空一行。 */
 export function contentTextOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
   const parts: string[] = [];
@@ -635,6 +662,7 @@ export function contentTextOf(content: unknown): string {
   return parts.join('\n\n').trim();
 }
 
+/** 从 content 数组里拼出所有 reasoning 块，块间空一行。 */
 export function contentReasoningOf(content: unknown): string {
   if (!Array.isArray(content)) return '';
   const parts: string[] = [];

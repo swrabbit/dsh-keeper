@@ -21,6 +21,7 @@ interface LiveSessionLike {
   snapshotEvents?(): unknown[];
 }
 
+/** 会话元信息缓存，15 秒内命中直接复用；条目超过 200 条时整体清空。 */
 export const notificationMetaCache = new Map<string, { at: number; value: NotificationMetaInfo }>();
 
 /** The last real user prompt, skipping the injected time-context snapshot. */
@@ -47,6 +48,7 @@ export function lastAssistantExcerpt(events: unknown[], max: number): string {
   return '';
 }
 
+/** 从事件流里提标题、模型、工作目录与最后一段回答；没有标题时用最后一条用户提问顶上。 */
 export function notificationMetaFromEvents(events: unknown[]): { title: string; model: string; cwd: string; summary: string } {
   let title = '';
   let model = '';
@@ -127,8 +129,10 @@ export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: s
   return value;
 }
 
+/** `callId → 会话 id` 的映射缓存，60 秒有效，供旧版不带 agent 的提问与审批回溯会话。 */
 export const callSessionCache = new Map<string, { at: number; sessionId: string }>();
 
+/** 取宿主当前的运行中会话列表；接口缺失或抛错时返回空数组。 */
 export function liveSessions(ctx: DshHostCtx): unknown[] {
   try {
     const sessions = ctx.sessions as { list?(): unknown; values?(): unknown } | undefined;
@@ -192,6 +196,7 @@ export function questionSummary(questions: unknown): string {
   return '';
 }
 
+/** 审批请求压成一句话：按 prompt/title/description/message/reason 取第一个非空字段，最多 100 字。 */
 export function approvalSummary(request: unknown): string {
   const row = asRecord(request);
   const fields = ['prompt', 'title', 'description', 'message', 'reason'];
@@ -202,6 +207,10 @@ export function approvalSummary(request: unknown): string {
   return '';
 }
 
+/**
+ * 挂三类监听产出通知：会话事件（提问工具调用、审批审计事件、轮次结束）、
+ * 用户提问瀑布、审批瀑布。返回解绑函数，插件卸载时一次全部摘掉。
+ */
 export function installNotificationWatchers(ctx: DshHostCtx): () => void {
   const disposers: Array<() => void> = [];
   const add = (dispose: (() => void) | void): void => {

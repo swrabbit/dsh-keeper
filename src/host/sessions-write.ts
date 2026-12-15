@@ -54,6 +54,7 @@ interface SessionsServiceLike {
 
 /* ------------------------------------------------------------------ trash */
 
+/** 校验回收站目录名：只允许字母数字与 `_`/`-`、最长 160 字符，不合格直接报错，防路径穿越。 */
 export function sanitizeTrashId(id: unknown): string {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(id)) {
     throw fail('BAD_TRASH_ID', `Invalid trash id: ${String(id)}`);
@@ -61,10 +62,12 @@ export function sanitizeTrashId(id: unknown): string {
   return id;
 }
 
+/** 回收站条目的绝对路径，目录名先过 `sanitizeTrashId`。 */
 export function trashDirOf(trashId: string): string {
   return path.join(trashRoot(), sanitizeTrashId(trashId));
 }
 
+/** 列回收站条目：读每一项的元数据（兼容旧文件名）并统计体积，按删除时间倒序。 */
 export function readTrash(): TrashEntry[] {
   const root = trashRoot();
   let names: string[] = [];
@@ -104,6 +107,10 @@ export function readTrash(): TrashEntry[] {
 }
 /* --------------------------------------------------------------- mutations */
 
+/**
+ * 把一个会话目录整体挪进回收站：目录名由时间戳加会话 id 组成，撞名即报错。
+ * 遇到 EBUSY / EPERM / EACCES 这类瞬时占用最多重试 4 次，仍失败则回滚元数据写入。
+ */
 export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { trashId: string; target: string } {
   const trashId = `${Date.now().toString(36)}-${sessionId.replace(/^session-/, '')}`;
   const target = path.join(trashRoot(), trashId);
@@ -145,6 +152,10 @@ export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { 
   return { trashId, target };
 }
 
+/**
+ * 批量归档或移入回收站，逐条独立成败。运行中的会话一律拒绝；磁盘上没有目录的会话
+ * 只解绑工作区引用（`detachedOnly`），避免留下悬空条目。
+ */
 export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const body = asRecord(payload);
   const mode: 'archive' | 'trash' = body.mode === 'archive' ? 'archive' : 'trash';
@@ -220,6 +231,10 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
   return { done, errors };
 }
 
+/**
+ * 从回收站恢复：先把目录搬回原始路径（必须落在 sessions 根目录下、目标不得已存在），
+ * 再挂回原工作区。挂不回去就把目录退回回收站，保证还能重试，不留半恢复状态。
+ */
 export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
@@ -296,6 +311,10 @@ export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promis
   return { done, errors };
 }
 
+/**
+ * 彻底删除回收站条目：删目录后顺带清掉归档/置顶标记、投影缓存、溢写目录，并广播移除事件。
+ * 路径越界一律拒绝，防止误删回收站以外的内容。
+ */
 export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择回收站条目。');
@@ -346,6 +365,7 @@ export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<
 }
 /* ------------------------------------------------------ permanent delete */
 
+/** 取运行中的会话服务：优先 `ctx.get('sessions')`，退回 `ctx.sessions`，都拿不到返回 undefined。 */
 export function sessionService(ctx: DshHostCtx): unknown {
   try {
     if (ctx && typeof ctx.get === 'function') {
@@ -362,12 +382,14 @@ export function sessionService(ctx: DshHostCtx): unknown {
   }
 }
 
+/** 目标路径是否等于根目录或落在其下；删除前用它挡住越界路径。 */
 export function insideDirectory(root: string, target: string): boolean {
   const base = path.resolve(root);
   const resolved = path.resolve(target);
   return resolved === base || resolved.startsWith(base + path.sep);
 }
 
+/** 从会话投影缓存里删掉这条记录，避免删除后仍被索引到；服务缺失时静默跳过。 */
 export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
@@ -381,6 +403,7 @@ export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string
   }
 }
 
+/** 清掉该会话的溢写（spill）目录；只删落在 spill 根目录内的路径，失败静默。 */
 export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Promise<void> {
   try {
     if (!ctx || typeof ctx.get !== 'function') return;
@@ -395,6 +418,7 @@ export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Pro
   }
 }
 
+/** 删掉会话转录目录；不在 sessions 根目录下时抛 `BAD_SESSION_DIR`。 */
 export function removeSessionTranscriptDir(dir: string): void {
   if (!insideDirectory(sessionsRoot(), dir)) {
     throw fail('BAD_SESSION_DIR', '会话目录不在 sessions 根目录下，拒绝删除。');
@@ -402,6 +426,7 @@ export function removeSessionTranscriptDir(dir: string): void {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/** 找出所有直接挂在指定会话下的子代理会话 id；只回收一层父子关系，查询失败返回空数组。 */
 export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): Promise<string[]> {
   const ids: string[] = [];
   try {
@@ -417,6 +442,7 @@ export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): 
   return ids;
 }
 
+/** 广播 `api-session/removed`，让客户端把这条会话从列表里摘掉；监听方异常不影响主流程。 */
 export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
   try {
     if (ctx && typeof ctx.emit === 'function') ctx.emit('api-session/removed', sessionId);
@@ -425,6 +451,7 @@ export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
   }
 }
 
+/** 先把运行中的会话 flush 落盘再摘掉，避免删除时还有内存态写入；各步失败都只记录。 */
 export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Promise<void> {
   const sessions = sessionService(ctx) as SessionsServiceLike | undefined;
   if (!sessions || typeof sessions.get !== 'function') return;
@@ -449,6 +476,10 @@ export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Pro
   }
 }
 
+/**
+ * 永久删除会话：不经过回收站。按「摘运行态 → 解绑工作区 → 清投影与溢写 → 清标记 → 删目录」
+ * 的顺序做，随后把子代理会话也排进队列一并删除；运行中的会话跳过并记一条错误。
+ */
 export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
   const sessionIds: unknown[] = Array.isArray(asRecord(payload).sessionIds) ? (asRecord(payload).sessionIds as unknown[]) : [];
   if (sessionIds.length === 0) throw fail('BAD_REQUEST', '没有选择会话。');
@@ -502,6 +533,10 @@ export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknow
   return { done, errors };
 }
 
+/**
+ * 清理空会话：扫所有工作区里没有消息、但有日志的会话，统一按「移入回收站」处理，
+ * 于是误清也能恢复；运行中的会话不动。
+ */
 export async function cleanBlankSessions(ctx: DshHostCtx): Promise<SessionOpResult> {
   const running = await runningSet(ctx);
   const registry = readRegistryState();

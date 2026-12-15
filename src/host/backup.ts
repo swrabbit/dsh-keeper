@@ -111,15 +111,18 @@ export interface BackupRestoreResult {
   errors: BackupRestoreError[];
 }
 
+/** 备份时间戳 `YYYY-MM-DD_HHmmss`，只用于拼文件名。 */
 export function backupStamp(date: Date = new Date()): string {
   const pad = (value: number): string => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
+/** 标准备份文件名：`dsh-keeper-backup-<时间戳>.tar.gz`。 */
 export function backupFileName(date: Date = new Date()): string {
   return `dsh-keeper-backup-${backupStamp(date)}.tar.gz`;
 }
 
+/** 把备份文件名拼成备份目录下的绝对路径；名字不合规则报错，顺带挡掉路径穿越。 */
 export function backupPathOf(name: unknown): string {
   if (typeof name !== 'string' || !/^dsh-keeper-backup-[A-Za-z0-9_-]+\.tar\.gz$/.test(name)) {
     throw fail('BAD_BACKUP_NAME', 'Invalid backup file name');
@@ -127,6 +130,7 @@ export function backupPathOf(name: unknown): string {
   return path.join(backupDir(), name);
 }
 
+/** 列备份目录里的 `.tar.gz` 文件，带体积与 mtime，按时间倒序（最近的在最前）。 */
 export function listBackupFiles(): BackupFileMeta[] {
   let names: string[] = [];
   try {
@@ -148,6 +152,7 @@ export function listBackupFiles(): BackupFileMeta[] {
   return files;
 }
 
+/** 删除一个备份文件：解析后必须仍落在备份目录内才删；文件不存在报 `BACKUP_NOT_FOUND`。 */
 export function backupDelete(payload: unknown): { ok: true; name: string } {
   const name = typeof asRecord(payload).name === 'string' ? (asRecord(payload).name as string).trim() : '';
   const file = backupPathOf(name);
@@ -163,6 +168,10 @@ export function backupDelete(payload: unknown): { ok: true; name: string } {
   return { ok: true, name };
 }
 
+/**
+ * 导入外部备份：base64 解码后校验 gzip 魔数与 64 MB 上限，名字不合规就按时间戳重命名，
+ * 撞名则追加序号，避免覆盖已有备份。
+ */
 export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{ ok: true; name: string; size: number }> {
   const body = asRecord(payload);
   const rawName = typeof body.name === 'string' ? path.basename(body.name.trim()) : '';
@@ -185,10 +194,15 @@ export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{
   return { ok: true, name, size: buffer.length };
 }
 
+/** 转成 tar 头的八进制字段：定宽、左补零、以 NUL 收尾。 */
 export function tarOctal(value: number, width: number): string {
   return `${Math.max(0, Math.floor(value)).toString(8).padStart(width - 1, '0')}\0`;
 }
 
+/**
+ * 构造 512 字节的 ustar 头：名字超过 100 字节时按最后一个 `/` 拆进 prefix 字段，
+ * 拆完仍超长就报错；校验和按整块字节求和写入。
+ */
 export function tarHeader(name: string, size: number, mtime: number, type = '0'): Buffer {
   const header = Buffer.alloc(512);
   let prefix = '';
@@ -218,6 +232,7 @@ export function tarHeader(name: string, size: number, mtime: number, type = '0')
   return header;
 }
 
+/** 把若干条目打成 tar：每段数据按 512 字节补齐，结尾两个全零块。 */
 export function tarPack(entries: TarEntry[]): Buffer {
   const chunks: Buffer[] = [];
   for (const entry of entries) {
@@ -231,6 +246,7 @@ export function tarPack(entries: TarEntry[]): Buffer {
   return Buffer.concat(chunks);
 }
 
+/** 解析 tar：只取普通文件（类型 0），遇到全零块或长度异常即停止。 */
 export function tarUnpack(buffer: Buffer): TarEntry[] {
   const entries: TarEntry[] = [];
   let offset = 0;
@@ -253,6 +269,10 @@ export function tarUnpack(buffer: Buffer): TarEntry[] {
   return entries;
 }
 
+/**
+ * 定位要读的备份文件：给了路径就校验后缀、存在性、必须是文件且不超过 200 MB；
+ * 没给路径则按名字取内置备份目录里的文件。
+ */
 export function backupFileOf(payload: unknown): string {
   const body = asRecord(payload);
   const raw = typeof body.path === 'string' ? body.path.trim() : '';
@@ -279,6 +299,7 @@ function archiveEntryOf(map: Map<string, Buffer>, name: string): Buffer {
   return data;
 }
 
+/** 读备份：gunzip 后解 tar，取出 `manifest.json` 并校验格式，返回文件、条目、索引与清单。 */
 export function readBackupArchive(payload: unknown): BackupArchive {
   const file = backupFileOf(payload);
   const compressed = fs.readFileSync(file);
@@ -293,6 +314,7 @@ export function readBackupArchive(payload: unknown): BackupArchive {
   return { file, entries, map, manifest: parsed as BackupManifest };
 }
 
+/** 递归列出目录下的文件，给出相对路径、体积与 mtime，供打包和恢复共用。 */
 export function walkTrashFiles(root: string, relative = ''): Array<{ rel: string; size: number; mtime: number }> {
   const out: Array<{ rel: string; size: number; mtime: number }> = [];
   const dir = relative ? path.join(root, relative) : root;
@@ -317,6 +339,7 @@ export function walkTrashFiles(root: string, relative = ''): Array<{ rel: string
   return out;
 }
 
+/** 判断插件是否进备份清单：排除官方、不可卸载、本地来源与 `@deepseek-ai/` 前缀的包。 */
 export function isBackupPlugin(item: PluginInventoryItem): item is PluginInventoryItem & { moduleName: string } {
   if (!item || typeof item.moduleName !== 'string' || !item.moduleName) return false;
   if (item.official === true || item.removable === false) return false;
@@ -325,12 +348,14 @@ export function isBackupPlugin(item: PluginInventoryItem): item is PluginInvento
   return true;
 }
 
+/** 从清单或 `{ items }` 形状里取插件数组，形状不对时返回空数组。 */
 export function inventoryItemsOf(value: unknown): PluginInventoryItem[] {
   if (Array.isArray(value)) return value as PluginInventoryItem[];
   const row = asRecord(value);
   return Array.isArray(row.items) ? (row.items as PluginInventoryItem[]) : [];
 }
 
+/** 备份面板的预览数据：回收站条目数与总体积、可备份插件清单、最近一次备份。 */
 export async function backupPreview(ctx: DshHostCtx): Promise<BackupPreview> {
   const trash = readTrash();
   const inventory = await readPluginInventory(ctx);
@@ -349,6 +374,10 @@ export async function backupPreview(ctx: DshHostCtx): Promise<BackupPreview> {
   };
 }
 
+/**
+ * 打包备份：默认收回收站，按开关附带设置、插件清单与最近 500 条通知，
+ * 写成 tar.gz 后返回文件名、体积与清单。
+ */
 export async function backupCreate(ctx: DshHostCtx, payload: unknown): Promise<BackupCreateResult> {
   const body = asRecord(payload);
   const includeTrash = body.trash !== false;
@@ -429,6 +458,7 @@ function pluginStatusOf(item: unknown, installed: Map<string, PluginInventoryIte
   };
 }
 
+/** 只读检查备份：给出清单、条目数与每个插件在当前环境的安装状态，不写入任何数据。 */
 export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<BackupInspectResult> {
   const archive = readBackupArchive(payload);
   const { entries, map, manifest } = archive;
@@ -452,6 +482,10 @@ export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<
   };
 }
 
+/**
+ * 从备份恢复：按 `step` 分段执行设置、回收站、通知与插件，默认全部执行。
+ * 回收站撞上同名条目时按 skip / rename / overwrite 处理，越界路径一律跳过并记错误。
+ */
 export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<BackupRestoreResult> {
   const body = asRecord(payload);
   const { map, manifest } = readBackupArchive(payload);
@@ -546,6 +580,7 @@ export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<
   return result;
 }
 
+/** 恢复流程里补装插件：校验包名后按 `name@version` 安装，返回成功与否和底层结果。 */
 export async function installPluginForRestore(
   ctx: DshHostCtx,
   payload: unknown,

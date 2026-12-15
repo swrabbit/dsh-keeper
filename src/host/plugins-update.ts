@@ -184,7 +184,10 @@ export function fetchLatestPackageVersion(name: string, timeoutMs: number): Prom
   });
 }
 
+/** 更新检查结果缓存，有效期内复用；安装或更新成功后由调用方把 `at` 置 0 失效。 */
 export const updateCheckCache: UpdateCheckCache = { at: 0, value: null };
+
+/** 更新检查缓存 10 分钟：查 npm registry 是网络请求，不能每次开面板都打一轮。 */
 export const UPDATE_CHECK_TTL = 10 * 60 * 1000;
 
 /**
@@ -261,6 +264,7 @@ export function latestCompatibleVersion(versions: unknown): string {
   return list[0] || '';
 }
 
+/** 找出版本列表里比当前更高、却被宿主判为不兼容的最新一版，用来解释「为什么升不上去」。 */
 export function newestIncompatibleVersion(versions: unknown, currentVersion: string): IncompatibleVersion | null {
   if (!Array.isArray(versions)) return null;
   const blocked = (versions as unknown[])
@@ -279,6 +283,7 @@ export function newestIncompatibleVersion(versions: unknown, currentVersion: str
   };
 }
 
+/** 取宿主的 pluginManager，并确认列包、列版本、更新三项能力齐全；缺一项直接报错。 */
 export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
   const pm = asRecord(typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined);
   if (typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
@@ -287,6 +292,10 @@ export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
   return pm as unknown as PluginManagerService;
 }
 
+/**
+ * 预演一次更新，不写任何东西：校验包名存在、来源必须是 npm / registry、官方插件不放行，
+ * 再按版本列表算出最高兼容版本，并附上最近 8 个可用版本供界面展示。
+ */
 export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promise<UpdatePlan> {
   const body = asRecord(payload);
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -335,8 +344,10 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
   };
 }
 
+/** 更新进度表：`requestId → 当前步骤`，供前端轮询；完成后延迟 5 秒自动清理。 */
 export const pendingUpdateProgress = new Map<string, UpdateProgressEntry>();
 
+/** 查某个 requestId 的更新进度；id 非法、空串或已被清理时返回 null。 */
 export function updateProgressOf(requestId: unknown): UpdateProgress | null {
   if (typeof requestId !== 'string' || requestId.length === 0 || requestId.length > 80) return null;
   const entry = pendingUpdateProgress.get(requestId);
@@ -344,6 +355,10 @@ export function updateProgressOf(requestId: unknown): UpdateProgress | null {
   return { requestId, step: entry.step, startedAt: entry.startedAt, updatedAt: entry.updatedAt };
 }
 
+/**
+ * 执行更新：先走 `planPluginUpdate` 校验，再调 `updateBundle`，完成后回读已装版本核对。
+ * 版本与预期不符即视为失败，带上已装版本与底层结果便于排查；成功时同时失效三处缓存。
+ */
 export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<UpdateResultOk | UpdateResultFail> {
   const plan = await planPluginUpdate(ctx, payload);
   const pm = pluginManagerService(ctx);
@@ -414,6 +429,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
   };
 }
 
+/** 拼失败原因：把结果里各处的错误文案去重后串成一句，总长控制在 240 字内。 */
 export function updateFailureMessage(plan: UpdatePlan, installed: string, result: unknown): string {
   const parts: string[] = [];
   const seen = new Set<string>();
