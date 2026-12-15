@@ -215,7 +215,7 @@ export function BackupDialog(props: BackupDialogProps) {
       showActionNote(
         null,
         t('backupExportedToast').replace('{name}', String(asRecord(result).name || t('backupExportTitle'))),
-        false,
+        'success',
       );
     } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }

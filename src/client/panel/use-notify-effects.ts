@@ -11,11 +11,12 @@ import { NOTIFY_LOG_KEY, readNotifyLog, notificationPermission } from '../views/
 import { UI_PREFS_KEY, readUiPrefs } from '../state/prefs.js';
 import { notifyHelpPlatform, openNotifyHelpCard } from './notify-help.js';
 import type { NotifyHelpAction } from './notify-help.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 
 /** 日志事件是自定义事件，detail 里放的是新日志数组。 */
 export interface NotifyEffectsDeps {
   t: (key: string) => string;
-  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
+  notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => void;
   setNotifyLog: (rows: Array<Record<string, unknown>>) => void;
   setNotifyCollapsed: (value: boolean) => void;
   setNotifyPermission: (value: string) => void;

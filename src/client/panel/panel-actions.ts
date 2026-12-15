@@ -10,6 +10,7 @@ import type { Bootstrap } from '../../types/api-types.js';
 import type { SessionListRow } from '../views/sessions/sessions-tab.js';
 import type { TrashEntry } from '../../types/session.js';
 import type { KeeperSettings } from '../../types/state.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 import type { PanelConfirmState, PanelOutcomeState } from './panel-overlays.js';
 
 /** 撤销条里携带的三种回滚数据。 */
@@ -43,7 +44,7 @@ export interface PanelActionsDeps {
   setBusy: (value: boolean) => void;
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
   refresh: () => void;
-  showActionNote: (target: unknown, text: unknown, danger?: boolean) => void;
+  showActionNote: (target?: Element | null, text?: unknown, tone?: ActionNoteTone | null) => void;
 }
 
 /** 把宿主返回的逐条错误折成「标题（id） - 消息」列表，用于结果页详情。 */
@@ -90,7 +91,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
       if (value?.state) setHidden(new Set(value.state.hiddenPanels ?? []));
       showActionNote(null, t('panelsSaved'));
     } catch (error) {
-      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), 'error');
       refresh();
     }
   };
@@ -117,7 +118,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
       if (text) showActionNote(null, text);
       refresh();
     } catch (error) {
-      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), 'error');
     } finally {
       setBusy(false);
     }

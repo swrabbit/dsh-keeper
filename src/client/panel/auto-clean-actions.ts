@@ -11,6 +11,7 @@ import type { AutoCleanCandidate } from '../views/auto-clean-policy.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { SessionInfo } from '../../types/session.js';
 import type { AutoCleanSettings } from '../../types/state.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 
 /** 自动整理结果（写进弹窗，只有已处理条数与逐条错误）。 */
 export interface AutoCleanRunResult {
@@ -42,8 +43,8 @@ export interface AutoCleanActionsDeps {
   setAutoCleanOpen: (value: boolean) => void;
   setAutoCleanBusy: (value: boolean) => void;
   setNotifyLog: (rows: Array<Record<string, unknown>>) => void;
-  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
-  showActionNote: (target: unknown, text: unknown, danger?: boolean) => void;
+  notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => void;
+  showActionNote: (target?: Element | null, text?: unknown, tone?: ActionNoteTone | null) => void;
   refresh: () => void;
 }
 
@@ -79,7 +80,7 @@ export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
         setBoot((current) => (current ? { ...current, state: value.state } : current));
       }
     } catch (error) {
-      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), 'error');
     }
   };
 
@@ -128,7 +129,7 @@ export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
     const rows = autoCleanPreview.filter((item) => autoCleanSelected.has(item.id));
     const mode = autoCleanDraft?.action === 'trash' ? 'trash' : 'archive';
     if (rows.length > 100) {
-      showActionNote(null, t('autoCleanTooMany'), true);
+      showActionNote(null, t('autoCleanTooMany'), 'error');
       return;
     }
     setAutoCleanBusy(true);
@@ -172,7 +173,7 @@ export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
       }
       refresh();
     } catch (error) {
-      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), 'error');
     } finally {
       setAutoCleanBusy(false);
     }

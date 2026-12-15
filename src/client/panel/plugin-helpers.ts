@@ -6,19 +6,16 @@
  * renderPanelInlineMeta 依赖行视图工厂的 updateRowOf，属于渲染层，仍留在 panel 外壳里。
  */
 import { React } from '../core/react.js';
+import type { PluginInventoryItem } from '../../types/plugin.js';
 
 /** 详情块展开 / 收起的动画时长，与 CSS 过渡保持一致。 */
 export const DETAIL_ANIM_MS = 280;
 
-/** 插件面板条目只读到的字段（宿主面板对象，其余字段不参与文案判断）。 */
-export interface PanelPluginItemLike {
-  fiberPhase?: string;
-  enabled?: boolean;
-  readOnlyReason?: string;
-  entryId?: unknown;
-  key?: unknown;
-  id?: unknown;
-}
+/**
+ * 插件面板条目只读到的字段：直接取宿主清单条目的切片，外加补丁可见的 `id`。
+ * 这里用 `Partial` 而不是自造一遍字段，避免清单条目加字段时两处漂移。
+ */
+export type PanelPluginItemLike = Partial<PluginInventoryItem> & { id?: unknown };
 
 /** 设置页里的一行面板 override。 */
 export interface PluginOverrideRow {
@@ -127,7 +124,7 @@ export function createPluginPanelHelpers(deps: PluginPanelHelpersDeps) {
     const tone = !item
       ? 'builtin'
       : phase
-        ? (known.includes(phase) ? phase : 'unknown')
+        ? (known.includes(phase as string) ? phase : 'unknown')
         : disabled
           ? 'notloaded'
           : 'unknown';

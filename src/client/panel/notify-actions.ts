@@ -9,6 +9,7 @@ import { normalizeNotifySettings, notificationPermission, requestNotificationPer
 import { playNotificationSound } from '../views/notify/notify-audio.js';
 import { showDesktopNotification } from '../views/notify/notifier.js';
 import { showActionNote } from '../ui/action-notes.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 import { asRecord } from '../core/format.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { KeeperSettings } from '../../types/state.js';
@@ -70,10 +71,8 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
   } = deps;
 
   // 通知页的状态反馈统一用顶部居中的 operation note（与插件页一致），不用底部 toast。
-  const notifyNote = (target: unknown, text: unknown, tone?: unknown) => {
-    if (typeof showActionNote === 'function') {
-      showActionNote((target as Element | null) || null, text, tone as boolean | string | null | undefined);
-    } else setToast({ text });
+  const notifyNote = (target: unknown, text: unknown, tone?: ActionNoteTone | null) => {
+    showActionNote((target as Element | null) || null, text, tone);
   };
 
   const updateNotify = (patch: Partial<NotifySettings>) => {
@@ -186,7 +185,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     if (!file) return;
 
     if (typeof file.size === 'number' && file.size > 2 * 1024 * 1024) {
-      notifyNote(null, t('notifySoundTooLarge'), true);
+      notifyNote(null, t('notifySoundTooLarge'), 'error');
       return;
     }
 

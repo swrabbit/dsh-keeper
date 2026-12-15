@@ -13,6 +13,7 @@ import { TrashTab } from '../views/trash/trash-tab.js';
 import { createExportActions, EXPORT_FORMATS } from './export-actions.js';
 
 import { SessionsTab, GROUP_ANIM_MS } from '../views/sessions/sessions-tab.js';
+import type { SessionGroup, SessionListRow } from '../views/sessions/sessions-tab.js';
 import { NotifyTab } from '../views/notify/notify-tab.js';
 import { createPluginsTab } from '../views/plugins/plugins-tab.js';
 import { buildTabs } from './panel-tabs.js';
@@ -54,6 +55,11 @@ import { BootstrapSkeleton } from '../ui/skeleton.js';
 import { showActionNote } from '../ui/action-notes.js';
 
 import { computeSessionStats } from '../core/stats.js';
+import { asRecord } from '../core/format.js';
+import type { BootstrapWorkspace } from '../../types/api-types.js';
+import type { TrashEntry } from '../../types/session.js';
+import type { UpdateCacheValue } from '../state/prefs.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 import { React } from '../core/react.js';
 import { BanIcon } from '../ui/icons.js';
 import { scheduleRowPreview, moveRowPreview, hideRowPreview } from '../views/sessions/session-row-preview.js';
@@ -61,7 +67,18 @@ import { PanelGlyph } from './sidebar-launcher.js';
 
 /* --- quick jump palette (vanilla DOM; react-dom is not available in the plugin bundle) --- */
 
-export function MainPanel(props) {
+/**
+ * 宿主注入的面板属性。`bridge` 是宿主给的面板句柄：它带一整套可选的面板/插件/导出方法，
+ * 各工厂用自己的 `XxxBridge` 只约束各自用到的那几个，这里不重复声明整张方法表，
+ * 否则宿主加一个方法就要来改这一处、且容易与工厂契约漂移。
+ */
+export interface MainPanelProps {
+  t: (key: string) => string;
+  bridge: any;
+  getSessions?: (() => any) | null;
+}
+
+export function MainPanel(props: MainPanelProps) {
   const { t, bridge, getSessions } = props;
   // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），
   // 因为 bootstrap 会在宿主首轮调用时解码全部会话日志。
@@ -277,7 +294,7 @@ export function MainPanel(props) {
   // 通知域副作用（日志订阅、权限刷新、帮助卡片、列表布局与提示清理）收在 use-notify-effects。
   useNotifyEffects({
     t,
-    notifyNote: (target, text, tone) => notifyNote(target, text, tone),
+    notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => notifyNote(target, text, tone),
     setNotifyLog,
     setNotifyCollapsed,
     setNotifyPermission,
@@ -310,7 +327,7 @@ export function MainPanel(props) {
   // 设置补丁广播订阅收在 use-panel-events。
   useSettingsPatch({ setBoot });
 
-  const refresh = () => setReloadKey((key) => key + 1);
+  const refresh = () => setReloadKey((key: number) => key + 1);
 
   // UI 偏好落盘（排序、展开路径、折叠分组、状态筛选）收在 use-ui-prefs。
   useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter });
@@ -318,7 +335,7 @@ export function MainPanel(props) {
   // 会话目录实时同步（目录订阅、详情队列、兜底轮询）收在 use-live-sync。
   useLiveSync({
     bridge,
-    getSessions,
+    getSessions: getSessions ?? undefined,
     bootJsonRef,
     setBoot,
     setHidden,
@@ -355,16 +372,18 @@ export function MainPanel(props) {
     bridge
       .api('pluginScopes', {})
       .catch(fallback)
-      .then((value) => {
-        if (alive) setInventory(value && Array.isArray(value.items) ? value : { supported: false, items: [] });
+      .then((value: unknown) => {
+        const data = asRecord(value);
+        if (alive) setInventory(Array.isArray(data.items) ? data : { supported: false, items: [] });
       })
       .catch(() => {
         if (alive) setInventory({ supported: false, items: [] });
       });
     bridge
       .api('profileOverrides', {})
-      .then((value) => {
-        if (alive) setProfileOverrides(value && Array.isArray(value.overrides) ? value.overrides : []);
+      .then((value: unknown) => {
+        const data = asRecord(value);
+        if (alive) setProfileOverrides(Array.isArray(data.overrides) ? data.overrides : []);
       })
       .catch(() => {
         if (alive) setProfileOverrides([]);
@@ -383,11 +402,12 @@ export function MainPanel(props) {
     let alive = true;
     bridge
       .api('checkPluginUpdates', { refresh: false })
-      .then((value) => {
-        if (!alive || !value || !Array.isArray(value.items)) return;
+      .then((value: unknown) => {
+        const data = asRecord(value);
+        if (!alive || !Array.isArray(data.items)) return;
         writeLastUpdateCheck(Date.now());
-        writeUpdateCache(value);
-        setPluginUpdates(value);
+        writeUpdateCache(data as unknown as UpdateCacheValue);
+        setPluginUpdates(data);
         setUpdatesBannerClosed(false);
       })
       .catch(() => {});
@@ -406,7 +426,7 @@ export function MainPanel(props) {
   const rowPreviewEnabled = rowPreviewPref.enabled !== false;
 
   const sessions = React.useMemo(() => {
-    const out = [];
+    const out: SessionListRow[] = [];
     for (const workspace of boot?.workspaces ?? []) {
       for (const session of workspace.sessions ?? []) {
         out.push({
@@ -497,7 +517,7 @@ export function MainPanel(props) {
   React.useEffect(() => {
     if (!statsOpen) return undefined;
     const onResize = () => setStatsRect(measurePaneRect());
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         closeStats();
@@ -522,7 +542,7 @@ export function MainPanel(props) {
   React.useEffect(() => {
     if (!searchOpen) return undefined;
     const onResize = () => setSearchRect(measurePaneRect());
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         closeSearch();
@@ -561,11 +581,11 @@ export function MainPanel(props) {
     return () => clearTimeout(timer);
   }, [searchOpen, searchQuery, searchWorkspace, searchDays, searchRoles, searchBusy]);
 
-  const totalSize = sessions.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
-  const runningCount = sessions.filter((session) => session.running).length;
+  const totalSize = sessions.reduce((sum: number, session: SessionListRow) => sum + (Number(session.sizeBytes) || 0), 0);
+  const runningCount = sessions.filter((session: SessionListRow) => session.running).length;
 
   const trash = boot?.trash ?? [];
-  const trashSize = trash.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
+  const trashSize = trash.reduce((sum: number, entry: TrashEntry) => sum + (Number(entry.sizeBytes) || 0), 0);
 
   const listDeleteMode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
   const listDeleteLabel = listDeleteMode === 'delete' ? t('deleteSession') : t('moveToTrash');
@@ -581,13 +601,13 @@ export function MainPanel(props) {
 
   const topSizes = React.useMemo(() => sortSessionsBySize(sessions), [sessions]);
 
-  const toggleSelect = (id) => setSelected((prev) => toggleSelectedId(prev, id));
+  const toggleSelect = (id: string) => setSelected((prev: Set<string>) => toggleSelectedId(prev, id));
 
-  const selectMany = (ids) => setSelected((prev) => addSelectedIds(prev, ids));
+  const selectMany = (ids: Iterable<string>) => setSelected((prev: Set<string>) => addSelectedIds(prev, ids));
 
-  const unselectMany = (ids) => setSelected((prev) => removeSelectedIds(prev, ids));
+  const unselectMany = (ids: Iterable<string>) => setSelected((prev: Set<string>) => removeSelectedIds(prev, ids));
 
-  const groupAllSelected = (group) => isGroupFullySelected(group, selected);
+  const groupAllSelected = (group: SessionGroup) => isGroupFullySelected(group, selected);
 
   const blankSessions = React.useMemo(() => pickBlankSessions(sessions), [sessions]);
 
@@ -695,7 +715,7 @@ export function MainPanel(props) {
     setAutoCleanOpen,
     setAutoCleanBusy,
     setNotifyLog,
-    notifyNote: (target, text, tone) => notifyNote(target, text, tone), // 通知动作工厂在本文件更靠后，用箭头包一层避免初始化前取值
+    notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => notifyNote(target, text, tone), // 通知动作工厂在本文件更靠后，用箭头包一层避免初始化前取值
     showActionNote,
     refresh,
   });
@@ -721,7 +741,7 @@ export function MainPanel(props) {
     openingGroupsRef,
   });
 
-  const workspaceIds = (workspace) => (workspace.sessions ?? []).map((session) => session.id);
+  const workspaceIds = (workspace: BootstrapWorkspace) => (workspace.sessions ?? []).map((session) => session.id);
 
   const { normalizeName, localeId, localizeText, inventoryItems, inventoryByKey, findInventory, scopesOf, isSessionOnly, scopeTag, scopeMatches, statusMatches, isInternalNode, originKeyOf, originMatches, scopeDetail, presetsDetail, shortSource, ORIGIN_LABELS, panelOrigin, isHostBundle, compatInfo, panelCompatChip, compatDetailNode, updatePhaseLabelKey, updateTagKeyOf } = createPluginCatalog({
     PANEL_ID,

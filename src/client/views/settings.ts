@@ -125,13 +125,13 @@ export function SettingsPage(props: SettingsPageProps) {
     try {
       const value = await work();
       if (message) {
-        if (target) showActionNote(target as Element | null, message, false);
+        if (target) showActionNote(target as Element | null, message, 'success');
         else setToast({ text: message });
       }
       return value;
     } catch (callError) {
       const text = errorText(callError);
-      if (target) showActionNote(target as Element | null, text, true);
+      if (target) showActionNote(target as Element | null, text, 'error');
       else setToast({ text });
       return null;
     }
@@ -212,7 +212,7 @@ export function SettingsPage(props: SettingsPageProps) {
   // 快捷键保存/清除/重置与「恢复默认设置」「清除翻译缓存」使用同一套顶部提示。
   const settingsNotice = (text: unknown, error?: boolean) => {
     const root = typeof document === 'undefined' ? null : document.querySelector('.ss-settings');
-    showActionNote(root, text, error === true);
+    showActionNote(root, text, error === true ? 'error' : 'success');
   };
   React.useEffect(() => {
     if (!recordingShortcut) return undefined;
@@ -341,15 +341,15 @@ export function SettingsPage(props: SettingsPageProps) {
           showActionNote(
             target,
             t('purgePartial').replace('{ok}', String(done)).replace('{fail}', String(errors.length)),
-            true,
+            'error',
           );
         } else {
-          showActionNote(target, t('trashEmptied'), false);
+          showActionNote(target, t('trashEmptied'), 'success');
         }
         const doneIds = new Set((result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId));
         setTrashDraft((current: TrashEntry[] | null) => (current ?? (trash as TrashEntry[])).filter((entry: TrashEntry) => !doneIds.has(entry.sessionId)));
       } catch (callError) {
-        showActionNote(target, errorText(callError), true);
+        showActionNote(target, errorText(callError), 'error');
       } finally {
         setBusy(false);
       }

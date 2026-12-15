@@ -11,6 +11,7 @@ import type { SessionListRow } from '../views/sessions/sessions-tab.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { KeeperState } from '../../types/state.js';
 import type { StatsSessionLike } from '../core/stats.js';
+import type { ActionNoteTone } from '../ui/action-notes.js';
 
 export const EXPORT_FORMATS: ExportFormatRow[] = [
   { id: 'md', labelKey: 'exportFormatMd', hintKey: 'exportFormatMdHint' },
@@ -48,7 +49,7 @@ export interface ExportActionsDeps {
   setBusy: (value: boolean) => void;
   setToast: (value: { text: string }) => void;
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
-  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
+  notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => void;
   stats: { filtered: StatsSessionLike[] };
 }
 

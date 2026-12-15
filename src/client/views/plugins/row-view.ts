@@ -9,6 +9,7 @@
 
 import { React } from '../../core/react.js';
 import { showActionNote } from '../../ui/action-notes.js';
+import type { ActionNoteTone } from '../../ui/action-notes.js';
 import { writeLastUpdateCheck, writeUpdateCache } from '../../state/prefs.js';
 import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, PackageMinusIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
 import { Tip } from '../../ui/tip.js';
@@ -240,9 +241,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
   } = deps;
 
   // 插件行也用顶部轻提示：与通知页同一实现，避免把通知页的小工具提到公共层。
-  const notifyNote = (target: Element | null | undefined, text: string, tone?: boolean | string | null) => {
-    if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
-    else setToast({ text });
+  const notifyNote = (target: Element | null | undefined, text: string, tone?: ActionNoteTone | null) => {
+    showActionNote(target || null, text, tone);
   };
   const expandDetail = (id: string) => {
     clearDetailTimer(id);
@@ -579,7 +579,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       // Closing the dialog only stops watching: the update runs on the host.
       onCancel: () => {
         setOutcome(null);
-        notifyNote(null, t('panelUpdateBackgroundToast'), 'info');
+        notifyNote(null, t('panelUpdateBackgroundToast'), 'success');
       },
       onConfirm: () => {},
     });

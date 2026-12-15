@@ -105,9 +105,9 @@ export function hideActionNote(item?: ActionNoteItem | null): void {
     layoutActionNotes();
   }, 420);
 }
-export function showActionNote(target?: Element | null, text?: unknown, tone?: boolean | string | null): void {
+export function showActionNote(target?: Element | null, text?: unknown, tone?: ActionNoteTone | null): void {
   if (typeof document === 'undefined' || !document.body) return;
-  const level: ActionNoteTone = tone === true ? 'error' : tone === 'warning' || tone === 'error' ? tone : 'success';
+  const level: ActionNoteTone = tone === 'warning' || tone === 'error' ? tone : 'success';
   const message = String(text ?? '');
   const duplicate = actionNotes.find((item) => !item.hidden && item.text === message && item.tone === level);
   if (duplicate) {
