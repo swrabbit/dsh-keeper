@@ -48,6 +48,10 @@ export interface SessionStatsResult {
   filtered: StatsSessionLike[];
 }
 
+/**
+ * 汇总会话统计：先按工作区与时间范围筛选，再累计总量、按工作区聚合，并取体积与消息数 Top10。
+ * 体积排序相同则按标题排；Top10 同值则按更新时间新的在前。
+ */
 export function computeSessionStats(sessions: unknown, options: unknown): SessionStatsResult {
   const opts = asRecord(options);
   const range = opts.range === 7 || opts.range === 30 ? opts.range : 0;

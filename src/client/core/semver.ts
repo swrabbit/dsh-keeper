@@ -36,6 +36,7 @@ interface BootLike {
 /** 文案函数：只按 key 取字符串（调用方传进来的 t 通常还带参数，这里取最窄形状）。 */
 export type LabelTranslator = (key: string) => string;
 
+/** 解析 `x.y.z[-pre][+build]`；构建元数据丢掉，格式不对返回 null。 */
 export function parseSemverText(value: unknown): SemverText | null {
   const match = String(value ?? '')
     .trim()
@@ -48,6 +49,8 @@ export function parseSemverText(value: unknown): SemverText | null {
     pre: match[4] ? match[4].split('.') : [],
   };
 }
+
+/** 比较两个版本：返回 -1 / 0 / 1；预发布段按 semver 规则（数字段小于字母段）逐段比。 */
 export function compareSemverText(left: SemverText, right: SemverText): number {
   for (const key of ['major', 'minor', 'patch'] as const) {
     if (left[key] !== right[key]) return left[key] < right[key] ? -1 : 1;
@@ -74,6 +77,11 @@ export function compareSemverText(left: SemverText, right: SemverText): number {
   }
   return 0;
 }
+
+/**
+ * 判断版本是否落在范围内：支持 `||` 或组、空格分隔的与条件，以及 `>=`/`>`/`<=`/`<`/`=`/`^`/`~`。
+ * 任一侧解析不了就返回 null，表示「说不清」而不是不满足。
+ */
 export function semverSatisfiesText(version: unknown, range: unknown): boolean | null {
   const current = parseSemverText(version);
   if (!current || !range) return null;
@@ -128,6 +136,8 @@ export function semverSatisfiesText(version: unknown, range: unknown): boolean |
   }
   return false;
 }
+
+/** 取客户端看到的宿主版本：优先 `__DSH_BOOT__.release.version`，其次 boot 载荷，都没有返回空串。 */
 export function detectClientDshVersion(boot: unknown): string {
   try {
     const wire = globalThis.__DSH_BOOT__;
@@ -140,6 +150,8 @@ export function detectClientDshVersion(boot: unknown): string {
   if (payload && typeof payload.dshVersion === 'string' && payload.dshVersion) return payload.dshVersion;
   return '';
 }
+
+/** 汇总一次兼容判定：`satisfied` 为 null 表示缺版本、缺范围或解析失败，靠 `reason` 区分。 */
 export function compatibilityState(boot: unknown): CompatibilityState {
   const payload = boot && typeof boot === 'object' ? (boot as BootLike) : null;
   const version = detectClientDshVersion(boot);
@@ -164,6 +176,8 @@ export function compatibilityState(boot: unknown): CompatibilityState {
   }
   return { version, range, satisfied, reason };
 }
+
+/** 兼容状态的一词标签：缺版本按「兼容」显示，其余说不清的情况统一显示未知。 */
 export function compatibilityLabel(boot: unknown, t: LabelTranslator): string {
   const { satisfied, reason } = compatibilityState(boot);
   if (satisfied === true) return t('compatOk');
@@ -171,6 +185,8 @@ export function compatibilityLabel(boot: unknown, t: LabelTranslator): string {
   if (reason === 'missing-version') return t('compatOk');
   return t('compatUnknown');
 }
+
+/** 兼容状态的详细说明：文案里的 `{range}` / `{version}` 用实际值替换。 */
 export function compatibilityReasonLabel(boot: unknown, t: LabelTranslator): string {
   const state = compatibilityState(boot);
   if (state.reason === 'ok') {

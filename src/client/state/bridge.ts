@@ -10,6 +10,7 @@ export interface KeeperBridge {
   shortcutKeys?(): string[];
 }
 
+/** 广播设置补丁事件，让同窗口的其他面板实例跟着刷新；派发失败不影响调用方。 */
 export function publishSettingsPatch(patch: unknown): void {
   try {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
@@ -22,13 +23,16 @@ export function publishSettingsPatch(patch: unknown): void {
 
 /** 首屏数据缓存：面板多处直接读它，避免重复请求 bootstrap。 */
 export let bootstrapCache: Bootstrap | null = null;
+
 /** 进行中的 bootstrap 请求，用于合并并发首屏请求。 */
 export let bootstrapInflight: Promise<Bootstrap> | null = null;
 
+/** 读首屏缓存；没有则返回 null，不发起请求。 */
 export function readBootstrapCache(): Bootstrap | null {
   return bootstrapCache;
 }
 
+/** 取首屏数据：有缓存直接返回，并发调用共用同一个请求，`force` 时重新拉取。 */
 export function loadBootstrap(bridge: KeeperBridge, options?: { force?: boolean }): Promise<Bootstrap> {
   const force = options?.force === true;
   if (!force && bootstrapCache) return Promise.resolve(bootstrapCache);

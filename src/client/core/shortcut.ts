@@ -17,10 +17,16 @@ export interface ShortcutBinding {
   modifiers: string[];
 }
 
+/** 按键数组转展示文案：用 ` + ` 连接，占位符 `+` 本身不显示；空数组得空串。 */
 export function formatShortcutKeys(keys: unknown): string {
   if (!Array.isArray(keys) || keys.length === 0) return '';
   return (keys as unknown[]).filter((key) => key !== '+').join(' + ');
 }
+
+/**
+ * 键盘事件转绑定：修饰键按平台映射成 `primary`（macOS 用 ⌘、其他用 Ctrl）。
+ * 只按修饰键、没有主键，或没按任何修饰键时返回 null。
+ */
 export function shortcutBindingFromEvent(
   event: ShortcutEventLike | null | undefined,
   platform: unknown,

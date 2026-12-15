@@ -3,9 +3,13 @@
  */
 import { asRecord } from '../core/format.js';
 
+/** 现用 localStorage 键前缀。 */
 export const STORAGE_PREFIX = 'dsh-keeper:';
+
+/** 旧版 `dsh-sidebar-studio:` 键前缀，只用于迁移。 */
 export const LEGACY_STORAGE_PREFIX = 'dsh-sidebar-studio:';
 
+/** 把旧前缀下的四个键搬到新前缀；新键已存在或 storage 不可用时跳过。 */
 export function migrateLegacyStorage(): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
@@ -20,11 +24,19 @@ export function migrateLegacyStorage(): void {
   }
 }
 
+/** 界面偏好：全部字段存成一个 JSON。 */
 export const UI_PREFS_KEY = 'dsh-keeper:ui-prefs';
+
+/** 上次检查更新的时刻。 */
 export const UPDATE_CHECK_KEY = 'dsh-keeper:last-update-check';
+
+/** 两次检查更新的最小间隔：60 秒。 */
 export const UPDATE_CHECK_INTERVAL = 60 * 1000;
+
+/** 检查更新结果的缓存键。 */
 export const UPDATE_CACHE_KEY = 'dsh-keeper:update-cache';
 
+/** 读上次检查更新的时刻，读不到按 0。 */
 export function readLastUpdateCheck(): number {
   try {
     return Number(window.localStorage.getItem(UPDATE_CHECK_KEY)) || 0;
@@ -33,6 +45,7 @@ export function readLastUpdateCheck(): number {
   }
 }
 
+/** 记下本次检查更新的时刻；storage 不可用时静默跳过。 */
 export function writeLastUpdateCheck(at: number): void {
   try {
     window.localStorage.setItem(UPDATE_CHECK_KEY, String(at));
@@ -54,6 +67,7 @@ export interface UpdateCacheValue {
   checkedAt?: number;
 }
 
+/** 读更新结果缓存：没有 `items` 数组就当作无效缓存，返回 null。 */
 export function readUpdateCache(): UpdateCacheValue | null {
   try {
     const raw = JSON.parse(window.localStorage.getItem(UPDATE_CACHE_KEY) || 'null');
@@ -65,6 +79,7 @@ export function readUpdateCache(): UpdateCacheValue | null {
   return null;
 }
 
+/** 写更新结果缓存并带上写入时刻；`items` 不是数组时直接忽略。 */
 export function writeUpdateCache(value: UpdateCacheValue | null | undefined): void {
   try {
     if (value && Array.isArray(value.items)) {
@@ -75,6 +90,7 @@ export function writeUpdateCache(value: UpdateCacheValue | null | undefined): vo
   }
 }
 
+/** 读界面偏好，损坏或不可用时返回空对象。 */
 export function readUiPrefs(): Record<string, unknown> {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return {};
@@ -86,6 +102,7 @@ export function readUiPrefs(): Record<string, unknown> {
   }
 }
 
+/** 合并写入界面偏好并返回合并后的全量；storage 不可用时返回 null。 */
 export function writeUiPrefs(patch: Record<string, unknown>): Record<string, unknown> | null {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
@@ -97,10 +114,16 @@ export function writeUiPrefs(patch: Record<string, unknown>): Record<string, unk
   }
 }
 
+/** 抽屉默认宽度。 */
 export const DRAWER_DEFAULT_WIDTH = 640;
+
+/** 抽屉最小宽度。 */
 export const DRAWER_MIN_WIDTH = 380;
+
+/** 抽屉最大宽度。 */
 export const DRAWER_MAX_WIDTH = 860;
 
+/** 把抽屉宽度夹到窗格允许的范围内；窗格窄于 700 时直接占满窗格，当前宽度非法则用默认值。 */
 export function clampDrawerWidth(width: unknown, paneWidth: unknown): number {
   const pane = Number(paneWidth) || 0;
   if (pane > 0 && pane < 700) return Math.max(0, Math.round(pane));
@@ -111,6 +134,7 @@ export function clampDrawerWidth(width: unknown, paneWidth: unknown): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
+/** 读界面偏好里的数组字段，不是数组时得空数组。 */
 export function readPrefList(key: string): unknown[] {
   const value = readUiPrefs()[key];
   return Array.isArray(value) ? value : [];
