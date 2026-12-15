@@ -81,6 +81,7 @@ interface DeleteBubblePos {
   side: 'top' | 'bottom';
 }
 
+/** 备份与恢复对话框入参：`mode` 为 export 时直接进导出面板，`pickDirectory` 缺省则退回默认目录。 */
 export interface BackupDialogProps {
   t: (key: string) => string;
   bridge: KeeperBridge;
@@ -98,11 +99,14 @@ function errorText(error: unknown): string {
   return message ? String(message) : String(error);
 }
 
+/** 默认备份文件名：带年月日与时分的 tar.gz。 */
 export function backupFileNameNow(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `dsh-keeper-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.tar.gz`;
 }
+
+/** 备份与恢复对话框：列表与导出两个面板，可选择包含内容、按冲突策略分段恢复，也能删除和补装插件。 */
 export function BackupDialog(props: BackupDialogProps) {
   const { t, bridge, pickDirectory, mode, preview, fallbackDir, onClose, onChanged } = props;
   const [panel, setPanel] = React.useState(mode === 'export' ? 'export' : 'list');

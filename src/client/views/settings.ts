@@ -32,6 +32,7 @@ export interface SettingsBridgeLike extends KeeperBridge {
   resetShortcut?(): Promise<unknown>;
 }
 
+/** 设置页入参：文案、宿主桥接与可选的目录选择器。 */
 export interface SettingsPageProps {
   t: (key: string) => string;
   bridge: SettingsBridgeLike;
@@ -44,7 +45,10 @@ function errorText(value: unknown): string {
   return message === undefined || message === null || message === '' ? String(value) : String(message);
 }
 
+/** 设置页自己的数据缓存：加载、刷新与外部推送都会写回，切走再回来能立刻有内容。 */
 export let settingsBootstrapCache: Bootstrap | null = null;
+
+/** 设置页：按分区渲染开关并即时写回宿主，备份预览延迟 80ms 拉一次、可手动刷新。 */
 export function SettingsPage(props: SettingsPageProps) {
   const { t, bridge, pickDirectory } = props;
   const [boot, setBoot] = React.useState(() => settingsBootstrapCache || readBootstrapCache());

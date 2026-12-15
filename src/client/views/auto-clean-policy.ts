@@ -4,6 +4,7 @@
 import { asRecord } from '../core/format.js';
 import type { AutoCleanAction, AutoCleanSettings } from '../../types/state.js';
 
+/** 可选的整理动作：归档或移入回收站。 */
 export const AUTO_CLEAN_ACTIONS: AutoCleanAction[] = ['archive', 'trash'];
 
 /** 候选命中原因：闲置天数、体积、空会话。 */
@@ -49,6 +50,7 @@ export interface AutoCleanSessionLike {
   blank?: boolean;
 }
 
+/** 归一化设置：数字夹进各自区间，动作非 trash 一律按归档，排除项去空去重。 */
 export function normalizeAutoCleanSettings(value: unknown): AutoCleanSettings {
   const raw = asRecord(value);
   const clampInt = (input: unknown, min: number, max: number, fallback: number): number => {
@@ -71,6 +73,8 @@ export function normalizeAutoCleanSettings(value: unknown): AutoCleanSettings {
     ],
   };
 }
+
+/** 挑出命中闲置、体积或空会话的候选：先排除运行中、已归档、置顶、当前会话与排除工作区，结果按体积降序。 */
 export function buildAutoCleanCandidates(
   sessions: unknown,
   activeSessionId: unknown,
@@ -120,6 +124,8 @@ export function buildAutoCleanCandidates(
   out.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
   return out;
 }
+
+/** 统计扫描范围，按「运行中 → 已归档 → 置顶 → 当前 → 工作区排除」取第一条命中的口径计数。 */
 export function summarizeAutoCleanScope(
   sessions: unknown,
   activeSessionId: unknown,

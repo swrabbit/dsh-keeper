@@ -10,10 +10,19 @@ interface NotifyAudio extends AudioContext {
   __ssNotifyMaster?: GainNode;
 }
 
+/** 共享的 AudioContext，首次播放时才创建。 */
 export let notifyAudio: NotifyAudio | null = null;
+
+/** 自定义提示音复用的 audio 元素。 */
 export let notifyFileAudio: HTMLAudioElement | null = null;
+
+/** 内置音的峰值增益，留出余量，两个音符叠加也不削波。 */
 export const NOTIFY_TONE_PEAK = 0.8;
+
+/** 是否已挂过自动播放解锁监听，挂过就不重复挂。 */
 export let notifyAudioUnlocked = false;
+
+/** 上下文挂起时挂一次性的指针与键盘监听，首次交互就把播放解锁。 */
 export function armNotifyAudioUnlock(audio: NotifyAudio | null | undefined) {
   if (notifyAudioUnlocked || !audio) return;
   notifyAudioUnlocked = true;
@@ -28,6 +37,8 @@ export function armNotifyAudioUnlock(audio: NotifyAudio | null | undefined) {
   document.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('keydown', unlock, { once: true });
 }
+
+/** 用 WebAudio 合成提示音：普通音上行两音，错误与停止下行两音；返回是否真的发声。 */
 export function playNotifyTone(kind: unknown, volume: unknown): boolean {
   try {
     const AudioCtor = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
@@ -87,6 +98,8 @@ export function playNotifyTone(kind: unknown, volume: unknown): boolean {
     return false;
   }
 }
+
+/** 一个音符：正弦波加 8ms 淡入与指数淡出，避免爆音。 */
 export function playToneNote(
   audio: BaseAudioContext,
   destination: AudioNode,
@@ -107,6 +120,8 @@ export function playToneNote(
   oscillator.start(start);
   oscillator.stop(start + duration + 0.02);
 }
+
+/** 播放通知音：自定义音优先，读不到或播放失败回落到内置音；音效关闭时直接返回 false。 */
 export async function playNotificationSound(
   bridge: KeeperBridge | null | undefined,
   kind: unknown,

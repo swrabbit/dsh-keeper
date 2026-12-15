@@ -20,13 +20,16 @@ type NotifyRow = NotifyLogRow;
 interface NotifyValueEvent {
   target: { value: string };
 }
+
 interface NotifyCheckEvent {
   target: { checked: boolean };
 }
+
 interface NotifyFileEvent {
   target: { files: FileList | null };
 }
 
+/** 通知管理页入参：设置、历史、声音与授权状态都由外层持有，页内只做展示与回调。 */
 export interface NotifyTabProps {
   boot: Bootstrap | null;
   clearNotifySound(group: SoundKind): void;
@@ -67,6 +70,7 @@ function notifyWorkspaceLabel(t: (key: string) => string, workspace: BootstrapWo
   return workspaceName(t, row.title || row.name, row.id || '');
 }
 
+/** 通知管理页：上方是开关与授权、提示音与音量、免打扰、按工作区静音几张卡片，底部是带已读与清空操作的历史列表。 */
 export function NotifyTab(props: NotifyTabProps) {
   const {
     boot,

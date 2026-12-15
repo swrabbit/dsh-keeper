@@ -27,6 +27,7 @@ export interface AutoCleanResult {
   errors: AutoCleanFailure[];
 }
 
+/** 自动整理对话框入参：草稿设置、候选与勾选集合由外层持有，对话框只负责展示与回调。 */
 export interface AutoCleanDialogProps {
   t: (key: string) => string;
   draft: AutoCleanSettings;
@@ -45,6 +46,7 @@ export interface AutoCleanDialogProps {
   onCleanBlank: () => void;
 }
 
+/** 自动整理对话框：展示扫描范围与候选列表，可逐条或全选、改阈值与动作，另给空会话一键清理与执行结果。 */
 export function AutoCleanDialog(props: AutoCleanDialogProps) {
   const {
     t,

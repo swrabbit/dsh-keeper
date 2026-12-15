@@ -18,6 +18,7 @@ interface NotifierBridge extends KeeperBridge {
   openSession?(sessionId: string): void;
 }
 
+/** 弹一条桌面通知：未授权直接返回 false；系统原声关掉，避免和自播提示音撞成两声。 */
 export function showDesktopNotification(
   title: string,
   body: unknown,
@@ -164,6 +165,7 @@ function markAttentionSessionRead(ctx: unknown, sessionId: unknown) {
   markNotifyLogRead(ids);
 }
 
+/** 起全局提醒循环（整个页面只跑一个）：轮询事件、按设置决定桌面通知、应用内提示与提示音，并去重写入历史。 */
 export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: unknown) {
   if (notifierStarted) return () => {};
   notifierStarted = true;
