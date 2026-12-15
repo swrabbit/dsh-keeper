@@ -9,10 +9,39 @@ import { normalizeNotifySettings, notificationPermission, requestNotificationPer
 import { playNotificationSound } from '../views/notify/notify-audio.js';
 import { showDesktopNotification } from '../views/notify/notifier.js';
 import { showActionNote } from '../ui/action-notes.js';
+import { asRecord } from '../core/format.js';
+import type { Bootstrap } from '../../types/api-types.js';
+import type { KeeperSettings } from '../../types/state.js';
+import type { NotifySettings } from '../../types/state.js';
+
+/** 本层只用到宿主 API 与提示音播放所需的音频入口。 */
+export interface NotifyActionsBridge {
+  api(method: string, payload?: unknown): Promise<any>;
+}
+
+/** 事件参数只取 currentTarget 作为提示锚点。 */
+export interface NotifyActionEventLike {
+  currentTarget?: unknown;
+}
+
+export interface NotifyActionsDeps {
+  t: (key: string) => string;
+  bridge: NotifyActionsBridge;
+  boot: Bootstrap | null;
+  notifySettings: NotifySettings;
+  setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
+  setToast: (value: { text?: unknown; undoValue?: unknown } | null) => void;
+  setNotifyBusy: (value: boolean) => void;
+  setNotifyPermission: (value: string) => void;
+  notifyOpenSession: (sessionId: string) => void;
+  notifySaveTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  notifyFileRef: { current: HTMLInputElement | null };
+  pendingSoundGroupRef: { current: string };
+}
 
 /** 把本地文件读成 base64 数据（保留 dataURL 前缀，与宿主解析保持一致）。 */
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
+function readFileAsBase64(file: Blob) {
+  return new Promise<string>((resolve, reject) => {
     try {
       const reader = new FileReader();
       reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
@@ -24,7 +53,7 @@ function readFileAsBase64(file) {
   });
 }
 
-export function createNotifyActions(deps) {
+export function createNotifyActions(deps: NotifyActionsDeps) {
   const {
     t,
     bridge,
@@ -41,12 +70,13 @@ export function createNotifyActions(deps) {
   } = deps;
 
   // 通知页的状态反馈统一用顶部居中的 operation note（与插件页一致），不用底部 toast。
-  const notifyNote = (target, text, tone?) => {
-    if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
-    else setToast({ text });
+  const notifyNote = (target: unknown, text: unknown, tone?: unknown) => {
+    if (typeof showActionNote === 'function') {
+      showActionNote((target as Element | null) || null, text, tone as boolean | string | null | undefined);
+    } else setToast({ text });
   };
 
-  const updateNotify = (patch) => {
+  const updateNotify = (patch: Partial<NotifySettings>) => {
     const current = normalizeNotifySettings(boot && boot.state && boot.state.settings ? boot.state.settings.notifications : null);
     const next = normalizeNotifySettings({ ...current, ...patch });
 
@@ -56,7 +86,7 @@ export function createNotifyActions(deps) {
             ...previous,
             state: {
               ...previous.state,
-              settings: { ...((previous.state && previous.state.settings) || {}), notifications: next },
+              settings: { ...((previous.state && previous.state.settings) || {}), notifications: next } as KeeperSettings,
             },
           }
         : previous,
@@ -66,7 +96,7 @@ export function createNotifyActions(deps) {
     notifySaveTimerRef.current = setTimeout(() => {
       notifySaveTimerRef.current = null;
       bridge.api('saveSettings', { settings: { notifications: next } }).catch((error) => {
-        setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)) });
+        setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)) });
       });
     }, 220);
   };
@@ -87,7 +117,7 @@ export function createNotifyActions(deps) {
             ...previousBoot,
             state: {
               ...previousBoot.state,
-              settings: { ...((previousBoot.state && previousBoot.state.settings) || {}), notifications: defaults },
+              settings: { ...((previousBoot.state && previousBoot.state.settings) || {}), notifications: defaults } as KeeperSettings,
             },
           }
         : previousBoot,
@@ -97,11 +127,11 @@ export function createNotifyActions(deps) {
       await bridge.api('saveSettings', { settings: { notifications: defaults } });
       setToast({ text: t('notifyResetDone'), undoValue: { kind: 'notify', settings: previous } });
     } catch (error) {
-      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)) });
+      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)) });
     }
   };
 
-  const grantNotifications = async (event) => {
+  const grantNotifications = async (event: NotifyActionEventLike | null) => {
     setNotifyBusy(true);
 
     try {
@@ -114,7 +144,7 @@ export function createNotifyActions(deps) {
     }
   };
 
-  const recheckNotifications = (event) => {
+  const recheckNotifications = (event: NotifyActionEventLike | null) => {
     const next = notificationPermission();
     setNotifyPermission(next);
 
@@ -126,7 +156,7 @@ export function createNotifyActions(deps) {
     return next;
   };
 
-  const sendTestNotification = (event) => {
+  const sendTestNotification = (event: NotifyActionEventLike | null) => {
     const title = t('notifyTestTitle');
     const body = t('notifyTestBody');
     const delivered = showDesktopNotification(title, body, 'dsh-keeper-test', () => notifyOpenSession(''));
@@ -140,11 +170,11 @@ export function createNotifyActions(deps) {
     void playNotificationSound(bridge, 'done', { ...notifySettings, enabled: true, system: true, sound: 'system' });
   };
 
-  const previewNotifySound = (kind) => {
+  const previewNotifySound = (kind: string) => {
     void playNotificationSound(bridge, kind === 'error' || kind === 'stopped' ? 'error' : 'done', notifySettings);
   };
 
-  const pickNotifySound = (group) => {
+  const pickNotifySound = (group: string) => {
     pendingSoundGroupRef.current = group;
     const input = notifyFileRef.current;
     if (!input) return;
@@ -152,7 +182,7 @@ export function createNotifyActions(deps) {
     input.click();
   };
 
-  const uploadNotifySound = async (group, file) => {
+  const uploadNotifySound = async (group: string, file: File | null | undefined) => {
     if (!file) return;
 
     if (typeof file.size === 'number' && file.size > 2 * 1024 * 1024) {
@@ -177,14 +207,14 @@ export function createNotifyActions(deps) {
       });
     } catch (error) {
       setToast({
-        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)),
+        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)),
       });
     } finally {
       setNotifyBusy(false);
     }
   };
 
-  const clearNotifySound = async (group) => {
+  const clearNotifySound = async (group: string) => {
     setNotifyBusy(true);
 
     try {
@@ -194,7 +224,7 @@ export function createNotifyActions(deps) {
       notifyNote(null, t('notifySoundResetDone'));
     } catch (error) {
       setToast({
-        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (error && error.message ? error.message : String(error)),
+        text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)),
       });
     } finally {
       setNotifyBusy(false);

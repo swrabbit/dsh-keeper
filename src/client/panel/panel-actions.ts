@@ -4,21 +4,61 @@
  *
  * 原先是 MainPanel 内的一组闭包函数；搬成工厂后由 MainPanel 传入 deps 并解构返回值。
  */
-import { fmtBytes } from '../core/format.js';
+import { asRecord, fmtBytes } from '../core/format.js';
 import { AlertIcon, TrashIcon } from '../ui/icons.js';
+import type { Bootstrap } from '../../types/api-types.js';
+import type { SessionListRow } from '../views/sessions/sessions-tab.js';
+import type { TrashEntry } from '../../types/session.js';
+import type { KeeperSettings } from '../../types/state.js';
+import type { PanelConfirmState, PanelOutcomeState } from './panel-overlays.js';
+
+/** 撤销条里携带的三种回滚数据。 */
+export interface ToastUndoValue {
+  kind: 'restore' | 'unarchive' | 'notify';
+  ids?: string[];
+  settings?: unknown;
+}
+
+export interface PanelActionsBridge {
+  api(method: string, payload?: unknown): Promise<any>;
+  applyHide(hiddenPanels: string[], panels: unknown[]): void;
+}
+
+export interface PanelActionsDeps {
+  t: (key: string) => string;
+  bridge: PanelActionsBridge;
+  sessions: SessionListRow[];
+  trash: TrashEntry[];
+  trashSize: number;
+  blankSessions: SessionListRow[];
+  settings: KeeperSettings;
+  panels: unknown[];
+  toast: { undoValue?: ToastUndoValue } | null;
+  busy: boolean;
+  setHidden: (value: Set<string>) => void;
+  setSelected: (value: Set<string>) => void;
+  setConfirm: (value: PanelConfirmState | null) => void;
+  setOutcome: (value: PanelOutcomeState | null) => void;
+  setToast: (value: { text?: unknown; undoValue?: unknown } | null) => void;
+  setBusy: (value: boolean) => void;
+  setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
+  refresh: () => void;
+  showActionNote: (target: unknown, text: unknown, danger?: boolean) => void;
+}
 
 /** 把宿主返回的逐条错误折成「标题（id） - 消息」列表，用于结果页详情。 */
-function describeSessionErrors(errors, nameById) {
+function describeSessionErrors(errors: unknown, nameById: Record<string, string>) {
   return (Array.isArray(errors) ? errors : []).map((item) => {
-    const id = item && (item.sessionId || item.session_id || item.id);
-    const message = (item && (item.message || item.code)) || '';
-    const title = id && nameById ? nameById[id] : '';
+    const row = asRecord(item);
+    const id = row.sessionId || row.session_id || row.id;
+    const message = row.message || row.code || '';
+    const title = id && nameById ? nameById[String(id)] : '';
     const label = title ? `${title}（${id}）` : id;
     return label ? `${label} - ${message}` : String(message);
   });
 }
 
-export function createPanelActions(deps) {
+export function createPanelActions(deps: PanelActionsDeps) {
   const {
     t,
     bridge,
@@ -41,7 +81,7 @@ export function createPanelActions(deps) {
     showActionNote,
   } = deps;
 
-  const saveHidden = async (next) => {
+  const saveHidden = async (next: Set<string>) => {
     setHidden(next);
     bridge.applyHide([...next], panels);
     try {
@@ -50,19 +90,19 @@ export function createPanelActions(deps) {
       if (value?.state) setHidden(new Set(value.state.hiddenPanels ?? []));
       showActionNote(null, t('panelsSaved'));
     } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
       refresh();
     }
   };
 
-  const run = async (work) => {
+  const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
       const text = await work();
       if (text) setToast({ text });
       refresh();
     } catch (error) {
-      setToast({ text: error?.message || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
     } finally {
       setBusy(false);
     }
@@ -70,20 +110,20 @@ export function createPanelActions(deps) {
 
   // 插件页的操作反馈统一走顶部居中的 operation note（与设置页一致）：
   // 顶部正中缓慢下移、停留 3 秒、再淡出，而不是窗口底部的 toast。
-  const runNote = async (work) => {
+  const runNote = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
       const text = await work();
       if (text) showActionNote(null, text);
       refresh();
     } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
     } finally {
       setBusy(false);
     }
   };
 
-  const deleteSessionsFromList = (ids) => {
+  const deleteSessionsFromList = (ids: string[]) => {
     const mode = settings.deleteMode === 'delete' ? 'delete' : 'trash';
     const rows = sessions.filter((session) => ids.includes(session.id));
     const size = rows.reduce((sum, session) => sum + (Number(session.sizeBytes) || 0), 0);
@@ -112,7 +152,7 @@ export function createPanelActions(deps) {
       const runTrash = () =>
         run(async () => {
           const result = await bridge.api('deleteSessions', { sessionIds: ids, mode: 'trash' });
-          const done = (result?.done ?? []).map((item) => item.sessionId);
+          const done = (result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId);
           const errors = result?.errors ?? [];
           setSelected(new Set());
           if (errors.length > 0) {
@@ -163,7 +203,7 @@ export function createPanelActions(deps) {
     const runDelete = () =>
       run(async () => {
         const result = await bridge.api('deleteSessionsPermanently', { sessionIds: ids });
-        const done = (result?.done ?? []).map((item) => item.sessionId);
+        const done = (result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId);
         const errors = result?.errors ?? [];
         setSelected(new Set());
         if (errors.length > 0) {
@@ -200,10 +240,10 @@ export function createPanelActions(deps) {
     });
   };
 
-  const archiveSessions = (ids) =>
+  const archiveSessions = (ids: string[]) =>
     run(async () => {
       const result = await bridge.api('archiveSessions', { sessionIds: ids });
-      const done = (result?.done ?? []).map((item) => item.sessionId);
+      const done = (result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId);
       setSelected(new Set());
       if (done.length === 0) return '';
       setToast({
@@ -230,14 +270,14 @@ export function createPanelActions(deps) {
                   settings: {
                     ...((previous.state && previous.state.settings) || {}),
                     notifications: value.settings,
-                  },
+                  } as KeeperSettings,
                 },
               }
             : previous,
         );
         setToast({ text: t('notifyUndone') });
       } catch (error) {
-        setToast({ text: error?.message || String(error) });
+        setToast({ text: String(asRecord(error).message ?? '') || String(error) });
       } finally {
         setBusy(false);
       }
@@ -251,13 +291,13 @@ export function createPanelActions(deps) {
       setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
       refresh();
     } catch (error) {
-      setToast({ text: error?.message || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
     } finally {
       setBusy(false);
     }
   };
 
-  const restoreFromTrash = (ids) => {
+  const restoreFromTrash = (ids: string[]) => {
     const nameById = Object.fromEntries(
       trash
         .filter((entry) => ids.includes(entry.sessionId))
@@ -282,7 +322,7 @@ export function createPanelActions(deps) {
     });
   };
 
-  const purgeFromTrash = (ids) => {
+  const purgeFromTrash = (ids: string[]) => {
     const rows = trash.filter((entry) => ids.includes(entry.sessionId));
     const size = rows.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
     const workspaceNames = [
@@ -391,7 +431,9 @@ export function createPanelActions(deps) {
   const cleanBlank = () =>
     run(async () => {
       const result = await bridge.api('cleanBlankSessions', {});
-      const done = (result?.done ?? []).filter((item) => !item.detachedOnly).map((item) => item.sessionId);
+      const done = (result?.done ?? [])
+        .filter((item: { detachedOnly?: boolean }) => !item.detachedOnly)
+        .map((item: { sessionId?: string }) => item.sessionId);
       const errors = result?.errors ?? [];
       const nameById = Object.fromEntries(blankSessions.map((session) => [session.id, session.title || '']));
       if (errors.length > 0) {
