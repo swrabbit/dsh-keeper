@@ -3,7 +3,13 @@
  */
 import { React } from '../core/react.js';
 
-export function PanelIcon(props) {
+/** 图标统一入参：`size` 决定宽高（缺省按各图标自己的默认值），`className` 透传到 `svg`。 */
+export interface IconProps {
+  size?: number | string;
+  className?: string;
+}
+
+export function PanelIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -28,7 +34,7 @@ export function PanelIcon(props) {
     }),
   );
 }
-export function TrashEmptyIcon(props) {
+export function TrashEmptyIcon(props?: IconProps) {
   const size = Number(props?.size) || 40;
   return React.createElement(
     'svg',
@@ -50,7 +56,7 @@ export function TrashEmptyIcon(props) {
     React.createElement('path', { d: 'M13.8 10v6' }),
   );
 }
-export function ChevronDownIcon(props) {
+export function ChevronDownIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -69,7 +75,7 @@ export function ChevronDownIcon(props) {
     React.createElement('path', { d: 'M6 9.5l6 6 6-6' }),
   );
 }
-export function ArrowUpIcon(props) {
+export function ArrowUpIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -89,7 +95,7 @@ export function ArrowUpIcon(props) {
     React.createElement('path', { d: 'M6 11l6-6 6 6' }),
   );
 }
-export function MoonIcon(props) {
+export function MoonIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -108,7 +114,7 @@ export function MoonIcon(props) {
     React.createElement('path', { d: 'M20.7 13.1A8.6 8.6 0 1 1 10.9 3.3a6.7 6.7 0 0 0 9.8 9.8Z' }),
   );
 }
-export function BellOffIcon(props) {
+export function BellOffIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -130,7 +136,7 @@ export function BellOffIcon(props) {
     React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
   );
 }
-export function FolderOffIcon(props) {
+export function FolderOffIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -152,7 +158,7 @@ export function FolderOffIcon(props) {
     React.createElement('path', { d: 'M2 2l20 20' }),
   );
 }
-export function BellIcon(props) {
+export function BellIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -174,7 +180,7 @@ export function BellIcon(props) {
     React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
   );
 }
-export function BannerIcon(props) {
+export function BannerIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -194,7 +200,7 @@ export function BannerIcon(props) {
     React.createElement('path', { d: 'M3 9h18' }),
   );
 }
-export function SpeakerIcon(props) {
+export function SpeakerIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -215,7 +221,7 @@ export function SpeakerIcon(props) {
     React.createElement('path', { d: 'M18 6.5a7.8 7.8 0 0 1 0 11' }),
   );
 }
-export function ExternalLinkIcon(props) {
+export function ExternalLinkIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -236,7 +242,7 @@ export function ExternalLinkIcon(props) {
     React.createElement('path', { d: 'M18.5 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4.5' }),
   );
 }
-export function TrashIcon(props) {
+export function TrashIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -258,7 +264,7 @@ export function TrashIcon(props) {
     React.createElement('path', { d: 'M10 11v5M14 11v5' }),
   );
 }
-export function ShieldIcon(props) {
+export function ShieldIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -278,7 +284,7 @@ export function ShieldIcon(props) {
     React.createElement('path', { d: 'M9 11.6l2.1 2.1 4-4' }),
   );
 }
-export function SidebarIcon(props) {
+export function SidebarIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -298,7 +304,7 @@ export function SidebarIcon(props) {
     React.createElement('path', { d: 'M9 4.5v15' }),
   );
 }
-export function ExportFileIcon(props) {
+export function ExportFileIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -319,7 +325,7 @@ export function ExportFileIcon(props) {
     React.createElement('path', { d: 'M12 12.5v5.5M9.5 15.5L12 18l2.5-2.5' }),
   );
 }
-export function EraserIcon(props) {
+export function EraserIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -340,7 +346,7 @@ export function EraserIcon(props) {
     React.createElement('path', { d: 'M9.5 6.5l8 8' }),
   );
 }
-export function AlertIcon(props) {
+export function AlertIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -361,7 +367,7 @@ export function AlertIcon(props) {
     React.createElement('path', { d: 'M12 17.4v.1' }),
   );
 }
-export function FolderIcon(props) {
+export function FolderIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -380,7 +386,7 @@ export function FolderIcon(props) {
     React.createElement('path', { d: 'M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }),
   );
 }
-export function EyeIcon(props) {
+export function EyeIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -399,7 +405,7 @@ export function EyeIcon(props) {
     React.createElement('circle', { cx: '12', cy: '12', r: '2.6' }),
   );
 }
-export function KeyboardIcon(props) {
+export function KeyboardIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -419,10 +425,10 @@ export function KeyboardIcon(props) {
     React.createElement('path', { d: 'M6.6 10.3h.01M9.6 10.3h.01M12.6 10.3h.01M15.6 10.3h.01M17.4 10.3h.01M8 13.7h8' }),
   );
 }
-export function iconLabel(icon, text) {
+export function iconLabel(icon: unknown, text: unknown) {
   return React.createElement('span', { className: 'ss-fieldicon' }, icon, text);
 }
-export function PackageMinusIcon(props) {
+export function PackageMinusIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
     'svg',
@@ -444,7 +450,7 @@ export function PackageMinusIcon(props) {
     React.createElement('path', { d: 'M8 13.5h8', strokeWidth: 2 }),
   );
 }
-export function GearIcon(props) {
+export function GearIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -466,7 +472,7 @@ export function GearIcon(props) {
     }),
   );
 }
-export function MoreAppsIcon(props) {
+export function MoreAppsIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -486,7 +492,7 @@ export function MoreAppsIcon(props) {
     React.createElement('path', { d: 'M11.75 1.75v5M9.25 4.25h5' }),
   );
 }
-export function PinwheelIcon(props) {
+export function PinwheelIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -514,7 +520,7 @@ export function PinwheelIcon(props) {
     }),
   );
 }
-export function PlusIcon(props) {
+export function PlusIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
     'svg',
@@ -532,7 +538,7 @@ export function PlusIcon(props) {
     React.createElement('path', { d: 'M2 8H14' }),
   );
 }
-export function MenuCheckIcon(props) {
+export function MenuCheckIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
     'svg',
@@ -551,7 +557,7 @@ export function MenuCheckIcon(props) {
     React.createElement('path', { d: 'M5 12.5l4.5 4.5L19 7.5' }),
   );
 }
-export function CopyIcon(props) {
+export function CopyIcon(props?: IconProps) {
   const size = Number(props?.size) || 13;
   return React.createElement(
     'svg',
@@ -571,7 +577,7 @@ export function CopyIcon(props) {
     React.createElement('path', { d: 'M10.5 3.5H4.1A1.6 1.6 0 0 0 2.5 5.1v6.4' }),
   );
 }
-export function NoteIcon(props) {
+export function NoteIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
     'svg',
@@ -592,7 +598,7 @@ export function NoteIcon(props) {
     React.createElement('circle', { cx: 10.4, cy: 10.4, r: 1.8 }),
   );
 }
-export function PlayIcon(props) {
+export function PlayIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
     'svg',
@@ -611,7 +617,7 @@ export function PlayIcon(props) {
     React.createElement('path', { d: 'M5.4 3.6 12 8l-6.6 4.4z' }),
   );
 }
-export function BanIcon(props) {
+export function BanIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
     'svg',
@@ -631,7 +637,7 @@ export function BanIcon(props) {
     React.createElement('path', { d: 'M4.1 11.9 11.9 4.1' }),
   );
 }
-export function CheckCircleIcon(props) {
+export function CheckCircleIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
     'svg',
@@ -651,7 +657,7 @@ export function CheckCircleIcon(props) {
     React.createElement('path', { d: 'M5.4 8.2 7.3 10.1 10.7 6.5' }),
   );
 }
-export function UploadIcon(props) {
+export function UploadIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
     'svg',
@@ -672,7 +678,7 @@ export function UploadIcon(props) {
     React.createElement('path', { d: 'M3.2 10.2v2.1c0 .5.4.9.9.9h7.8c.5 0 .9-.4.9-.9v-2.1' }),
   );
 }
-export function ResetIcon(props) {
+export function ResetIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
     'svg',
@@ -692,7 +698,7 @@ export function ResetIcon(props) {
     React.createElement('path', { d: 'M2.8 2.9v3h3' }),
   );
 }
-export function SpinnerIcon(props) {
+export function SpinnerIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement('span', {
     className: 'ss-modalspin',
@@ -700,7 +706,7 @@ export function SpinnerIcon(props) {
     'aria-hidden': 'true',
   });
 }
-export function RefreshIcon(props) {
+export function RefreshIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -720,7 +726,7 @@ export function RefreshIcon(props) {
     React.createElement('path', { d: 'M21 3v5h-5' }),
   );
 }
-export function JumpIcon(props) {
+export function JumpIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -743,7 +749,7 @@ export function JumpIcon(props) {
     }),
   );
 }
-export function ChartIcon(props) {
+export function ChartIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',
@@ -765,7 +771,7 @@ export function ChartIcon(props) {
     React.createElement('path', { d: 'M22 20V8' }),
   );
 }
-export function SearchIcon(props) {
+export function SearchIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
     'svg',

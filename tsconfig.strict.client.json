@@ -9,6 +9,7 @@
     "src/types/**/*.ts",
     "src/types/**/*.d.ts",
     "src/client/core/**/*.ts",
-    "src/client/state/**/*.ts"
+    "src/client/state/**/*.ts",
+    "src/client/ui/icons.ts"
   ]
 }
