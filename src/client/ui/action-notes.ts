@@ -4,23 +4,45 @@
 export const ACTION_NOTE_MAX = 3;
 export const ACTION_NOTE_HEIGHT = 46;
 export const ACTION_NOTE_GAP = 8;
-export let actionNotes = [];
+/** 气泡色调：成功 / 警告 / 错误。 */
+export type ActionNoteTone = 'success' | 'warning' | 'error';
+
+/** 一条在屏气泡的运行时状态。 */
+export interface ActionNoteItem {
+  el: HTMLDivElement;
+  text: string;
+  tone: ActionNoteTone;
+  anchorTop: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  fadeTimer: ReturnType<typeof setTimeout> | null;
+  hidden: boolean;
+}
+
+/** 气泡落位结果：`mount` 是挂载父节点。 */
+export interface ActionNotePosition {
+  left: number;
+  top: number;
+  mount: Element;
+}
+
+export let actionNotes: ActionNoteItem[] = [];
 export const ACTION_NOTE_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7 5.5-5.6"/></svg>';
 export const ACTION_NOTE_WARNING = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.4"/><path d="M12 16.4v.1"/></svg>';
 export const ACTION_NOTE_ERROR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6"/><path d="M14.8 9.2l-5.6 5.6"/></svg>';
-export function actionNoteAnchor(target) {
-  let root = target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
+export function actionNoteAnchor(target?: Element | null): ActionNotePosition {
+  let root: Element | null =
+    target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
   if (!root && typeof document !== 'undefined') {
     root = document.querySelector('.ss-settings');
   }
-  let base = root;
+  let base: Element | null = root;
   // 插件页没有 .ss-settings 包裹层：以插件主页面根容器（.ss-root.ss-main）为锚点，
   // 即侧边栏右侧、标题栏下方的可视页面区域；入场从该区域顶边开始下移。
   if (!base && typeof document !== 'undefined') {
     base = document.querySelector('.ss-main') || document.querySelector('.ss-page.ss-page-main') || document.querySelector('.ss-page') || null;
   }
   if (root) {
-    let node = root.parentElement;
+    let node: Element | null = root.parentElement;
     while (node && node !== document.body) {
       try {
         const style = window.getComputedStyle(node);
@@ -58,32 +80,39 @@ export function layoutActionNotes() {
     item.el.style.top = `${top}px`;
   });
 }
-export function disposeActionNote(item) {
+/** 定时器句柄：`null` 表示未排。 */
+type NoteTimer = ReturnType<typeof setTimeout> | null;
+
+function clearNoteTimer(timer: NoteTimer): void {
+  if (timer !== null) clearTimeout(timer);
+}
+
+export function disposeActionNote(item?: ActionNoteItem | null): void {
   if (!item) return;
-  clearTimeout(item.timer);
-  clearTimeout(item.fadeTimer);
+  clearNoteTimer(item.timer);
+  clearNoteTimer(item.fadeTimer);
   if (item.el && item.el.parentNode) item.el.remove();
   actionNotes = actionNotes.filter((entry) => entry !== item);
 }
-export function hideActionNote(item) {
+export function hideActionNote(item?: ActionNoteItem | null): void {
   if (!item || item.hidden) return;
   item.hidden = true;
-  clearTimeout(item.timer);
-  clearTimeout(item.fadeTimer);
+  clearNoteTimer(item.timer);
+  clearNoteTimer(item.fadeTimer);
   item.el.classList.add('is-hiding');
   item.fadeTimer = setTimeout(() => {
     disposeActionNote(item);
     layoutActionNotes();
   }, 420);
 }
-export function showActionNote(target, text, tone) {
+export function showActionNote(target?: Element | null, text?: unknown, tone?: boolean | string | null): void {
   if (typeof document === 'undefined' || !document.body) return;
-  const level = tone === true ? 'error' : tone === 'warning' || tone === 'error' ? tone : 'success';
+  const level: ActionNoteTone = tone === true ? 'error' : tone === 'warning' || tone === 'error' ? tone : 'success';
   const message = String(text ?? '');
   const duplicate = actionNotes.find((item) => !item.hidden && item.text === message && item.tone === level);
   if (duplicate) {
-    clearTimeout(duplicate.timer);
-    clearTimeout(duplicate.fadeTimer);
+    clearNoteTimer(duplicate.timer);
+    clearNoteTimer(duplicate.fadeTimer);
     duplicate.el.classList.remove('is-hiding');
     duplicate.timer = setTimeout(() => hideActionNote(duplicate), 3000);
     return;
@@ -109,7 +138,7 @@ export function showActionNote(target, text, tone) {
   el.style.left = `${position.left}px`;
   el.style.top = `${top}px`;
   (position.mount || document.body).appendChild(el);
-  const item = { el, text: message, tone: level, anchorTop: position.top, timer: null, fadeTimer: null, hidden: false };
+  const item: ActionNoteItem = { el, text: message, tone: level, anchorTop: position.top, timer: null, fadeTimer: null, hidden: false };
   actionNotes.push(item);
   layoutActionNotes();
   void el.offsetWidth;

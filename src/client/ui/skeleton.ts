@@ -2,11 +2,27 @@
  * 骨架屏、Logo、图标错误边界与更新提示条。
  */
 import { React } from '../core/react.js';
-import { PanelIcon } from './icons.js';
+import { PanelIcon, type IconProps } from './icons.js';
 import { Tip } from './tip.js';
 
-export function UpdateBanner(props) {
-  const { t, rows, onClose, filtered, onShowAll } = props || {};
+/** 提示条里的一行：插件显示名 + 当前/最新版本。 */
+export interface UpdateBannerRow {
+  key?: string | number;
+  name: string;
+  current?: string | null;
+  latest?: string | null;
+}
+
+export interface UpdateBannerProps {
+  t: (key: string) => string;
+  rows?: UpdateBannerRow[];
+  filtered?: boolean;
+  onClose?: () => void;
+  onShowAll?: () => void;
+}
+
+export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => key }) {
+  const { t, rows, onClose, filtered, onShowAll } = props;
   const list = Array.isArray(rows) ? rows : [];
   const names = list.map((row) => row.name).join('、');
   const line = (filtered ? t('panelUpdatesShowing') : t('panelUpdatesBanner'))
@@ -52,7 +68,7 @@ export function UpdateBanner(props) {
             {
               type: 'button',
               className: 'ss-updatebannerlink',
-              onClick: (event) => {
+              onClick: (event: { stopPropagation(): void }) => {
                 event.stopPropagation();
                 onShowAll();
               },
@@ -67,7 +83,7 @@ export function UpdateBanner(props) {
           className: 'ss-updateclose',
           title: t('close'),
           'aria-label': t('close'),
-          onClick: (event) => {
+          onClick: (event: { stopPropagation(): void }) => {
             event.stopPropagation();
             if (onClose) onClose();
           },
@@ -77,11 +93,24 @@ export function UpdateBanner(props) {
     ),
   );
 }
-export let iconBoundary = null;
-export function getIconBoundary() {
+/** 错误边界实例：只暴露渲染与 state。 */
+export interface IconBoundaryInstance {
+  state: { failed: boolean };
+  props: { fallback?: unknown; children?: unknown };
+  render(): unknown;
+}
+
+/** 错误边界类：契约与 class 表达式一致。 */
+export type IconBoundaryClass = new (props: {
+  fallback?: unknown;
+  children?: unknown;
+}) => IconBoundaryInstance;
+
+export let iconBoundary: IconBoundaryClass | null = null;
+export function getIconBoundary(): IconBoundaryClass {
   if (!iconBoundary) {
-    iconBoundary = class extends React.Component {
-      constructor(inner) {
+    const Boundary = class extends React.Component {
+      constructor(inner: { fallback?: unknown; children?: unknown }) {
         super(inner);
         this.state = { failed: false };
       }
@@ -95,10 +124,12 @@ export function getIconBoundary() {
         return this.state.failed ? this.props.fallback : this.props.children;
       }
     };
+    // React 句柄是 any，类表达式的类型无法与接口对齐，这里只做一次边界断言。
+    iconBoundary = Boundary as unknown as IconBoundaryClass;
   }
   return iconBoundary;
 }
-export function Logo(props) {
+export function Logo(props?: IconProps) {
   const size = Number(props?.size) || 34;
   return React.createElement(
     'span',

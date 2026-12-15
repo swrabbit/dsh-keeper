@@ -5,7 +5,17 @@ import { React } from '../core/react.js';
 import { ChevronDownIcon, MenuCheckIcon } from './icons.js';
 import { Tip } from './tip.js';
 
-export function Switch(props) {
+export interface SwitchProps {
+  checked?: boolean;
+  label?: string;
+  disabled?: boolean;
+  title?: unknown;
+  onChange?: (next: boolean) => void;
+}
+
+export function Switch(props: SwitchProps) {
+  // 先取一份，避免闭包里对 props.onChange 的收窄失效。
+  const onChange = props.onChange;
   const button = React.createElement(
     'button',
     {
@@ -15,14 +25,22 @@ export function Switch(props) {
       'aria-label': props.label,
       className: 'ss-switch',
       disabled: props.disabled,
-      onClick: props.onChange ? () => props.onChange(!props.checked) : undefined,
+      onClick: onChange ? () => onChange(!props.checked) : undefined,
     },
     React.createElement('span', null),
   );
   if (!props.title) return button;
   return React.createElement(Tip, { text: props.title }, button);
 }
-export function Toast(props) {
+export interface ToastProps {
+  text?: unknown;
+  actionLabel?: unknown;
+  onAction?: () => void;
+  onMouseEnter?: (event: unknown) => void;
+  onMouseLeave?: (event: unknown) => void;
+}
+
+export function Toast(props: ToastProps) {
   return React.createElement(
     'div',
     {
@@ -47,13 +65,29 @@ export function Toast(props) {
       : null,
   );
 }
-export function MenuSelect(props) {
+/** 下拉选项：`id` 作为值与 React key，`label` 原样渲染。 */
+export interface MenuOption {
+  id: string | number;
+  label?: unknown;
+}
+
+export interface MenuSelectProps {
+  options?: MenuOption[];
+  value?: unknown;
+  className?: string;
+  ariaLabel?: string;
+  onChange?: (id: string | number) => void;
+}
+
+export function MenuSelect(props: MenuSelectProps) {
   const [open, setOpen] = React.useState(false);
+  // 同 Switch：闭包里只认本地这一份，收窄才不会丢。
+  const onPick = props.onChange;
   const options = Array.isArray(props.options) ? props.options : [];
   const current = options.find((option) => option.id === props.value) || options[0];
   React.useEffect(() => {
     if (!open) return undefined;
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -70,7 +104,7 @@ export function MenuSelect(props) {
         'aria-haspopup': 'menu',
         'aria-expanded': open ? 'true' : 'false',
         'aria-label': props.ariaLabel || (current ? current.label : ''),
-        onClick: () => setOpen((value) => !value),
+        onClick: () => setOpen((value: boolean) => !value),
       },
       current ? current.label : '',
       React.createElement(ChevronDownIcon, { size: 14, className: 'ss-menu-chevron' }),
@@ -92,7 +126,7 @@ export function MenuSelect(props) {
                 'aria-checked': option.id === props.value ? 'true' : 'false',
                 className: 'ss-menu-item',
                 onClick: () => {
-                  if (props.onChange) props.onChange(option.id);
+                  if (onPick) onPick(option.id);
                   setOpen(false);
                 },
               },
@@ -107,7 +141,13 @@ export function MenuSelect(props) {
   );
 }
 export const COLLAPSE_ANIM_MS = 280;
-export function Collapse(props) {
+
+export interface CollapseProps {
+  open?: boolean;
+  children?: unknown;
+}
+
+export function Collapse(props: CollapseProps) {
   const open = props.open === true;
   const contentRef = React.useRef(null);
   const timerRef = React.useRef(0);

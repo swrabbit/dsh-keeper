@@ -1,6 +1,12 @@
 /**
  * 另存文件：优先 File System Access API，回退 a[download]。
  */
+import { asRecord } from '../core/format.js';
+
+/** 另存动作集合：`content` 允许 Blob / Uint8Array / 任意可字符串化内容。 */
+export interface SaveFileDeps {
+  download(fileName: unknown, content: unknown, mime: unknown): Promise<boolean>;
+}
 
 /**
  * 仅做类型层面的转换，运行时原样返回。
@@ -19,11 +25,11 @@ function asBlobPart(view: Uint8Array): BlobPart {
  * 历史签名带一个 `bridge` 参数，函数体从未使用；原调用点就是无参调用，
  * 这里直接去掉参数，行为不变。
  */
-export function makeStyles() {
+export function makeStyles(): SaveFileDeps {
   return {
     async download(fileName, content, mime) {
-      const name = fileName || 'session';
-      const type = mime || 'application/octet-stream';
+      const name = String(fileName || 'session');
+      const type = String(mime || 'application/octet-stream');
       if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
         try {
           const handle = await window.showSaveFilePicker({ suggestedName: name });
@@ -34,10 +40,10 @@ export function makeStyles() {
           await writable.close();
           return true;
         } catch (error) {
-          if (error && error.name === 'AbortError') return false;
+          if (asRecord(error).name === 'AbortError') return false;
         }
       }
-      const blob = new Blob([content], { type });
+      const blob = new Blob([content as BlobPart], { type });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

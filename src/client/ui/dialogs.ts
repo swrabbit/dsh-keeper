@@ -5,7 +5,48 @@ import { cx } from '../core/format.js';
 import { React } from '../core/react.js';
 import { MenuCheckIcon } from './icons.js';
 
-export function ConfirmDialog(props) {
+/** 确认框里的一行条目：标题 + 右侧元信息。 */
+export interface ConfirmDialogItem {
+  key?: string | number;
+  title?: string;
+  meta?: string;
+}
+
+/** 确认框的折叠预览：前缀 + 条目名。 */
+export interface ConfirmDialogPreview {
+  prefix?: string;
+  items: string[];
+}
+
+/** 长时间任务的进度态：阶段名 + 已耗时 + 提示。 */
+export interface ConfirmDialogStatus {
+  label?: string;
+  elapsed?: string;
+  hint?: string | null;
+  warn?: boolean;
+}
+
+export interface ConfirmDialogProps {
+  t: (key: string) => string;
+  title?: string;
+  body?: unknown;
+  details?: unknown[] | null;
+  items?: ConfirmDialogItem[] | null;
+  preview?: ConfirmDialogPreview | null;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  icon?: unknown;
+  iconDanger?: boolean;
+  focusConfirm?: boolean;
+  onCancel: () => void;
+  onConfirm?: () => void;
+  busy?: boolean;
+  busyLabel?: string | null;
+  status?: ConfirmDialogStatus | null;
+}
+
+export function ConfirmDialog(props: ConfirmDialogProps) {
   const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel, status } = props;
   const [expanded, setExpanded] = React.useState(false);
   const cancelRef = React.useRef(null);
@@ -15,7 +56,7 @@ export function ConfirmDialog(props) {
     if (target && typeof target.focus === 'function') target.focus();
   }, [focusConfirm]);
   React.useEffect(() => {
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (busy) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -30,7 +71,7 @@ export function ConfirmDialog(props) {
     {
       className: 'ss-overlay',
       role: 'presentation',
-      onMouseDown: (event) => {
+      onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
         // While a task is running the backdrop must not dismiss the dialog by
         // accident; the dedicated "continue in background" button is the exit.
         if (event.target === event.currentTarget && !busy) onCancel();
@@ -117,7 +158,7 @@ export function ConfirmDialog(props) {
                         {
                           type: 'button',
                           className: 'ss-previewtoggle',
-                          onClick: () => setExpanded((value) => !value),
+                          onClick: () => setExpanded((value: boolean) => !value),
                         },
                         expanded ? t('previewCollapse') : t('previewExpand').replace('{n}', String(preview.items.length)),
                       )
@@ -147,7 +188,28 @@ export function ConfirmDialog(props) {
     ),
   );
 }
-export function ExportDialog(props) {
+/** 导出格式行：`id` 是格式值，两个 key 用来查文案。 */
+export interface ExportFormatRow {
+  id: string;
+  labelKey: string;
+  hintKey?: string;
+}
+
+export interface ExportDialogProps {
+  t: (key: string) => string;
+  formats: ExportFormatRow[];
+  format?: string | null;
+  fileName?: string;
+  title?: string | null;
+  hint?: string | null;
+  busy?: boolean;
+  onFormat: (id: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  onSetDefault: () => void;
+}
+
+export function ExportDialog(props: ExportDialogProps) {
   const { t, formats, format, fileName, onFormat, onCancel, onConfirm, onSetDefault, busy, title, hint } = props;
   const dialogTitle = title || t('exportDialogTitle');
   const dialogHint = hint || t('exportDialogHint');
@@ -156,7 +218,7 @@ export function ExportDialog(props) {
     if (cancelRef.current && typeof cancelRef.current.focus === 'function') cancelRef.current.focus();
   }, []);
   React.useEffect(() => {
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCancel();
@@ -170,7 +232,7 @@ export function ExportDialog(props) {
     {
       className: 'ss-overlay',
       role: 'presentation',
-      onMouseDown: (event) => {
+      onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
         if (event.target === event.currentTarget) onCancel();
       },
     },
@@ -208,7 +270,7 @@ export function ExportDialog(props) {
               'span',
               { className: 'ss-formatbody' },
               React.createElement('span', { className: 'ss-formatlabel' }, t(item.labelKey)),
-              React.createElement('span', { className: 'ss-formatext' }, t(item.hintKey)),
+              React.createElement('span', { className: 'ss-formatext' }, item.hintKey ? t(item.hintKey) : null),
             ),
             format === item.id ? React.createElement(MenuCheckIcon, { className: 'ss-formatcheck' }) : null,
           ),

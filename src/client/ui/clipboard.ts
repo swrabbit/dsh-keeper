@@ -1,7 +1,7 @@
 /**
  * 剪贴板：优先用 Clipboard API，失败回落 execCommand。
  */
-export function copyPlainText(text) {
+export function copyPlainText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       return navigator.clipboard.writeText(text).then(

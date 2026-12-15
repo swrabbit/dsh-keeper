@@ -5,7 +5,51 @@ import { React } from '../core/react.js';
 
 export const TIP_DELAY = 400;
 export const TIP_GAP = 10;
-export function computeTipLayout(anchorRect, bubble) {
+
+/** 气泡落位结果：`side` 表示贴在上方还是下方。 */
+export interface TipLayout {
+  left: number;
+  top: number;
+  side: 'top' | 'bottom';
+}
+
+/** 锚点矩形：DOM 的 `DOMRect` 直接满足。 */
+export interface TipAnchorRect {
+  left: number;
+  width: number;
+  top: number;
+  bottom: number;
+}
+
+/** 气泡节点只需 offset 尺寸。 */
+export interface TipBubble {
+  offsetWidth: number;
+  offsetHeight: number;
+}
+
+/** Tip 组件入参；`text` / `children` 原样透传，不做类型假设。 */
+export interface TipProps {
+  text?: unknown;
+  children?: unknown;
+  delay?: unknown;
+  muted?: unknown;
+  overflowOnly?: boolean;
+  followPointer?: boolean;
+  bubbleClass?: string;
+  bubbleContent?: unknown;
+}
+
+/** Tip 只读「当前目标」与指针坐标，DOM 的 MouseEvent / FocusEvent 都满足。 */
+interface TipEventLike {
+  currentTarget?: (Element & { dataset?: Record<string, string | undefined> }) | null;
+  clientX?: number;
+  clientY?: number;
+}
+
+export function computeTipLayout(
+  anchorRect: TipAnchorRect | null | undefined,
+  bubble: TipBubble | null | undefined,
+): TipLayout {
   const width = (bubble && bubble.offsetWidth) || 0;
   const height = (bubble && bubble.offsetHeight) || 0;
   const viewportWidth = (typeof window !== 'undefined' && window.innerWidth) || 0;
@@ -13,7 +57,7 @@ export function computeTipLayout(anchorRect, bubble) {
   const anchorX = anchorRect ? anchorRect.left + anchorRect.width / 2 : 0;
   let left = anchorX - width / 2;
   left = Math.max(8, Math.min(left, Math.max(8, viewportWidth - width - 8)));
-  let side = 'top';
+  let side: 'top' | 'bottom' = 'top';
   let top = anchorRect ? anchorRect.top - height - TIP_GAP : 0;
   if (top < 8) {
     side = 'bottom';
@@ -22,14 +66,17 @@ export function computeTipLayout(anchorRect, bubble) {
   top = Math.max(8, Math.min(top, Math.max(8, viewportHeight - height - 8)));
   return { left: Math.round(left), top: Math.round(top), side };
 }
-export function computePointerTipLayout(pointer, bubble) {
+export function computePointerTipLayout(
+  pointer: { x?: number; y?: number } | null | undefined,
+  bubble: TipBubble | null | undefined,
+): TipLayout {
   const width = (bubble && bubble.offsetWidth) || 0;
   const height = (bubble && bubble.offsetHeight) || 0;
   const viewportWidth = (typeof window !== 'undefined' && window.innerWidth) || 0;
   const viewportHeight = (typeof window !== 'undefined' && window.innerHeight) || 0;
   let left = (pointer && pointer.x ? pointer.x : 0) - width / 2;
   left = Math.max(8, Math.min(left, Math.max(8, viewportWidth - width - 8)));
-  let side = 'top';
+  let side: 'top' | 'bottom' = 'top';
   let top = (pointer && pointer.y ? pointer.y : 0) - height - TIP_GAP;
   if (top < 8) {
     side = 'bottom';
@@ -38,7 +85,7 @@ export function computePointerTipLayout(pointer, bubble) {
   top = Math.max(8, Math.min(top, Math.max(8, viewportHeight - height - 8)));
   return { left: Math.round(left), top: Math.round(top), side };
 }
-export function Tip(props) {
+export function Tip(props?: TipProps) {
   const text = props && props.text;
   const children = props && props.children;
   const delay = Number(props && props.delay) || TIP_DELAY;
@@ -60,7 +107,7 @@ export function Tip(props) {
   }, []);
 
   const show = React.useCallback(
-    (event) => {
+    (event: TipEventLike) => {
       const target = event && event.currentTarget;
       if (!text || !target) return;
       if (props && props.overflowOnly && target.scrollWidth <= target.clientWidth + 1) return;
@@ -78,7 +125,7 @@ export function Tip(props) {
   );
 
   const followPointer = React.useCallback(
-    (event) => {
+    (event: TipEventLike) => {
       if (!event || typeof event.clientX !== 'number') return;
       pointerRef.current = { x: event.clientX, y: event.clientY };
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -127,9 +174,9 @@ export function Tip(props) {
     onMouseEnter: show,
     onMouseMove: props && props.followPointer ? followPointer : undefined,
     onMouseLeave: hide,
-    onFocus: (event) => {
+    onFocus: (event: TipEventLike) => {
       const node = event && event.currentTarget;
-      if (node && node.dataset && node.dataset.tipSilent === 'true') return;
+      if (node && node.dataset?.tipSilent === 'true') return;
       if (node && typeof node.matches === 'function' && !node.matches(':focus-visible')) return;
       show(event);
     },

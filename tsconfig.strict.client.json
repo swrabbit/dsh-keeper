@@ -10,6 +10,7 @@
     "src/types/**/*.d.ts",
     "src/client/core/**/*.ts",
     "src/client/state/**/*.ts",
+    "src/client/ui/**/*.ts",
     "src/client/ui/icons.ts"
   ]
 }
