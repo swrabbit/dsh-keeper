@@ -8,17 +8,28 @@ import { fileURLToPath } from 'node:url';
 import { LEGACY_NS, NS } from '../shared/constants.js';
 import { TRANSLATIONS_FILE } from './constants.js';
 
-export const PACKAGE_META = readPackageMeta();
+/**
+ * 包元信息：只声明当前用到的字段，其余原样透传。
+ * 找不到 package.json 或解析失败时返回空对象，因此所有字段都是可选的。
+ */
+export interface PackageMeta {
+  name?: string;
+  version?: string;
+  engines?: { dsh?: string };
+  [key: string]: unknown;
+}
+
+export const PACKAGE_META: PackageMeta = readPackageMeta();
 export const ENGINE_RANGE = typeof PACKAGE_META?.engines?.dsh === 'string' ? PACKAGE_META.engines.dsh : '';
 /**
  * 从当前文件所在目录向上找 package.json。
  * 入口既可能在包根（开发/测试），也可能在 dist/（构建产物），不能写死相对层级。
  */
-export function readPackageMeta() {
+export function readPackageMeta(): PackageMeta {
   let dir = path.dirname(fileURLToPath(import.meta.url));
   for (let i = 0; i < 6; i += 1) {
     try {
-      const meta = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      const meta = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) as PackageMeta;
       if (meta && meta.name) return meta;
     } catch {
       /* 继续向上一层找 */
@@ -29,14 +40,14 @@ export function readPackageMeta() {
   }
   return {};
 }
-export function detectHostVersion() {
+export function detectHostVersion(): string {
   const fromEnv = process.env.DSH_VERSION || process.env.DSH_DESKTOP_VERSION || '';
   if (fromEnv && fromEnv.trim()) return fromEnv.trim();
   try {
     if (typeof process.resourcesPath === 'string' && process.resourcesPath) {
       const manifestPath = path.join(process.resourcesPath, 'app.asar', 'dsh', 'package.json');
       if (fs.existsSync(manifestPath)) {
-        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as { version?: unknown };
         if (typeof manifest?.version === 'string') return manifest.version;
       }
     }
@@ -47,21 +58,21 @@ export function detectHostVersion() {
 }
 /* ------------------------------------------------------------------ paths */
 
-export function dshHome() {
+export function dshHome(): string {
   const fromEnv = process.env.DSH_HOME;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(os.homedir(), '.dsh');
 }
-export function storagesDir() {
+export function storagesDir(): string {
   return path.join(dshHome(), 'storages');
 }
-export function dataDir() {
+export function dataDir(): string {
   return path.join(storagesDir(), NS);
 }
-export function legacyDataDir() {
+export function legacyDataDir(): string {
   return path.join(storagesDir(), LEGACY_NS);
 }
-export function copyMissingTree(from, to) {
+export function copyMissingTree(from: string, to: string): void {
   const stat = fs.statSync(from);
   if (stat.isDirectory()) {
     fs.mkdirSync(to, { recursive: true });
@@ -76,7 +87,7 @@ export function copyMissingTree(from, to) {
  * directory is left in place as a one-version rollback.
  */
 export const MIGRATION_MARKER = '.dsh-keeper-migrated';
-export function migrateLegacyData() {
+export function migrateLegacyData(): boolean {
   const target = dataDir();
   const legacy = legacyDataDir();
   if (path.resolve(target) === path.resolve(legacy)) return false;
@@ -90,39 +101,40 @@ export function migrateLegacyData() {
     fs.writeFileSync(path.join(target, MIGRATION_MARKER), `${new Date().toISOString()}\n`, 'utf8');
     return true;
   } catch (error) {
-    console.warn('[dsh-keeper] legacy data migration failed:', error?.message ?? error);
+    const detail = error instanceof Error ? error.message : error;
+    console.warn('[dsh-keeper] legacy data migration failed:', detail);
     return false;
   }
 }
-export function stateFile() {
+export function stateFile(): string {
   return path.join(dataDir(), 'state.json');
 }
-export function trashRoot() {
+export function trashRoot(): string {
   return path.join(dataDir(), 'trash');
 }
-export function soundsDir() {
+export function soundsDir(): string {
   return path.join(dataDir(), 'sounds');
 }
-export function workspaceFile() {
+export function workspaceFile(): string {
   return path.join(storagesDir(), 'workspace.json');
 }
-export function sessionsRoot() {
+export function sessionsRoot(): string {
   return path.join(dshHome(), 'sessions');
 }
 /* ------------------------------------------------------ profile patch layer */
 
-export function profileDir() {
+export function profileDir(): string {
   const fromEnv = process.env.DSH_PROFILE_DIR;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(dshHome(), 'profiles', 'desktop');
 }
-export function profilePatchFile() {
+export function profilePatchFile(): string {
   return path.join(profileDir(), 'cordis.patch.yml');
 }
-export function translationsFile() {
+export function translationsFile(): string {
   return path.join(dataDir(), TRANSLATIONS_FILE);
 }
-export const NOTIFY_DEBUG_PATH = () => path.join(dataDir(), 'notify-debug.log');
-export function backupDir() {
+export const NOTIFY_DEBUG_PATH = (): string => path.join(dataDir(), 'notify-debug.log');
+export function backupDir(): string {
   return path.join(dataDir(), 'backups');
 }

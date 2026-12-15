@@ -3,39 +3,46 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import type { KeeperState } from '../types/state.js';
 import { stateFile, workspaceFile } from './paths.js';
 import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeNotificationSettings, normalizeRowPreview } from '../shared/defaults.js';
 
+/**
+ * 把任意读入值收成对象：非对象（含 null / 数组以外的基本类型）一律当空对象。
+ * 读 state.json 与 workspace.json 都从这里进，避免每处各写一遍真值判断。
+ */
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
 /* ------------------------------------------------------------------- json */
 
-export function readJson(file, fallback) {
+export function readJson<T>(file: string, fallback: T): T {
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
   } catch {
     return fallback;
   }
 }
-export function writeJson(file, value) {
+export function writeJson(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
   fs.renameSync(tmp, file);
 }
 /** 抛出带 code 的错误：宿主 API 靠这个 code 让客户端分辨失败原因。 */
-export function fail(code, message) {
-  const error = new Error(message) as Error & { code?: string };
+export function fail(code: string, message: string): Error & { code: string } {
+  const error = new Error(message) as Error & { code: string };
   error.code = code;
   return error;
 }
 /* ------------------------------------------------------------------ state */
 
-export function readState() {
-  const raw = readJson(stateFile(), null);
-  const state = raw && typeof raw === 'object' ? raw : {};
-  const settings = state.settings && typeof state.settings === 'object' ? state.settings : {};
-  const hidden = Array.isArray(state.hiddenPanels)
-    ? state.hiddenPanels.filter((id) => typeof id === 'string' && id.length > 0 && id.length < 200)
-    : [];
+export function readState(): KeeperState {
+  const raw = asRecord(readJson<unknown>(stateFile(), null));
+  const settings = asRecord(raw.settings);
+  const hiddenRaw = Array.isArray(raw.hiddenPanels) ? (raw.hiddenPanels as unknown[]) : [];
+  const hidden = hiddenRaw.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length < 200);
   return {
     version: 1,
     hiddenPanels: [...new Set(hidden)],
@@ -47,11 +54,11 @@ export function readState() {
       notifications: normalizeNotificationSettings(settings.notifications),
       autoClean: normalizeAutoCleanSettings(settings.autoClean),
     },
-    updatedAt: typeof state.updatedAt === 'number' ? state.updatedAt : 0,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
   };
 }
-export function writeState(state) {
-  const next = {
+export function writeState(state: KeeperState): KeeperState {
+  const next: KeeperState = {
     version: 1,
     hiddenPanels: [...new Set(state.hiddenPanels ?? [])],
     settings: {
@@ -67,11 +74,15 @@ export function writeState(state) {
   writeJson(stateFile(), next);
   return next;
 }
-export function readRegistryState() {
-  const raw = readJson(workspaceFile(), null);
-  const global = raw && raw.global && typeof raw.global === 'object' ? raw.global : {};
-  const toSet = (value) =>
-    new Set(Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
+export interface RegistryState {
+  archived: Set<string>;
+  pinned: Set<string>;
+}
+export function readRegistryState(): RegistryState {
+  const raw = asRecord(readJson<unknown>(workspaceFile(), null));
+  const global = asRecord(raw.global);
+  const toSet = (value: unknown): Set<string> =>
+    new Set(Array.isArray(value) ? (value as unknown[]).filter((id): id is string => typeof id === 'string') : []);
   return {
     archived: toSet(global.archivedSessionIds),
     pinned: toSet(global.pinnedSessionIds),
@@ -79,7 +90,7 @@ export function readRegistryState() {
 }
 /* --------------------------------------------------------------- sessions */
 
-export function assertSessionId(id) {
+export function assertSessionId(id: unknown): string {
   if (typeof id !== 'string' || !/^session-[A-Za-z0-9_-]{1,120}$/.test(id)) {
     throw fail('BAD_SESSION_ID', `Invalid session id: ${String(id)}`);
   }

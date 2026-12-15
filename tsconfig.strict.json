@@ -8,6 +8,10 @@
   "include": [
     "src/shared/**/*.ts",
     "src/types/**/*.ts",
-    "src/types/**/*.d.ts"
+    "src/types/**/*.d.ts",
+    "src/host/constants.ts",
+    "src/host/paths.ts",
+    "src/host/patch.ts",
+    "src/host/state.ts"
   ]
 }

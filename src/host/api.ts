@@ -129,9 +129,10 @@ export function createApi(ctx) {
     clearTranslationCache: () => clearTranslationCache(),
     exportSession: (payload) => exportSession(ctx, payload),
     setHiddenPanels: async (payload) => {
-      const ids = Array.isArray(payload?.hiddenPanels)
-        ? payload.hiddenPanels.filter((id) => typeof id === 'string' && id.length > 0 && id.length < 200)
-        : [];
+      const hiddenRaw: unknown[] = Array.isArray(payload?.hiddenPanels) ? (payload.hiddenPanels as unknown[]) : [];
+      const ids: string[] = hiddenRaw.filter(
+        (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length < 200,
+      );
       const state = readState();
       state.hiddenPanels = [...new Set(ids)];
       const saved = writeState(state);

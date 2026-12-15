@@ -20,7 +20,7 @@ export const CJK_TEXT = /[\u3400-\u9fff]/;
  * DSH 内置模块与结构节点的中文名。模块名或官方中文名有变动时同步更新这里，
  * 未命中时Inventory 会回退到模块名本身。
  */
-export const BUILTIN_TITLES_ZH = {
+export const BUILTIN_TITLES_ZH: Record<string, string> = {
   'cordis:include': '插件包含节点',
   'cordis:group': '插件分组',
   'timer': '计时服务',

@@ -5,7 +5,22 @@ import fs from 'node:fs';
 import { LEGACY_BUNDLE } from '../shared/constants.js';
 import { profilePatchFile } from './paths.js';
 
-export function isSelfEntryId(value) {
+/** profile patch 里一条「纯 id + disabled: true」的禁用记录；`name` 缺省时为 null。 */
+export interface DisabledPatchRow {
+  id: string;
+  name: string | null;
+}
+
+/** profile patch 里一条把某插件置为 disabled 的记录，区分字面量开关与条件表达式。 */
+export interface ProfileOverrideRow {
+  id: string;
+  /** 字面量 `disabled: true/false` 的取值；条件表达式时为 null。 */
+  disabled: boolean | null;
+  /** 该块用 `!!js` 条件判断，取值只能在宿主侧求值，UI 不猜。 */
+  conditional: boolean;
+}
+
+export function isSelfEntryId(value: unknown): boolean {
   return typeof value === 'string' && (value.indexOf('dsh-keeper') !== -1 || value.indexOf(LEGACY_BUNDLE) !== -1);
 }
 export const PATCH_BLOCK_START = /^\s*-\s/;
@@ -18,7 +33,7 @@ export const PATCH_BLOCK_DISABLED = /^\s*disabled:\s*true\s*$/m;
  * `pluginManager.listPlugins()` can neither show nor re-enable them any more;
  * the profile patch layer is the only surviving record.
  */
-export function readDisabledPatches() {
+export function readDisabledPatches(): DisabledPatchRow[] {
   let text = '';
   try {
     text = fs.readFileSync(profilePatchFile(), 'utf8');
@@ -26,8 +41,8 @@ export function readDisabledPatches() {
     return [];
   }
   const lines = text.split(/\r?\n/);
-  const blocks = [];
-  let current = null;
+  const blocks: { lines: string[] }[] = [];
+  let current: { lines: string[] } | null = null;
   for (const line of lines) {
     if (PATCH_BLOCK_START.test(line) || line.trim() === '-') {
       if (current) blocks.push(current);
@@ -37,7 +52,7 @@ export function readDisabledPatches() {
     }
   }
   if (current) blocks.push(current);
-  const rows = [];
+  const rows: DisabledPatchRow[] = [];
   for (const block of blocks) {
     const body = block.lines.join('\n');
     if (!PATCH_BLOCK_DISABLED.test(body)) continue;
@@ -45,7 +60,7 @@ export function readDisabledPatches() {
     if (!idMatch) continue;
     const keys = block.lines
       .map((line) => line.match(/^\s{2,}([A-Za-z_][\w-]*):/))
-      .filter(Boolean)
+      .filter((match): match is RegExpMatchArray => match !== null)
       .map((match) => match[1]);
     if (keys.some((key) => key !== 'id' && key !== 'name' && key !== 'disabled')) continue;
     const nameMatch = block.lines.map((line) => line.match(PATCH_BLOCK_NAME)).find(Boolean);
@@ -58,7 +73,7 @@ export function readDisabledPatches() {
  * `disabled`, so the UI can tell a manual override from the installation default.
  * Conditional (`!!js`) patches are reported as conditional and never guessed.
  */
-export function readProfileOverrides() {
+export function readProfileOverrides(): ProfileOverrideRow[] {
   let text = '';
   try {
     text = fs.readFileSync(profilePatchFile(), 'utf8');
@@ -66,8 +81,8 @@ export function readProfileOverrides() {
     return [];
   }
   const lines = text.split(/\r?\n/);
-  const blocks = [];
-  let current = null;
+  const blocks: { lines: string[] }[] = [];
+  let current: { lines: string[] } | null = null;
   for (const line of lines) {
     if (PATCH_BLOCK_START.test(line) || line.trim() === '-') {
       if (current) blocks.push(current);
@@ -77,7 +92,7 @@ export function readProfileOverrides() {
     }
   }
   if (current) blocks.push(current);
-  const rows = [];
+  const rows: ProfileOverrideRow[] = [];
   for (const block of blocks) {
     const body = block.lines.join('\n');
     const idMatch = block.lines.map((line) => line.match(PATCH_BLOCK_ID)).find(Boolean);
@@ -94,7 +109,7 @@ export function readProfileOverrides() {
   return rows;
 }
 /** Remove one pure `- id / disabled: true` override so the Loader mounts it again. */
-export function enableDisabledPatch(patchId) {
+export function enableDisabledPatch(patchId: string): boolean {
   let text = '';
   try {
     text = fs.readFileSync(profilePatchFile(), 'utf8');
