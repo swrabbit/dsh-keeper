@@ -1,20 +1,98 @@
 /**
  * 宿主侧插件清单：读取已装插件、作用域分组、名称本地化。
  */
+import type {
+  LocalizedText,
+  PluginInventory,
+  PluginInventoryItem,
+  PluginPresetInfo,
+  PluginScope,
+} from '../types/plugin.js';
 import { BUILTIN_TITLES_ZH, CJK_TEXT } from './constants.js';
+import { asRecord } from './state.js';
 import { readDisabledPatches } from './patch.js';
 
 /* --------------------------------------------------------- plugin inventory */
 
-export const inventoryCache = { at: 0, value: null };
+export const inventoryCache: { at: number; value: PluginInventory | null } = { at: 0, value: null };
 export const INVENTORY_TTL = 30_000;
-export function normalizeModuleName(value) {
+
+/** 一个预设的摘要（清单里供筛选/标注用）。 */
+export interface PluginPresetSummary {
+  id: string;
+  name: string;
+  default: boolean;
+  broken: boolean;
+}
+
+/** 带作用域与预设归属的清单行，由 `readPluginScopes` 产出。 */
+export interface ScopedPluginItem extends PluginInventoryItem {
+  scopes: PluginScope[];
+  presets: PluginPresetInfo[];
+}
+
+/** 作用域接口的返回值。 */
+export interface PluginScopesResult {
+  supported: boolean;
+  presets: PluginPresetSummary[];
+  items: ScopedPluginItem[];
+  warning?: string;
+}
+
+/** 后缀匹配用的索引行：归一化名 → 中文标题与英文标题。 */
+export interface SuffixRow {
+  norm: string;
+  zh: string;
+  en: string | null;
+}
+
+/** 宿主 `pluginManager` 的最小形状。 */
+interface PluginManagerLike {
+  listPlugins(): Promise<unknown>;
+  listBundles?(): Promise<unknown>;
+}
+
+/** bundle 行合并后的一行元信息。 */
+interface PluginInfoRow {
+  version: string | null;
+  official: boolean;
+  availability: string | null;
+  removable: boolean;
+  source: string | null;
+  bundle: string | null;
+  title: LocalizedText | null;
+  titleEn: string | null;
+  titleZh: string | null;
+  description: LocalizedText | null;
+  icon: string | null;
+}
+
+/** 预设组合里的一行。 */
+interface PresetRow {
+  preset: PluginPresetSummary;
+  entryId: string | null;
+  moduleName: string;
+  enabled: boolean | 'conditional';
+  condition: string | null;
+  fiberState: string | null;
+}
+
+function asPluginManager(value: unknown): PluginManagerLike | null {
+  if (!value || typeof (value as { listPlugins?: unknown }).listPlugins !== 'function') return null;
+  return value as PluginManagerLike;
+}
+function asPresetsService(value: unknown): DshAgentPresets | null {
+  if (!value || typeof (value as { compositionInventory?: unknown }).compositionInventory !== 'function') return null;
+  return value as DshAgentPresets;
+}
+
+export function normalizeModuleName(value: unknown): string {
   return String(value ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 }
 /** `@deepseek-ai/cordis-plugin-timer` → `timer`；`@deepseek-ai/dsh-llm` → `llm`。 */
-export function shortModuleName(value) {
+export function shortModuleName(value: unknown): string {
   let name = String(value ?? '').trim();
   if (!name) return '';
   if (name.startsWith('@')) {
@@ -24,12 +102,16 @@ export function shortModuleName(value) {
   return name.replace(/^cordis-plugin-/, '').replace(/^dsh-/, '');
 }
 /** 取本地化标题：`language` 只是调用方的偏好，缺省时按默认顺序取。 */
-export function pickLocalized(value, language?) {
+export function pickLocalized(value: unknown, language?: string | null): string | null {
   if (!value) return null;
   if (typeof value === 'string') return value;
   if (typeof value !== 'object') return null;
-  const pick = (key) =>
-    key && typeof value[key] === 'string' && value[key] !== '' ? value[key] : null;
+  const table = value as Record<string, unknown>;
+  const pick = (key: string | null | undefined): string | null => {
+    if (!key) return null;
+    const text = table[key];
+    return typeof text === 'string' && text !== '' ? text : null;
+  };
   if (language) {
     const base = String(language).split('-')[0];
     const direct = pick(language) ?? pick(base) ?? pick(base.toLowerCase());
@@ -37,24 +119,25 @@ export function pickLocalized(value, language?) {
   }
   return (
     pick('en') ??
-    Object.values(value).find((entry) => typeof entry === 'string' && entry !== '') ??
+    Object.values(table).find((entry): entry is string => typeof entry === 'string' && entry !== '') ??
     null
   );
 }
-export function pickChinese(value) {
+export function pickChinese(value: unknown): string | null {
   if (!value) return null;
   if (typeof value === 'string') return CJK_TEXT.test(value) ? value : null;
   if (typeof value !== 'object') return null;
+  const table = value as Record<string, unknown>;
   for (const key of ['zh', 'zh-CN', 'zh-Hans', 'zh-Hant', 'zh-TW']) {
-    const text = value[key];
+    const text = table[key];
     if (typeof text === 'string' && text !== '') return text;
   }
-  const first = Object.values(value).find(
-    (entry) => typeof entry === 'string' && entry !== '' && CJK_TEXT.test(entry),
+  const first = Object.values(table).find(
+    (entry): entry is string => typeof entry === 'string' && entry !== '' && CJK_TEXT.test(entry),
   );
   return typeof first === 'string' ? first : null;
 }
-export function builtinTitleZh(moduleName) {
+export function builtinTitleZh(moduleName: unknown): string | null {
   if (typeof moduleName !== 'string' || moduleName === '') return null;
   return (
     BUILTIN_TITLES_ZH[moduleName] ??
@@ -65,9 +148,9 @@ export function builtinTitleZh(moduleName) {
     null
   );
 }
-export function uniqueSuffixTitle(index, key) {
+export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string; en: string | null } | null {
   if (!key || key.length < 3) return null;
-  const matches = new Map();
+  const matches = new Map<string, string | null>();
   for (const row of index) {
     if (!row.zh || row.norm === key) continue;
     if (!row.norm.endsWith(key) && !key.endsWith(row.norm)) continue;
@@ -82,19 +165,19 @@ export function uniqueSuffixTitle(index, key) {
  * the panel page can show versions, origins and load state next to each entry.
  * Read-only: nothing here changes enablement.
  */
-export async function readPluginInventory(ctx) {
+export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInventory> {
   const now = Date.now();
   if (inventoryCache.value && now - inventoryCache.at < INVENTORY_TTL) return inventoryCache.value;
-  const manager = typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined;
-  if (!manager || typeof manager.listPlugins !== 'function') {
-    const unsupported = { supported: false, reason: 'manager-missing', items: [] };
+  const manager = typeof ctx.get === 'function' ? asPluginManager(ctx.get('pluginManager')) : null;
+  if (!manager) {
+    const unsupported: PluginInventory = { supported: false, reason: 'manager-missing', items: [] };
     inventoryCache.at = now;
     inventoryCache.value = unsupported;
     return unsupported;
   }
-  let plugins = [];
-  let bundles = [];
-  let failure = null;
+  let plugins: unknown = [];
+  let bundles: unknown = [];
+  let failure: string | null = null;
   try {
     plugins = await manager.listPlugins();
   } catch (error) {
@@ -102,42 +185,54 @@ export async function readPluginInventory(ctx) {
     failure = error instanceof Error ? error.message : String(error);
   }
   try {
-    if (typeof manager.listBundles === 'function') bundles = await manager.listBundles();
+    const listBundles = manager.listBundles;
+    if (typeof listBundles === 'function') bundles = await listBundles.call(manager);
   } catch (error) {
     bundles = [];
     if (!failure) failure = error instanceof Error ? error.message : String(error);
   }
-  const byModule = new Map();
-  const rowsByRowId = new Map();
-  const suffixIndex = [];
-  for (const bundle of Array.isArray(bundles) ? bundles : []) {
-    const rows = Array.isArray(bundle?.rows) ? bundle.rows : [];
-    const bundleZh = pickChinese(bundle?.meta?.title);
-    const bundleNorm = normalizeModuleName(bundle?.name);
-    if (bundleZh && bundleNorm) suffixIndex.push({ norm: bundleNorm, zh: bundleZh, en: pickLocalized(bundle?.meta?.title) });
-    for (const row of rows) {
-      const key = normalizeModuleName(row?.moduleName);
+  const byModule = new Map<string, PluginInfoRow>();
+  const rowsByRowId = new Map<string, { info: PluginInfoRow; moduleName: string }>();
+  const suffixIndex: SuffixRow[] = [];
+  for (const bundleRaw of Array.isArray(bundles) ? bundles : []) {
+    const bundle = asRecord(bundleRaw);
+    const meta = asRecord(bundle.meta);
+    const rows = Array.isArray(bundle.rows) ? bundle.rows : [];
+    const bundleZh = pickChinese(meta.title);
+    const bundleNorm = normalizeModuleName(bundle.name);
+    if (bundleZh && bundleNorm) suffixIndex.push({ norm: bundleNorm, zh: bundleZh, en: pickLocalized(meta.title) });
+    for (const rowRaw of rows) {
+      const row = asRecord(rowRaw);
+      const rowMeta = asRecord(row.meta);
+      const key = normalizeModuleName(row.moduleName);
       if (!key) continue;
-      const shortKey = normalizeModuleName(shortModuleName(row?.moduleName));
-      const titleValue = row?.meta?.title ?? bundle?.meta?.title ?? null;
-      const descriptionValue = row?.meta?.description ?? bundle?.meta?.description ?? null;
+      const shortKey = normalizeModuleName(shortModuleName(row.moduleName));
+      const titleValue = rowMeta.title ?? meta.title ?? null;
+      const descriptionValue = rowMeta.description ?? meta.description ?? null;
       const zhTitle = pickChinese(titleValue) ?? bundleZh;
-      const info = {
+      const info: PluginInfoRow = {
         version: typeof bundle.version === 'string' ? bundle.version : null,
         official: bundle.official === true,
         availability: typeof bundle.availability === 'string' ? bundle.availability : null,
         removable: bundle.removable === true,
         source: typeof bundle.source === 'string' ? bundle.source : null,
         bundle: typeof bundle.name === 'string' ? bundle.name : null,
-        title: titleValue,
+        // 宿主原样透传的多语言表，按契约收窄；运行时值不变。
+        title: titleValue as LocalizedText | null,
         titleEn: pickLocalized(titleValue),
         titleZh: zhTitle,
-        description: descriptionValue,
-        icon: typeof row.meta?.icon === 'string' ? row.meta.icon : typeof bundle.meta?.icon === 'string' ? bundle.meta.icon : null,
+        description: descriptionValue as LocalizedText | null,
+        icon:
+          typeof rowMeta.icon === 'string' ? rowMeta.icon : typeof meta.icon === 'string' ? meta.icon : null,
       };
       byModule.set(key, info);
       if (shortKey && shortKey !== key && !byModule.has(shortKey)) byModule.set(shortKey, info);
-      if (typeof row?.rowId === 'string' && row.rowId) rowsByRowId.set(row.rowId, { info, moduleName: row.moduleName });
+      if (typeof row.rowId === 'string' && row.rowId) {
+        rowsByRowId.set(row.rowId, {
+          info,
+          moduleName: typeof row.moduleName === 'string' ? row.moduleName : '',
+        });
+      }
       if (zhTitle) {
         suffixIndex.push({ norm: key, zh: zhTitle, en: pickLocalized(titleValue) });
         if (shortKey && shortKey !== key) {
@@ -146,42 +241,49 @@ export async function readPluginInventory(ctx) {
       }
     }
   }
-  const items = (Array.isArray(plugins) ? plugins : []).map((entry) => {
-    const key = normalizeModuleName(entry?.moduleName);
-    const shortName = shortModuleName(entry?.moduleName) || String(entry?.moduleName ?? '');
-    const shortKey = normalizeModuleName(shortName);
-    const info = byModule.get(key) ?? (shortKey ? byModule.get(shortKey) : null) ?? null;
-    const suffixTitle = uniqueSuffixTitle(suffixIndex, key) ?? uniqueSuffixTitle(suffixIndex, shortKey);
-    const zhTitle =
-      info?.titleZh ??
-      builtinTitleZh(shortName) ??
-      builtinTitleZh(entry?.moduleName) ??
-      suffixTitle?.zh ??
-      null;
-    return {
-      entryId: typeof entry?.entryId === 'string' ? entry.entryId : null,
-      moduleName: typeof entry?.moduleName === 'string' ? entry.moduleName : null,
-      shortName,
-      key,
-      enabled: entry?.enabled === true,
-      fiberPhase: typeof entry?.fiberPhase === 'string' ? entry.fiberPhase : null,
-      readOnlyReason: typeof entry?.readOnlyReason === 'string' ? entry.readOnlyReason : null,
-      patchId: typeof entry?.patchId === 'string' ? entry.patchId : null,
-      version: info?.version ?? null,
-      official: info?.official ?? null,
-      availability: info?.availability ?? null,
-      removable: info?.removable ?? null,
-      source: info?.source ?? null,
-      bundle: info?.bundle ?? null,
-      title: info?.title ?? suffixTitle?.en ?? zhTitle ?? null,
-      titleZh: zhTitle,
-      description: info?.description ?? null,
-      icon: info?.icon ?? null,
-    };
-  });
-  const presentIds = new Set(items.map((item) => normalizeModuleName(item.entryId)).filter(Boolean));
-  const presentModules = new Set(items.map((item) => normalizeModuleName(item.moduleName)).filter(Boolean));
-  const ghosts = [];
+  const items: PluginInventoryItem[] = (Array.isArray(plugins) ? plugins : []).map(
+    (entryRaw): PluginInventoryItem => {
+      const entry = asRecord(entryRaw);
+      const key = normalizeModuleName(entry.moduleName);
+      const shortName = shortModuleName(entry.moduleName) || String(entry.moduleName ?? '');
+      const shortKey = normalizeModuleName(shortName);
+      const info = byModule.get(key) ?? (shortKey ? byModule.get(shortKey) : null) ?? null;
+      const suffixTitle = uniqueSuffixTitle(suffixIndex, key) ?? uniqueSuffixTitle(suffixIndex, shortKey);
+      const zhTitle =
+        info?.titleZh ??
+        builtinTitleZh(shortName) ??
+        builtinTitleZh(entry.moduleName) ??
+        suffixTitle?.zh ??
+        null;
+      return {
+        entryId: typeof entry.entryId === 'string' ? entry.entryId : null,
+        moduleName: typeof entry.moduleName === 'string' ? entry.moduleName : null,
+        shortName,
+        key,
+        enabled: entry.enabled === true,
+        fiberPhase: typeof entry.fiberPhase === 'string' ? entry.fiberPhase : null,
+        readOnlyReason: typeof entry.readOnlyReason === 'string' ? entry.readOnlyReason : null,
+        patchId: typeof entry.patchId === 'string' ? entry.patchId : null,
+        version: info?.version ?? null,
+        official: info?.official ?? null,
+        availability: info?.availability ?? null,
+        removable: info?.removable ?? null,
+        source: info?.source ?? null,
+        bundle: info?.bundle ?? null,
+        title: info?.title ?? suffixTitle?.en ?? zhTitle ?? null,
+        titleZh: zhTitle,
+        description: info?.description ?? null,
+        icon: info?.icon ?? null,
+      };
+    },
+  );
+  const presentIds = new Set(
+    items.map((item) => normalizeModuleName(item.entryId)).filter((key): key is string => Boolean(key)),
+  );
+  const presentModules = new Set(
+    items.map((item) => normalizeModuleName(item.moduleName)).filter((key): key is string => Boolean(key)),
+  );
+  const ghosts: PluginInventoryItem[] = [];
   for (const patch of readDisabledPatches()) {
     const idKey = normalizeModuleName(patch.id);
     if (!idKey || presentIds.has(idKey)) continue;
@@ -222,7 +324,7 @@ export async function readPluginInventory(ctx) {
     });
   }
   const allItems = items.concat(ghosts);
-  const value = failure
+  const value: PluginInventory = failure
     ? { supported: true, items: allItems, warning: failure }
     : { supported: true, items: allItems };
   inventoryCache.at = now;
@@ -236,85 +338,86 @@ export async function readPluginInventory(ctx) {
  * presets also declare). Read-only: preset rows are managed by the preset, not
  * by this plugin.
  */
-export const scopeCache = { at: 0, value: null };
+export const scopeCache: { at: number; value: PluginScopesResult | null } = { at: 0, value: null };
 export const SCOPE_TTL = 30_000;
-export async function readPluginScopes(ctx) {
+export async function readPluginScopes(ctx: DshHostCtx): Promise<PluginScopesResult> {
   const now = Date.now();
   if (scopeCache.value && now - scopeCache.at < SCOPE_TTL) return scopeCache.value;
   const inventory = await readPluginInventory(ctx);
-  const items = (Array.isArray(inventory.items) ? inventory.items : []).map((item) => ({
+  const items: ScopedPluginItem[] = (Array.isArray(inventory.items) ? inventory.items : []).map((item) => ({
     ...item,
-    scopes: ['global'],
-    presets: [],
+    scopes: ['global'] as PluginScope[],
+    presets: [] as PluginPresetInfo[],
   }));
-  const presetsService = typeof ctx.get === 'function' ? ctx.get('agentPresets') : undefined;
-  const supported = Boolean(
-    presetsService && typeof presetsService.compositionInventory === 'function',
-  );
-  let warning = typeof inventory.warning === 'string' ? inventory.warning : null;
-  const presets = [];
-  const presetRows = [];
-  if (supported) {
-    let compositions = [];
-    let registry = [];
+  const presetsService = typeof ctx.get === 'function' ? asPresetsService(ctx.get('agentPresets')) : null;
+  const supported = Boolean(presetsService);
+  let warning: string | null = typeof inventory.warning === 'string' ? inventory.warning : null;
+  const presets: PluginPresetSummary[] = [];
+  const presetRows: PresetRow[] = [];
+  if (presetsService) {
+    const loadCompositions = presetsService.compositionInventory;
+    const loadRegistry = presetsService.list;
+    let compositions: unknown = [];
+    let registry: unknown = [];
     try {
-      compositions = await presetsService.compositionInventory();
+      compositions = typeof loadCompositions === 'function' ? await loadCompositions.call(presetsService) : [];
     } catch (error) {
       warning = warning ?? (error instanceof Error ? error.message : String(error));
       compositions = [];
     }
     try {
-      if (typeof presetsService.list === 'function') registry = await presetsService.list();
+      registry = typeof loadRegistry === 'function' ? await loadRegistry.call(presetsService) : [];
     } catch {
       registry = [];
     }
-    const registryNames = new Map();
-    for (const row of Array.isArray(registry) ? registry : []) {
-      if (!row || typeof row.id !== 'string') continue;
+    const registryNames = new Map<string, string>();
+    for (const rowRaw of Array.isArray(registry) ? registry : []) {
+      const row = asRecord(rowRaw);
+      if (typeof row.id !== 'string') continue;
       registryNames.set(row.id, typeof row.name === 'string' && row.name ? row.name : row.id);
     }
-    for (const composition of Array.isArray(compositions) ? compositions : []) {
-      const id = typeof composition?.id === 'string' ? composition.id : null;
+    for (const compositionRaw of Array.isArray(compositions) ? compositions : []) {
+      const composition = asRecord(compositionRaw);
+      const id = typeof composition.id === 'string' ? composition.id : null;
       if (!id) continue;
       const name =
-        typeof composition?.name === 'string' && composition.name
-          ? composition.name
-          : (registryNames.get(id) ?? id);
-      const preset = {
+        typeof composition.name === 'string' && composition.name ? composition.name : (registryNames.get(id) ?? id);
+      const preset: PluginPresetSummary = {
         id,
         name,
-        default: composition?.isDefault === true,
-        broken: composition?.broken === true,
+        default: composition.isDefault === true,
+        broken: composition.broken === true,
       };
       presets.push(preset);
-      for (const row of Array.isArray(composition?.rows) ? composition.rows : []) {
-        const moduleName = typeof row?.moduleName === 'string' ? row.moduleName : '';
+      for (const rowRaw of Array.isArray(composition.rows) ? composition.rows : []) {
+        const row = asRecord(rowRaw);
+        const moduleName = typeof row.moduleName === 'string' ? row.moduleName : '';
         if (!moduleName) continue;
         presetRows.push({
           preset,
-          entryId: typeof row?.entryId === 'string' ? row.entryId : null,
+          entryId: typeof row.entryId === 'string' ? row.entryId : null,
           moduleName,
-          enabled: row?.enabled === true ? true : row?.enabled === 'conditional' ? 'conditional' : false,
-          condition: typeof row?.condition === 'string' ? row.condition : null,
-          fiberState: typeof row?.fiberState === 'string' ? row.fiberState : null,
+          enabled: row.enabled === true ? true : row.enabled === 'conditional' ? 'conditional' : false,
+          condition: typeof row.condition === 'string' ? row.condition : null,
+          fiberState: typeof row.fiberState === 'string' ? row.fiberState : null,
         });
       }
     }
   }
-  const byKey = new Map();
+  const byKey = new Map<string, ScopedPluginItem>();
   for (const item of items) {
     if (item.key) byKey.set(item.key, item);
     const shortKey = normalizeModuleName(item.shortName);
     if (shortKey && !byKey.has(shortKey)) byKey.set(shortKey, item);
   }
-  const presetInfo = (row) => ({
+  const presetInfo = (row: PresetRow): PluginPresetInfo => ({
     id: row.preset.id,
     name: row.preset.name,
     default: row.preset.default === true,
     enabled: row.enabled,
     condition: row.condition,
   });
-  const seenModules = new Set();
+  const seenModules = new Set<string>();
   for (const row of presetRows) {
     const key = normalizeModuleName(row.moduleName);
     if (!key) continue;
@@ -328,7 +431,7 @@ export async function readPluginScopes(ctx) {
   }
   // Preset-only rows (e.g. `persona`): synthesize inventory entries so the
   // list can label and filter them, marked read-only and unremovable.
-  const synthetic = new Map();
+  const synthetic = new Map<string, ScopedPluginItem>();
   for (const row of presetRows) {
     const key = normalizeModuleName(row.moduleName);
     if (!key || seenModules.has(key)) continue;
@@ -354,7 +457,7 @@ export async function readPluginScopes(ctx) {
         titleZh: null,
         description: null,
         icon: null,
-        scopes: ['session'],
+        scopes: ['session'] as PluginScope[],
         presets: [],
       };
       synthetic.set(key, item);
@@ -365,7 +468,7 @@ export async function readPluginScopes(ctx) {
     if (typeof row.entryId === 'string' && row.entryId && !item.entryId) item.entryId = row.entryId;
     seenModules.add(key);
   }
-  const value = {
+  const value: PluginScopesResult = {
     supported,
     presets,
     items: [...items, ...synthetic.values()],

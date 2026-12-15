@@ -73,3 +73,70 @@ interface DshCtx {
   sessions: Record<string, any>;
   uiWorkspace: Record<string, any>;
 }
+
+/* ------------------------------------------------------------------ 宿主侧 */
+
+/**
+ * 宿主插件 ctx：宿主没有官方类型包，这里只声明插件实际调用的成员。
+ * @unknown 方法缺失是常态（不同 DSH 版本服务不同），调用前一律先判 `typeof`。
+ */
+interface DshHostCtx {
+  get?(name: string): unknown;
+  workspaceRegistry: DshWorkspaceRegistry;
+  sessionController?: DshSessionController;
+}
+
+/** `workspaceRegistry` 里的一条工作区：会话清单 + 挂载/卸载。 */
+interface DshWorkspace {
+  id: string;
+  title?: string;
+  /** 工作区目录；宿主没给时为 undefined（回收站记录按空串兜底）。 */
+  path?: string;
+  sessionIds: string[];
+  detachSession(sessionId: string): Promise<unknown>;
+  attachSession(sessionId: string): Promise<unknown>;
+}
+
+/** 工作区注册表：按 id / 路径查，缺路径时可新建。 */
+interface DshWorkspaceRegistry {
+  list(): DshWorkspace[];
+  get(id: string): DshWorkspace | null;
+  resolveByPath(cwd: string): DshWorkspace | null;
+  create(cwd: string, title?: string): DshWorkspace;
+}
+
+/** 会话控制器：列运行态会话；0.2 时代还兼管「打开工作区路径」。 */
+interface DshSessionController {
+  list(options: Record<string, unknown>, signal: AbortSignal): Promise<{ items?: unknown[] }>;
+  openWorkspacePath?(options: { path: string }, signal: AbortSignal): Promise<{ opened?: boolean }>;
+  canOpenWorkspacePath?(): boolean;
+}
+
+/** DSH 0.3 起的桌面文件服务：把宿主路径交给系统文件管理器。 */
+interface DshDesktopFiles {
+  open?(options: { path: string; action: 'open' | 'reveal' }, signal: AbortSignal): Promise<{ opened?: boolean }>;
+  canOpen?(): boolean;
+}
+
+/** Agent 预设服务：预设注册表与组合清单。 */
+interface DshAgentPresets {
+  compositionInventory?(): Promise<unknown>;
+  list?(): Promise<unknown>;
+}
+
+/** 宿主 llm 服务：列出 provider / model，并以流式方式执行一次补全。 */
+interface DshLlmService {
+  listProviders?(): unknown;
+  listModels(providerId: string): Promise<unknown>;
+  stream(options: DshLlmStreamOptions): AsyncIterable<unknown>;
+}
+
+interface DshLlmStreamOptions {
+  provider: string;
+  model: string;
+  system: string;
+  messages: Array<{ role: string; content: Array<{ type: string; text: string }> }>;
+  temperature: number;
+  maxTokens: number;
+  signal: AbortSignal;
+}

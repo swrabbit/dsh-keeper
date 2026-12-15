@@ -12,6 +12,10 @@
     "src/host/constants.ts",
     "src/host/paths.ts",
     "src/host/patch.ts",
-    "src/host/state.ts"
+    "src/host/state.ts",
+    "src/host/notify-sound.ts",
+    "src/host/translate.ts",
+    "src/host/workspace.ts",
+    "src/host/plugins-inventory.ts"
   ]
 }

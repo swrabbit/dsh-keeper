@@ -14,12 +14,20 @@ export type PluginOriginKey = 'builtin' | 'official' | 'local' | 'preset' | 'thi
 /** 兼容性徽标色调。 */
 export type CompatTone = 'on' | 'off' | 'warn' | 'failed';
 
+/**
+ * 宿主可能给的本地化文本：要么已经是单一字符串，要么是 `{ zh: '…', en: '…' }` 多语言表。
+ * 清单行原样透传，由客户端 `pickLocalized()` 决定取哪一路。
+ */
+export type LocalizedText = string | Record<string, string>;
+
 /** 预设声明；`enabled` 为 `'conditional'` 表示按条件启用。 */
 export interface PluginPresetInfo {
   id: string;
   name: string;
   default?: boolean;
   enabled?: boolean | 'conditional';
+  /** `enabled: 'conditional'` 时宿主给出的条件表达式。 */
+  condition?: string | null;
 }
 
 /**
@@ -47,9 +55,12 @@ export interface PluginInventoryItem {
   removable: boolean | null;
   source: string | null;
   bundle: string | null;
-  title: string | null;
+  /** 原始标题：可能是字符串，也可能是宿主的多语言表。 */
+  title: LocalizedText | null;
+  /** 已选中的中文标题；没有中文时由客户端回退到 `title`。 */
   titleZh: string | null;
-  description: string | null;
+  /** 原始描述，形态同 `title`。 */
+  description: LocalizedText | null;
   icon: string | null;
   scopes?: PluginScope[];
   presets?: PluginPresetInfo[];
@@ -60,6 +71,8 @@ export interface PluginInventory {
   supported: boolean;
   items: PluginInventoryItem[];
   warning?: string;
+  /** `supported:false` 的原因，例如 `manager-missing`。 */
+  reason?: string;
 }
 
 /** 单个包的更新检查结果。 */

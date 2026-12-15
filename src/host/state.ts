@@ -11,7 +11,7 @@ import { normalizeAutoCleanSettings, normalizeExportFormat, normalizeNotificatio
  * 把任意读入值收成对象：非对象（含 null / 数组以外的基本类型）一律当空对象。
  * 读 state.json 与 workspace.json 都从这里进，避免每处各写一遍真值判断。
  */
-function asRecord(value: unknown): Record<string, unknown> {
+export function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
