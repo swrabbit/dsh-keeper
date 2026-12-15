@@ -44,6 +44,7 @@ function ensureRowPreviewEl(): HTMLElement | null {
   return el;
 }
 
+/** 收起行预览：清定时器与记住的行、会话，浮层只隐藏不销毁，下次直接复用。 */
 export function hideRowPreview(): void {
   if (rowPreviewTimer) {
     clearTimeout(rowPreviewTimer);
@@ -162,6 +163,7 @@ function fillRowPreview(
   el.appendChild(foot);
 }
 
+/** 预约行预览：先收起旧的，延迟到点后确认行还在文档里，再填充内容并定位。 */
 export function scheduleRowPreview(
   event: RowPreviewEventLike | null | undefined,
   session: RowPreviewSession,
@@ -189,6 +191,7 @@ export function scheduleRowPreview(
   }, wait);
 }
 
+/** 指针移动时更新坐标；浮层已可见就跟着挪。 */
 export function moveRowPreview(event: RowPreviewEventLike | null | undefined): void {
   if (!event) return;
   rowPreviewPointer = { x: event.clientX, y: event.clientY };

@@ -24,6 +24,7 @@ import type {
   QuickJumpTrashRow,
 } from './quick-jump-model.js';
 
+/** 快速跳转面板的注册 id，宿主按这个 id 唤起。 */
 export const QUICK_JUMP_ID = 'dsh-keeper.quickJump';
 
 /** 快速跳转用到的宿主桥：api 返回体随 method 变化，逐处断言交给调用点。 */
@@ -60,6 +61,7 @@ export function openPluginTarget(
   return opened;
 }
 
+/** 创建快速跳转弹窗：输入即筛会话、工作区、动作、回收站、插件与设置分区，回车执行、Esc 关闭。 */
 export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) {
   let root: HTMLElement | null = null;
   let input: HTMLInputElement | null = null;

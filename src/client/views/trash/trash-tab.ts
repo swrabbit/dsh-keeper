@@ -22,6 +22,7 @@ export interface TrashTabDeps {
   trashSize: number;
 }
 
+/** 回收站页：工具条汇总条数与体积，支持多选恢复、彻底删除与清空回收站。 */
 export function TrashTab(props: TrashTabDeps) {
   const { busy, emptyTrash, purgeFromTrash, restoreFromTrash, selected, setSelected, t, toggleSelect, trash, trashSize } = props;
   return (

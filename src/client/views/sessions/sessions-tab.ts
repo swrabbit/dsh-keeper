@@ -133,6 +133,7 @@ export const SORT_OPTIONS = [
 /** 分组展开/收起的高度过渡时长（毫秒），与 sessions.css 的过渡保持一致。 */
 export const GROUP_ANIM_MS = 280;
 
+/** 会话管理页：工具栏加分组的会话列表，支持多选与批量处理、排序切换和分组展开收起。 */
 export function SessionsTab(props: SessionsTabDeps) {
   const {
     t,

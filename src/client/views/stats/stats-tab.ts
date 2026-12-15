@@ -45,6 +45,7 @@ export interface StatsTabDeps {
   setStatsMetric: (value: string) => void;
 }
 
+/** 统计页：范围与工作区筛选、体积与消息两条指标切换，展示总量、按工作区排行与 Top10。 */
 export function StatsTab(props: StatsTabDeps) {
   const { t, sessions, stats, statsRange, setStatsRange, statsWorkspace, setStatsWorkspace, statsMetric, setStatsMetric } = props;
   const metricField = statsMetric === 'messages' ? 'messageCount' : 'sizeBytes';

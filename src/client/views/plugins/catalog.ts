@@ -55,6 +55,7 @@ export interface PluginCompatInfo {
   range: string;
 }
 
+/** 目录工厂入参：面板 id、首屏数据、语言、插件清单与三个筛选值。 */
 export interface PluginCatalogDeps {
   PANEL_ID: string;
   boot: unknown;
@@ -66,6 +67,7 @@ export interface PluginCatalogDeps {
   t: PluginTranslate;
 }
 
+/** 造一份插件目录：解析清单、归一化名字、按作用域与来源判定，并给出兼容徽标与更新阶段文案。 */
 export function createPluginCatalog(deps: PluginCatalogDeps) {
   const {
     PANEL_ID,

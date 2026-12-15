@@ -106,6 +106,7 @@ export interface SearchBodyDeps {
   openSessionSafe: (id: string) => void;
 }
 
+/** 内容搜索区：查询词、工作区、时间范围与角色筛选，结果按会话分组，可点开命中的会话。 */
 export function SearchBody(props: SearchBodyDeps) {
   const {
     t,

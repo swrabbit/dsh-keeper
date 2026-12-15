@@ -105,6 +105,7 @@ export interface PluginRowViewBridge {
   openPanel(id: string): void;
 }
 
+/** 行视图工厂入参：文案、清单、筛选值与各类 setter 全由外壳注入。 */
 export interface PluginRowViewDeps {
   BanIcon: unknown;
   DETAIL_ANIM_MS: number;
@@ -173,6 +174,7 @@ export interface PluginRowViewDeps {
   updatingKey: string | null;
 }
 
+/** 造插件行视图：行内标签与详情块、复制与描述翻译、启用与卸载的判定，以及检查更新和执行更新的流程。 */
 export function createPluginRowViews(deps: PluginRowViewDeps) {
   const {
     BanIcon,

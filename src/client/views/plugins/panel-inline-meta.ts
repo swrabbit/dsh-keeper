@@ -13,6 +13,7 @@ import type { PluginInventoryItem } from '../../../types/plugin.js';
 import type { PluginCatalog, PluginTranslate } from './catalog.js';
 import type { PluginClickEventLike, PluginRowView, PluginUpdatePhase } from './row-view.js';
 
+/** 行内元信息工厂入参：文案、来源与更新标签的取法，以及延迟取行视图的回调（避免与行视图互相 import 成环）。 */
 export interface PanelInlineMetaDeps {
   t: PluginTranslate;
   panelOrigin: PluginCatalog['panelOrigin'];
@@ -24,6 +25,7 @@ export interface PanelInlineMetaDeps {
   getRowView: () => PluginRowView | null;
 }
 
+/** 造行内元信息：平时是「版本 · 来源」一行；有更新时给可点的更新标签，更新中改成阶段与已耗时。 */
 export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
   const {
     t,

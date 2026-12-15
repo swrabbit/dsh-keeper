@@ -48,6 +48,7 @@ export interface PluginsTabBridge {
   hasForeignMoreRows?(): boolean;
 }
 
+/** 清单页工厂入参：状态与回调全部由外壳注入，工厂只保留原 MainPanel 的闭包语义。 */
 export interface PluginsTabDeps {
   DETAIL_ANIM_MS: number;
   MORE_PANEL_ID: string;
@@ -111,6 +112,7 @@ export interface PluginsTabDeps {
   updatesOnly: boolean;
 }
 
+/** 造清单页渲染：按筛选列插件行与面板行，带详情展开、更新横幅与「更多应用」入口。 */
 export function createPluginsTab(deps: PluginsTabDeps) {
   const {
     DETAIL_ANIM_MS,
