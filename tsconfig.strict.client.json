@@ -16,6 +16,9 @@
     "src/client/views/export-merge.ts",
     "src/client/views/backup.ts",
     "src/client/views/auto-clean.ts",
-    "src/client/views/settings.ts"
+    "src/client/views/settings.ts",
+    "src/client/views/notify/notify-tab.ts",
+    "src/client/views/notify/notify-audio.ts",
+    "src/client/views/notify/notifier.ts"
   ]
 }

@@ -1,13 +1,20 @@
 /**
  * 提示音：内置音色合成、自定义音频文件播放、浏览器自动播放解锁。
  */
+import { asRecord } from '../../core/format.js';
+import type { KeeperBridge } from '../../state/bridge.js';
 import { normalizeNotifySettings, notificationPermission, notifyDebug, notifySoundGroup } from './notify-policy.js';
 
-export let notifyAudio = null;
-export let notifyFileAudio = null;
+/** 本模块给 AudioContext 挂的共享主总线（限幅器）。 */
+interface NotifyAudio extends AudioContext {
+  __ssNotifyMaster?: GainNode;
+}
+
+export let notifyAudio: NotifyAudio | null = null;
+export let notifyFileAudio: HTMLAudioElement | null = null;
 export const NOTIFY_TONE_PEAK = 0.8;
 export let notifyAudioUnlocked = false;
-export function armNotifyAudioUnlock(audio) {
+export function armNotifyAudioUnlock(audio: NotifyAudio | null | undefined) {
   if (notifyAudioUnlocked || !audio) return;
   notifyAudioUnlocked = true;
   if (audio.state !== 'suspended' || typeof document === 'undefined') return;
@@ -21,7 +28,7 @@ export function armNotifyAudioUnlock(audio) {
   document.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('keydown', unlock, { once: true });
 }
-export function playNotifyTone(kind, volume) {
+export function playNotifyTone(kind: unknown, volume: unknown): boolean {
   try {
     const AudioCtor = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
     if (!AudioCtor) return false;
@@ -57,7 +64,7 @@ export function playNotifyTone(kind, volume) {
       // two-note motif (F4 → C4, 0.3s total) so an abnormal interruption is
       // audibly different even at low volume: darker register, downward motion.
       // This mirrors the "interrupted" cue of desktop agents.
-      const notes =
+      const notes: number[][] =
         kind === 'error' || kind === 'stopped'
           ? [[349.23, 0, 0.12], [261.63, 0.1, 0.2]]
           : [[660, 0, 0.26], [880, 0.14, 0.36]];
@@ -80,7 +87,14 @@ export function playNotifyTone(kind, volume) {
     return false;
   }
 }
-export function playToneNote(audio, destination, frequency, start, duration, peak) {
+export function playToneNote(
+  audio: BaseAudioContext,
+  destination: AudioNode,
+  frequency: number,
+  start: number,
+  duration: number,
+  peak: number,
+): void {
   const oscillator = audio.createOscillator();
   const gain = audio.createGain();
   oscillator.type = 'sine';
@@ -93,7 +107,11 @@ export function playToneNote(audio, destination, frequency, start, duration, pea
   oscillator.start(start);
   oscillator.stop(start + duration + 0.02);
 }
-export async function playNotificationSound(bridge, kind, settings) {
+export async function playNotificationSound(
+  bridge: KeeperBridge | null | undefined,
+  kind: unknown,
+  settings: unknown,
+): Promise<boolean> {
   const config = normalizeNotifySettings(settings);
   if (config.sound === 'none') return false;
   const group = notifySoundGroup(kind);
@@ -107,13 +125,13 @@ export async function playNotificationSound(bridge, kind, settings) {
   });
   if (entry && entry.name && bridge && typeof bridge.api === 'function') {
     try {
-      const result = await bridge.api('readNotificationSound', { kind: group });
-      const data = result && result.data ? result.data : '';
+      const result = asRecord(await bridge.api('readNotificationSound', { kind: group }));
+      const data = typeof result.data === 'string' ? result.data : '';
       if (data && typeof Audio !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
         const binary = atob(data);
         const bytes = new Uint8Array(binary.length);
         for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-        const blob = new Blob([bytes], { type: result.mime || 'audio/mpeg' });
+        const blob = new Blob([bytes], { type: typeof result.mime === 'string' ? result.mime : 'audio/mpeg' });
         const url = URL.createObjectURL(blob);
         if (!notifyFileAudio) notifyFileAudio = new Audio();
         notifyFileAudio.pause();

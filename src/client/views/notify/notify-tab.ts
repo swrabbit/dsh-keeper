@@ -3,15 +3,71 @@
  *
  * 只搬结构与交互，状态和动作仍由主面板持有，通过 props 传入。
  */
-import { fmtWhen } from '../../core/format.js';
+import { asRecord, fmtWhen } from '../../core/format.js';
 import { React } from '../../core/react.js';
 import { writeUiPrefs } from '../../state/prefs.js';
+import type { Bootstrap, BootstrapWorkspace } from '../../../types/api-types.js';
+import type { NotifySettings, SoundKind } from '../../../types/state.js';
 import { BannerIcon, BellIcon, BellOffIcon, ChevronDownIcon, ExternalLinkIcon, FolderOffIcon, MoonIcon, NoteIcon, PlayIcon, ResetIcon, SpeakerIcon, UploadIcon, iconLabel } from '../../ui/icons.js';
 import { Collapse, Switch } from '../../ui/primitives.js';
 import { Tip } from '../../ui/tip.js';
-import { clearNotifyLog, markNotifyLogRead, notifySettingsAreDefault, notifyUnreadCount, readNotifyLog, sweepNotifyLog } from '../../views/notify/notify-policy.js';
+import { clearNotifyLog, markNotifyLogRead, notifySettingsAreDefault, notifyUnreadCount, readNotifyLog, sweepNotifyLog, type NotifyLogRow } from '../../views/notify/notify-policy.js';
 
-export function NotifyTab(props) {
+/** 提交通知中心一条记录。 */
+type NotifyRow = NotifyLogRow;
+
+/** input/change 事件里用到的那点字段（React 事件由核心层透传，这里只取下需要的）。 */
+interface NotifyValueEvent {
+  target: { value: string };
+}
+interface NotifyCheckEvent {
+  target: { checked: boolean };
+}
+interface NotifyFileEvent {
+  target: { files: FileList | null };
+}
+
+export interface NotifyTabProps {
+  boot: Bootstrap | null;
+  clearNotifySound(group: SoundKind): void;
+  grantNotifications(event?: unknown): void;
+  handleNotifyScroll(event?: unknown): void;
+  notifyActionsRef: unknown;
+  notifyBusy: boolean;
+  notifyCollapsed: boolean;
+  notifyFileRef: unknown;
+  notifyHelpAnchorRef: unknown;
+  notifyHelpOpen: boolean;
+  notifyHint: { key: string; text: string } | null;
+  notifyLog: NotifyRow[];
+  notifyLogRef: unknown;
+  notifyPermission: string;
+  notifySettings: NotifySettings;
+  notifyShown: number;
+  openSessionSafe(sessionId: unknown): void;
+  pendingSoundGroupRef: { current: SoundKind };
+  pickNotifySound(group: SoundKind): void;
+  previewNotifySound(kind: string): void;
+  recheckNotifications(): void;
+  resetNotify(): void;
+  sendTestNotification(event?: unknown): void;
+  setConfirm(value: Record<string, unknown> | null): void;
+  setNotifyCollapsed(next: boolean): void;
+  setNotifyHelpOpen(value: boolean | ((open: boolean) => boolean)): void;
+  setNotifyLog(list: NotifyRow[]): void;
+  setNotifyVisible(count: number): void;
+  t: (key: string) => string;
+  updateNotify(patch: Record<string, unknown>): void;
+  uploadNotifySound(group: SoundKind, file: File | undefined): void;
+}
+
+/** 工作区显示名：宿主快照里标题字段随版本变过，取到哪个用哪个。 */
+function notifyWorkspaceLabel(workspace: BootstrapWorkspace): string {
+  const row = asRecord(workspace);
+  return String(row.title || row.name || row.id || '');
+}
+
+export function NotifyTab(props: NotifyTabProps) {
   const {
     boot,
     clearNotifySound,
@@ -69,7 +125,7 @@ export function NotifyTab(props) {
   // at least one option differs from the defaults.
   const notifyDefaults = notifySettingsAreDefault(notifySettings);
   const quiet = notifySettings.quiet || { enabled: false, start: '22:00', end: '08:00' };
-  const row = (label, hint, control, style?) =>
+  const row = (label: unknown, hint: unknown, control: unknown, style?: Record<string, unknown>) =>
     React.createElement(
       'div',
       { className: 'ss-field', style },
@@ -81,50 +137,56 @@ export function NotifyTab(props) {
       ),
       control,
     );
-  const toggle = (key, label, hint, locked, checkedOverride) =>
+  const toggle = (key: string, label: unknown, hint: unknown, locked: unknown, checkedOverride: unknown) =>
     row(
       label,
       hint,
       React.createElement(Switch, {
         checked:
-          typeof checkedOverride === 'boolean' ? checkedOverride : notifySettings[key] === true,
+          typeof checkedOverride === 'boolean' ? checkedOverride : asRecord(notifySettings)[key] === true,
         label,
         disabled: notifyBusy || locked === true,
         title: hint,
-        onChange: (value) => updateNotify({ [key]: value }),
+        onChange: (value: boolean) => updateNotify({ [key]: value }),
       }),
     );
   // Like `toggle`, but the hint stays visible text only and the switch gets
   // no tooltip (used by rows whose explanation is already self-explanatory).
-  const togglePlain = (key, label, hint, locked, checkedOverride) =>
+  const togglePlain = (key: string, label: unknown, hint: unknown, locked: unknown, checkedOverride: unknown) =>
     row(
       label,
       hint,
       React.createElement(Switch, {
         checked:
-          typeof checkedOverride === 'boolean' ? checkedOverride : notifySettings[key] === true,
+          typeof checkedOverride === 'boolean' ? checkedOverride : asRecord(notifySettings)[key] === true,
         label,
         disabled: notifyBusy || locked === true,
-        onChange: (value) => updateNotify({ [key]: value }),
+        onChange: (value: boolean) => updateNotify({ [key]: value }),
       }),
     );
   // Like `toggle`, but keeps the explanation as visible text instead of a
   // tooltip (used when the row already renders its own description). The
   // master switch passes its own onChange because it aggregates both channels.
-  const toggleText = (key, label, hint, onChange) =>
+  const toggleText = (key: string, label: unknown, hint: unknown, onChange?: (value: boolean) => void) =>
     row(
       label,
       hint,
       React.createElement(Switch, {
-        checked: notifySettings[key] === true,
+        checked: asRecord(notifySettings)[key] === true,
         label,
         disabled: notifyBusy,
-        onChange: onChange || ((value) => updateNotify({ [key]: value })),
+        onChange: onChange || ((value: boolean) => updateNotify({ [key]: value })),
       }),
     );
   // Channel switches sit stacked at the right edge of the "提醒方式" row:
   // label on the left of each switch, both switches right-aligned together.
-  const channelSwitch = (checked, label, hint, onChange, icon) =>
+  const channelSwitch = (
+    checked: boolean,
+    label: unknown,
+    hint: unknown,
+    onChange: (value: boolean) => void,
+    icon: unknown,
+  ) =>
     React.createElement(
       'div',
       { className: 'ss-channel' },
@@ -140,7 +202,7 @@ export function NotifyTab(props) {
   // The master switch is the aggregate of the two channels: turning it off
   // clears both, turning it on restores the last non-empty combination, and
   // the last channel going off flips it off (normalize keeps that invariant).
-  const setMaster = (on) => {
+  const setMaster = (on: boolean) => {
     if (!on) {
       updateNotify({ enabled: false, system: false, sound: 'none' });
       return;
@@ -148,7 +210,7 @@ export function NotifyTab(props) {
     const last = notifySettings.lastChannels;
     updateNotify({ enabled: true, system: last.banner, sound: last.sound ? 'system' : 'none' });
   };
-  const setChannel = (field, value) => {
+  const setChannel = (field: 'banner' | 'sound', value: boolean) => {
     const banner = field === 'banner' ? value : notifySettings.system;
     const soundOn = field === 'sound' ? value : notifySettings.sound !== 'none';
     const anyOn = banner || soundOn;
@@ -163,17 +225,17 @@ export function NotifyTab(props) {
     notifySettings.system,
     t('notifyChannelBanner'),
     t('notifySystemHint'),
-    (value) => setChannel('banner', value),
+    (value: boolean) => setChannel('banner', value),
     React.createElement(BannerIcon),
   );
   const soundChannel = channelSwitch(
     notifySettings.sound !== 'none',
     t('notifyChannelSound'),
     t('notifySoundHint'),
-    (value) => setChannel('sound', value),
+    (value: boolean) => setChannel('sound', value),
     React.createElement(SpeakerIcon),
   );
-  const soundRow = (group, label) => {
+  const soundRow = (group: SoundKind, label: unknown) => {
     const entry = notifySettings.sounds[group] || { name: '' };
     const subtitle = entry.name ? entry.name : t('notifySoundDefault');
     return React.createElement(
@@ -299,7 +361,7 @@ export function NotifyTab(props) {
           checked: notifySettings.recordEnabled !== false,
           label: t('notifyRecordLabel'),
           disabled: notifyBusy,
-          onChange: (value) => updateNotify({ recordEnabled: value }),
+          onChange: (value: boolean) => updateNotify({ recordEnabled: value }),
         }),
       ),
       React.createElement(
@@ -485,14 +547,14 @@ export function NotifyTab(props) {
           permission === 'granted'
             ? React.createElement(
                 'button',
-                { type: 'button', className: 'ss-btn quiet', onClick: (event) => sendTestNotification(event) },
+                { type: 'button', className: 'ss-btn quiet', onClick: (event: unknown) => sendTestNotification(event) },
                 t('notifyTestShort'),
               )
             : null,
           permission === 'default'
             ? React.createElement(
                 'button',
-                { type: 'button', className: 'ss-btn', disabled: notifyBusy, onClick: (event) => grantNotifications(event) },
+                { type: 'button', className: 'ss-btn', disabled: notifyBusy, onClick: (event: unknown) => grantNotifications(event) },
                 t('notifyRequestPermission'),
               )
             : null,
@@ -545,7 +607,7 @@ export function NotifyTab(props) {
               step: 1,
               value: notifySettings.volume,
               disabled: notifyBusy,
-              onChange: (event) => updateNotify({ volume: Number(event.target.value) }),
+              onChange: (event: NotifyValueEvent) => updateNotify({ volume: Number(event.target.value) }),
             }),
             React.createElement('input', {
               type: 'number',
@@ -555,7 +617,7 @@ export function NotifyTab(props) {
               step: 1,
               value: notifySettings.volume,
               disabled: notifyBusy,
-              onChange: (event) => {
+              onChange: (event: NotifyValueEvent) => {
                 const next = Number(event.target.value);
                 updateNotify({
                   volume: Number.isFinite(next) ? Math.max(0, Math.min(100, Math.round(next))) : 100,
@@ -589,7 +651,7 @@ export function NotifyTab(props) {
             checked: notifySettings.enabled && notifySettings.openOnClick,
             label: t('notifyOpenOnClick'),
             disabled: notifyBusy,
-            onChange: (value) => updateNotify({ openOnClick: value }),
+            onChange: (value: boolean) => updateNotify({ openOnClick: value }),
           }),
         ),
       ),
@@ -610,7 +672,7 @@ export function NotifyTab(props) {
           checked: quiet.enabled,
           label: t('quietEnabled'),
           disabled: notifyBusy,
-          onChange: (value) => updateNotify({ quiet: { ...quiet, enabled: value } }),
+          onChange: (value: boolean) => updateNotify({ quiet: { ...quiet, enabled: value } }),
         }),
         { borderBottom: 'none', paddingBottom: '6px' },
       ),
@@ -628,7 +690,7 @@ export function NotifyTab(props) {
               type: 'time',
               value: quiet.start,
               disabled: notifyBusy,
-              onChange: (event) => updateNotify({ quiet: { ...quiet, start: event.target.value } }),
+              onChange: (event: NotifyValueEvent) => updateNotify({ quiet: { ...quiet, start: event.target.value } }),
             }),
           ),
           React.createElement(
@@ -639,7 +701,7 @@ export function NotifyTab(props) {
               type: 'time',
               value: quiet.end,
               disabled: notifyBusy,
-              onChange: (event) => updateNotify({ quiet: { ...quiet, end: event.target.value } }),
+              onChange: (event: NotifyValueEvent) => updateNotify({ quiet: { ...quiet, end: event.target.value } }),
             }),
           ),
         ),
@@ -657,7 +719,7 @@ export function NotifyTab(props) {
           checked: notifySettings.muteDone === true,
           label: t('muteDone'),
           disabled: notifyBusy,
-          onChange: (value) => updateNotify({ muteDone: value }),
+          onChange: (value: boolean) => updateNotify({ muteDone: value }),
         }),
       ),
       row(
@@ -676,7 +738,7 @@ export function NotifyTab(props) {
         : React.createElement(
             'div',
             { className: 'ss-mutelist' },
-            (boot.workspaces || []).map((workspace) =>
+            ((boot && boot.workspaces) || []).map((workspace) =>
               React.createElement(
                 'label',
                 { key: workspace.id, className: 'ss-muteworkspace' },
@@ -684,14 +746,14 @@ export function NotifyTab(props) {
                   type: 'checkbox',
                   checked: notifySettings.mutedWorkspaces.includes(workspace.id),
                   disabled: notifyBusy,
-                  onChange: (event) => {
+                  onChange: (event: NotifyCheckEvent) => {
                     const set = new Set(notifySettings.mutedWorkspaces);
                     if (event.target.checked) set.add(workspace.id);
                     else set.delete(workspace.id);
                     updateNotify({ mutedWorkspaces: [...set] });
                   },
                 }),
-                workspace.title || workspace.name || workspace.id,
+                notifyWorkspaceLabel(workspace),
               ),
             ),
           ),
@@ -710,9 +772,9 @@ export function NotifyTab(props) {
       accept: 'audio/mpeg,audio/wav,audio/ogg',
       ref: notifyFileRef,
       style: { display: 'none' },
-      onChange: (event) => {
+      onChange: (event: NotifyFileEvent) => {
         const file = event.target.files && event.target.files[0];
-        void uploadNotifySound(pendingSoundGroupRef.current, file);
+        void uploadNotifySound(pendingSoundGroupRef.current, file || undefined);
       },
     }),
   );

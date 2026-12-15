@@ -4,16 +4,35 @@
  * 提醒循环必须活在主面板之外：主面板只在 DSH Keeper 页面打开时挂载，
  * 但用户在其他对话里聊天时提醒也要照常到达，所以整个页面生命周期只跑一个循环。
  */
+import { asRecord } from '../../core/format.js';
+import type { KeeperBridge } from '../../state/bridge.js';
 import { readNotifyLog, markNotifyLogRead, readNotifyCursor, writeNotifyCursor, readNotifyEpoch, writeNotifyEpoch, notificationPermission, notifyDebug, normalizeNotifySettings, sweepNotifyLog, notifyItemMuted, truncateNotifyText, appendNotifyLog } from './notify-policy.js';
 import { playNotificationSound } from './notify-audio.js';
 import { showActionNote } from '../../ui/action-notes.js';
 
-export function showDesktopNotification(title, body, tag, onClick) {
+/** 文案取值函数（由视图注入，只用到「键 → 文本」这一层）。 */
+type NotifyTranslate = (key: string) => string;
+
+/** 提醒循环用到的宿主桥接：除基础 api 外，点击通知要能打开会话。 */
+interface NotifierBridge extends KeeperBridge {
+  openSession?(sessionId: string): void;
+}
+
+export function showDesktopNotification(
+  title: string,
+  body: unknown,
+  tag: unknown,
+  onClick: (() => void) | null | undefined,
+): boolean {
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
     // Windows shows its own toast sound by default; we play our own cue, so the
     // native one must stay silent to avoid two sounds at once.
-    const notification = new Notification(title, { body: body || '', tag: tag || undefined, silent: true });
+    const notification = new Notification(title, {
+      body: typeof body === 'string' ? body : '',
+      tag: typeof tag === 'string' ? tag : undefined,
+      silent: true,
+    });
     notification.onclick = () => {
       try {
         if (typeof window !== 'undefined' && typeof window.focus === 'function') window.focus();
@@ -54,21 +73,31 @@ interface NotifySessionRow {
   retainedBy?: { mainView?: number };
 }
 
-function notifySessionRows(ctx): NotifySessionRow[] {
+/** 通知判定用到的注意力快照。 */
+interface NotifyAttention {
+  focused: boolean;
+  visible: boolean;
+  conversation: boolean;
+  sessionId: string;
+}
+
+function notifySessionRows(ctx: unknown): NotifySessionRow[] {
   try {
-    const sessions = ctx && ctx.sessions;
-    const snapshot =
-      sessions && sessions.list && typeof sessions.list.getSnapshot === 'function'
-        ? sessions.list.getSnapshot()
+    const sessions = asRecord(asRecord(ctx).sessions);
+    const list = asRecord(sessions.list);
+    const getSnapshot = list.getSnapshot;
+    const raw =
+      sessions.list && typeof getSnapshot === 'function'
+        ? asRecord(getSnapshot.call(list))
         : null;
-    return snapshot && snapshot.byId ? (Object.values(snapshot.byId) as NotifySessionRow[]) : [];
+    return raw && raw.byId ? (Object.values(asRecord(raw.byId)) as NotifySessionRow[]) : [];
   } catch (error) {
     return [];
   }
 }
 
 /** Session currently displayed by the main-view conversation, if any. */
-function notifyActiveSessionId(ctx) {
+function notifyActiveSessionId(ctx: unknown): string {
   const row = notifySessionRows(ctx).find(
     (item) => item && item.retainedBy && (item.retainedBy.mainView ?? 0) > 0,
   );
@@ -76,7 +105,7 @@ function notifyActiveSessionId(ctx) {
 }
 
 /** Focus/foreground/panel state plus the session the conversation shows. */
-function notifyAttentionState(ctx) {
+function notifyAttentionState(ctx: unknown): NotifyAttention {
   let focused = false;
   let visible = false;
   try {
@@ -90,11 +119,11 @@ function notifyAttentionState(ctx) {
   }
   let conversation = true;
   try {
-    const layout = ctx && ctx.layout;
+    const layout = asRecord(asRecord(ctx).layout);
+    const panelInfo = asRecord(layout.panelInfo);
+    const getSnapshot = panelInfo.getSnapshot;
     const info =
-      layout && layout.panelInfo && typeof layout.panelInfo.getSnapshot === 'function'
-        ? layout.panelInfo.getSnapshot()
-        : null;
+      layout.panelInfo && typeof getSnapshot === 'function' ? asRecord(getSnapshot.call(panelInfo)) : null;
     // `activePanelId === null` means the main view is showing the conversation;
     // any open panel (including DSH Keeper) covers it.
     if (info && info.activePanelId != null) conversation = false;
@@ -104,7 +133,7 @@ function notifyAttentionState(ctx) {
   return { focused, visible, conversation, sessionId: notifyActiveSessionId(ctx) };
 }
 
-function notifyAttentionHere(state, sessionId) {
+function notifyAttentionHere(state: NotifyAttention, sessionId: unknown) {
   return Boolean(
     state &&
       state.focused &&
@@ -116,14 +145,14 @@ function notifyAttentionHere(state, sessionId) {
 }
 
 /** Blank sessions have no conversation content, so they never get a record. */
-function notifySessionBlank(ctx, sessionId) {
+function notifySessionBlank(ctx: unknown, sessionId: unknown) {
   if (!sessionId) return false;
-  const row = notifySessionRows(ctx).find((item) => item && String(item.id) === sessionId);
+  const row = notifySessionRows(ctx).find((item) => item && String(item.id) === String(sessionId));
   return Boolean(row && row.blank === true);
 }
 
 /** Marks every unread record of the session on screen as read. */
-function markAttentionSessionRead(ctx, sessionId) {
+function markAttentionSessionRead(ctx: unknown, sessionId: unknown) {
   if (!sessionId) return;
   const ids = readNotifyLog()
     .filter(
@@ -135,11 +164,11 @@ function markAttentionSessionRead(ctx, sessionId) {
   markNotifyLogRead(ids);
 }
 
-export function startNotifier(bridge, t, ctx) {
+export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: unknown) {
   if (notifierStarted) return () => {};
   notifierStarted = true;
   let alive = true;
-  let timer = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
   let cursor = readNotifyCursor();
   let epoch = readNotifyEpoch();
   let seen = epoch !== '';
@@ -148,14 +177,14 @@ export function startNotifier(bridge, t, ctx) {
   let pollCount = 0;
   // Ids already written to the notification center, so a cursor reset or a
   // replay after a host restart cannot duplicate rows.
-  const loggedIds = new Set();
+  const loggedIds = new Set<string>();
   notifyDebug(bridge, 'notifier-start', {
     cursor,
     epoch,
     permission: notificationPermission(),
   });
 
-  const openSession = (sessionId) => {
+  const openSession = (sessionId: unknown) => {
     try {
       if (typeof window !== 'undefined' && typeof window.focus === 'function') window.focus();
     } catch (error) {
@@ -163,14 +192,14 @@ export function startNotifier(bridge, t, ctx) {
     }
     if (sessionId && bridge && typeof bridge.openSession === 'function') {
       try {
-        bridge.openSession(sessionId);
+        bridge.openSession(String(sessionId));
       } catch (error) {
         /* ignore */
       }
     }
   };
 
-  const showInApp = (text) => {
+  const showInApp = (text: string) => {
     try {
       if (typeof document === 'undefined' || !document.body) return;
       let node = document.getElementById('ss-global-toast');
@@ -193,8 +222,9 @@ export function startNotifier(bridge, t, ctx) {
   const poll = async () => {
     if (!alive) return;
     try {
-      let value = await bridge.api('notifications', { after: cursor || '0' });
-      if (!alive || !value) return;
+      let rawValue = await bridge.api('notifications', { after: cursor || '0' });
+      if (!alive || !rawValue) return;
+      let value = asRecord(rawValue);
       pollCount += 1;
       if (pollCount === 1) {
         notifyDebug(bridge, 'poll-first', {
@@ -214,15 +244,16 @@ export function startNotifier(bridge, t, ctx) {
         seen = true;
         cursor = '';
         writeNotifyCursor('');
-        value = await bridge.api('notifications', { after: '0' });
-        if (!alive || !value) return;
+        rawValue = await bridge.api('notifications', { after: '0' });
+        if (!alive || !rawValue) return;
+        value = asRecord(rawValue);
       }
       if (hostEpoch) {
         if (epoch !== hostEpoch) writeNotifyEpoch(hostEpoch);
         epoch = hostEpoch;
       }
       const latest = String(value.latest || '0');
-      const items = Array.isArray(value.items) ? value.items : [];
+      const items: unknown[] = Array.isArray(value.items) ? value.items : [];
       if (!cursor && !seen) {
         // First connection: remember the cursor without replaying history.
         seen = true;
@@ -240,8 +271,8 @@ export function startNotifier(bridge, t, ctx) {
       if (items.length > 0) {
         notifyDebug(bridge, 'poll-items', {
           count: items.length,
-          ids: items.map((item) => (item && item.id) || ''),
-          kinds: items.map((item) => (item && item.kind) || ''),
+          ids: items.map((item) => String(asRecord(item).id || '')),
+          kinds: items.map((item) => String(asRecord(item).kind || '')),
           enabled: settings.enabled,
           onAsk: settings.onAsk,
           onDone: settings.onDone,
@@ -250,8 +281,10 @@ export function startNotifier(bridge, t, ctx) {
         });
       }
       let newest = cursor;
-      for (const item of items) {
-        if (!item || !item.id) continue;
+      for (const rawItem of items) {
+        if (!rawItem) continue;
+        const item = asRecord(rawItem);
+        if (!item.id) continue;
         if (Number(item.id) > Number(newest)) newest = String(item.id);
         // The record switch only controls the history; the mute rules below only
         // decide whether this one also raises a banner or a tone. Read state is
@@ -361,7 +394,9 @@ export function startNotifier(bridge, t, ctx) {
       }
       staleFailures = 0;
     } catch (error) {
-      notifyDebug(bridge, 'poll-error', { message: String((error && error.message) || error) });
+      notifyDebug(bridge, 'poll-error', {
+        message: String(error instanceof Error ? error.message : error),
+      });
       // The host may still be the previous build (no notifications API). Say so
       // once instead of failing silently, because that looks like "no reminders".
       staleFailures += 1;
