@@ -145,6 +145,8 @@ export function loadNotify() {
   const code = [
     extractConst(clientSrc, 'NOTIFY_LOG_KEY'),
     extractConst(clientSrc, 'NOTIFY_LOG_LIMIT'),
+    /* P7-6 起 notify-policy 里改用 asRecord 收窄记录条目。 */
+    extractFunction(clientSrc, 'asRecord'),
     ...names.map((name) => extractFunction(clientSrc, name)),
   ].join('\n');
 

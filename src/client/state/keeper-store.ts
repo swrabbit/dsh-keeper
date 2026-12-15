@@ -8,7 +8,7 @@
  * 后续批次再按域往里加字段，每一批都单独验证。
  */
 import { React } from '../core/react.js';
-import { readBootstrapCache } from './bridge.js';
+import { readBootstrapCache, type KeeperBridge } from './bridge.js';
 import { DRAWER_DEFAULT_WIDTH, readPrefList, readUiPrefs, readUpdateCache } from './prefs.js';
 import { notificationPermission, readNotifyLog } from '../views/notify/notify-policy.js';
 
@@ -17,7 +17,7 @@ import { notificationPermission, readNotifyLog } from '../views/notify/notify-po
  *
  * `bridge` 只用于取首帧的快捷键文案（快速跳转键位），其余状态不依赖宿主句柄。
  */
-export function useKeeperStore(bridge) {
+export function useKeeperStore(bridge: KeeperBridge | null | undefined) {
   const [boot, setBoot] = React.useState(() => readBootstrapCache());
   const [loadError, setLoadError] = React.useState(null);
   const [busy, setBusy] = React.useState(false);

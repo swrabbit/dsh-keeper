@@ -1,7 +1,16 @@
 /**
  * 宿主 bridge 访问：bootstrap 缓存与设置补丁广播。
  */
-export function publishSettingsPatch(patch) {
+import type { Bootstrap } from '../../types/api-types.js';
+
+/** 客户端这层真正用到的 bridge 能力：调宿主 api、读当前快捷键文案。 */
+export interface KeeperBridge {
+  api(method: string, payload?: Record<string, unknown>): Promise<unknown>;
+  /** 快速跳转键位文案，宿主未注入时缺省。 */
+  shortcutKeys?(): string[];
+}
+
+export function publishSettingsPatch(patch: unknown): void {
   try {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent('dsh-keeper:settings', { detail: patch }));
@@ -10,23 +19,29 @@ export function publishSettingsPatch(patch) {
     /* cross-instance sync is best effort */
   }
 }
-export let bootstrapCache = null;
-export let bootstrapInflight = null;
-export function readBootstrapCache() {
+
+/** 首屏数据缓存：面板多处直接读它，避免重复请求 bootstrap。 */
+export let bootstrapCache: Bootstrap | null = null;
+/** 进行中的 bootstrap 请求，用于合并并发首屏请求。 */
+export let bootstrapInflight: Promise<Bootstrap> | null = null;
+
+export function readBootstrapCache(): Bootstrap | null {
   return bootstrapCache;
 }
-export function loadBootstrap(bridge, options?: { force?: boolean }) {
+
+export function loadBootstrap(bridge: KeeperBridge, options?: { force?: boolean }): Promise<Bootstrap> {
   const force = options?.force === true;
   if (!force && bootstrapCache) return Promise.resolve(bootstrapCache);
   if (bootstrapInflight) return bootstrapInflight;
   bootstrapInflight = bridge
     .api('bootstrap', {})
     .then((value) => {
-      bootstrapCache = value;
+      const boot = value as Bootstrap;
+      bootstrapCache = boot;
       bootstrapInflight = null;
-      return value;
+      return boot;
     })
-    .catch((error) => {
+    .catch((error: unknown) => {
       bootstrapInflight = null;
       throw error;
     });
