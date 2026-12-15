@@ -5,8 +5,47 @@ import { fmtBytes, fmtWhen } from '../core/format.js';
 import { React } from '../core/react.js';
 import { AlertIcon, CheckCircleIcon } from '../ui/icons.js';
 import { Switch } from '../ui/primitives.js';
+import type { AutoCleanAction, AutoCleanSettings } from '../../types/state.js';
+import type { AutoCleanCandidate, AutoCleanReason, AutoCleanScopeStats } from './auto-clean-policy.js';
 
-export function AutoCleanDialog(props) {
+/** 工作区下拉项（`bootstrap.workspaces` 的子集）。 */
+export interface AutoCleanWorkspace {
+  id: string;
+  label: string;
+}
+
+/** 执行结果里的一条失败。 */
+export interface AutoCleanFailure {
+  title?: string;
+  sessionId?: string;
+  message?: string;
+}
+
+/** 自动整理执行结果（`autoCleanRun` 的返回）。 */
+export interface AutoCleanResult {
+  done: number;
+  errors: AutoCleanFailure[];
+}
+
+export interface AutoCleanDialogProps {
+  t: (key: string) => string;
+  draft: AutoCleanSettings;
+  workspaces: AutoCleanWorkspace[];
+  scope?: AutoCleanScopeStats;
+  candidates: AutoCleanCandidate[];
+  selected: Set<string>;
+  blankCount: number;
+  busy: boolean;
+  result: AutoCleanResult | null;
+  onToggle: (id: string) => void;
+  onToggleAll: () => void;
+  onPatch: (patch: Partial<AutoCleanSettings>) => void;
+  onRun: () => void;
+  onClose: () => void;
+  onCleanBlank: () => void;
+}
+
+export function AutoCleanDialog(props: AutoCleanDialogProps) {
   const {
     t,
     draft,
@@ -28,7 +67,7 @@ export function AutoCleanDialog(props) {
     if (cancelRef.current && typeof cancelRef.current.focus === 'function') cancelRef.current.focus();
   }, []);
   React.useEffect(() => {
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !busy) {
         event.stopPropagation();
         onClose();
@@ -38,19 +77,19 @@ export function AutoCleanDialog(props) {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [onClose, busy]);
 
-  const selectedCount = candidates.filter((item) => selected.has(item.id)).length;
+  const selectedCount = candidates.filter((item: AutoCleanCandidate) => selected.has(item.id)).length;
   const selectedSize = candidates.reduce(
-    (sum, item) => (selected.has(item.id) ? sum + (Number(item.sizeBytes) || 0) : sum),
+    (sum: number, item: AutoCleanCandidate) => (selected.has(item.id) ? sum + (Number(item.sizeBytes) || 0) : sum),
     0,
   );
-  const allSelected = candidates.length > 0 && candidates.every((item) => selected.has(item.id));
+  const allSelected = candidates.length > 0 && candidates.every((item: AutoCleanCandidate) => selected.has(item.id));
   const [excludeOpen, setExcludeOpen] = React.useState(true);
   const excludedCount = draft.excludedWorkspaces.length;
   const excludedNames = workspaces
-    .filter((workspace) => draft.excludedWorkspaces.includes(workspace.id))
-    .map((workspace) => workspace.label);
-  const setAllExcluded = (value) => {
-    onPatch({ excludedWorkspaces: value ? workspaces.map((workspace) => workspace.id) : [] });
+    .filter((workspace: AutoCleanWorkspace) => draft.excludedWorkspaces.includes(workspace.id))
+    .map((workspace: AutoCleanWorkspace) => workspace.label);
+  const setAllExcluded = (value: boolean) => {
+    onPatch({ excludedWorkspaces: value ? workspaces.map((workspace: AutoCleanWorkspace) => workspace.id) : [] });
   };
 
   const [summaryTip, setSummaryTip] = React.useState(null);
@@ -84,7 +123,7 @@ export function AutoCleanDialog(props) {
   React.useEffect(() => {
     if (!summaryTip) return undefined;
     const hide = () => clearSummaryTip();
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') hide();
     };
     window.addEventListener('scroll', hide, true);
@@ -100,17 +139,17 @@ export function AutoCleanDialog(props) {
     if (summaryTipTimerRef.current) clearTimeout(summaryTipTimerRef.current);
   }, []);
 
-  const rowLabel = (title, hint, strong) =>
+  const rowLabel = (title: unknown, hint: unknown, strong?: unknown) =>
     React.createElement(
       'span',
       { className: 'ss-acrowlabel' + (strong ? ' ss-acrowlabel-strong' : '') },
       title,
       hint ? React.createElement('small', null, hint) : null,
     );
-  const numInput = (value, onChange, max, step) => {
-    const safeMax = Number.isFinite(max) ? max : 3650;
-    const safeStep = Number.isFinite(step) ? step : 1;
-    const bump = (delta) => {
+  const numInput = (value: number, onChange: (next: number) => void, max?: number, step?: number) => {
+    const safeMax = typeof max === 'number' && Number.isFinite(max) ? max : 3650;
+    const safeStep = typeof step === 'number' && Number.isFinite(step) ? step : 1;
+    const bump = (delta: number) => {
       const next = (Number(value) || 0) + delta;
       onChange(Math.max(0, Math.min(safeMax, next)));
     };
@@ -124,7 +163,7 @@ export function AutoCleanDialog(props) {
         max: safeMax,
         step: safeStep,
         value: Number.isFinite(value) ? value : 0,
-        onChange: (event) => onChange(event.target.value === '' ? 0 : Number(event.target.value)),
+        onChange: (event: { target: { value: string } }) => onChange(event.target.value === '' ? 0 : Number(event.target.value)),
       }),
       React.createElement(
         'span',
@@ -134,7 +173,7 @@ export function AutoCleanDialog(props) {
           tabIndex: -1,
           className: 'ss-acarrow ss-acarrowup',
           'aria-label': t('autoCleanIncrease'),
-          onMouseDown: (event) => event.preventDefault(),
+          onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
           onClick: () => bump(safeStep),
         }),
         React.createElement('button', {
@@ -142,19 +181,19 @@ export function AutoCleanDialog(props) {
           tabIndex: -1,
           className: 'ss-acarrow ss-acarrowdown',
           'aria-label': t('autoCleanDecrease'),
-          onMouseDown: (event) => event.preventDefault(),
+          onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
           onClick: () => bump(-safeStep),
         }),
       ),
     );
   };
-  const reasonNode = (reason) => {
+  const reasonNode = (reason: AutoCleanReason) => {
     let text = t('autoCleanReasonBlank');
     if (reason.kind === 'idle') text = t('autoCleanReasonIdle').replace('{n}', String(reason.days));
     if (reason.kind === 'size') text = t('autoCleanReasonSize').replace('{size}', fmtBytes(reason.sizeBytes));
     return React.createElement('span', { className: 'ss-acreason', key: reason.kind }, text);
   };
-  const actionRadio = (id, label) =>
+  const actionRadio = (id: AutoCleanAction, label: unknown) =>
     React.createElement(
       'label',
       { className: 'ss-radio', key: id },
@@ -167,14 +206,14 @@ export function AutoCleanDialog(props) {
       label,
     );
 
-  const workspaceChecks = workspaces.map((workspace) =>
+  const workspaceChecks = workspaces.map((workspace: AutoCleanWorkspace) =>
     React.createElement(
       'label',
       { className: 'ss-acheck', key: workspace.id },
       React.createElement('input', {
         type: 'checkbox',
         checked: draft.excludedWorkspaces.includes(workspace.id),
-        onChange: (event) => {
+        onChange: (event: { target: { checked: boolean } }) => {
           const set = new Set(draft.excludedWorkspaces);
           if (event.target.checked) set.add(workspace.id);
           else set.delete(workspace.id);
@@ -185,7 +224,7 @@ export function AutoCleanDialog(props) {
     ),
   );
 
-  const ruleCell = (title, hint, control) =>
+  const ruleCell = (title: unknown, hint: unknown, control: unknown) =>
     React.createElement(
       'div',
       { className: 'ss-ac-rule' },
@@ -212,7 +251,7 @@ export function AutoCleanDialog(props) {
       React.createElement(Switch, {
         checked: draft.enabled,
         label: t('autoCleanMaster'),
-        onChange: (value) => onPatch({ enabled: value }),
+        onChange: (value: boolean) => onPatch({ enabled: value }),
       }),
     ),
     React.createElement(
@@ -230,7 +269,7 @@ export function AutoCleanDialog(props) {
         React.createElement(
           'span',
           { className: 'ss-acnum' },
-          numInput(draft.idleDays, (value) => onPatch({ idleDays: value }), 3650, 1),
+          numInput(draft.idleDays, (value: number) => onPatch({ idleDays: value }), 3650, 1),
           React.createElement('span', { className: 'ss-acnumunit' }, t('autoCleanDaysUnit')),
         ),
       ),
@@ -240,7 +279,7 @@ export function AutoCleanDialog(props) {
         React.createElement(Switch, {
           checked: draft.includeBlank,
           label: t('autoCleanBlankLabel'),
-          onChange: (value) => onPatch({ includeBlank: value }),
+          onChange: (value: boolean) => onPatch({ includeBlank: value }),
         }),
       ),
       ruleCell(
@@ -249,7 +288,7 @@ export function AutoCleanDialog(props) {
         React.createElement(
           'span',
           { className: 'ss-acnum' },
-          numInput(draft.sizeMb, (value) => onPatch({ sizeMb: value }), 102400, 10),
+          numInput(draft.sizeMb, (value: number) => onPatch({ sizeMb: value }), 102400, 10),
           React.createElement('span', { className: 'ss-acnumunit' }, t('autoCleanSizeUnit')),
         ),
       ),
@@ -299,7 +338,7 @@ export function AutoCleanDialog(props) {
               : null,
             React.createElement(
               'button',
-              { type: 'button', className: 'ss-btn tiny quiet', onClick: () => setExcludeOpen((value) => !value) },
+              { type: 'button', className: 'ss-btn tiny quiet', onClick: () => setExcludeOpen((value: boolean) => !value) },
               excludeOpen ? t('autoCleanCollapse') : t('autoCleanExpand'),
             ),
           ),
@@ -343,9 +382,9 @@ export function AutoCleanDialog(props) {
     .replace('{action}', actionText)
     .replace('{exclude}', excludeAllText);
   const summarySegments = t('autoCleanRuleSummary').split(/\{(?:conditions|action|exclude)\}/);
-  const summaryLabel = (text) =>
+  const summaryLabel = (text: unknown) =>
     text ? React.createElement('span', { className: 'ss-ac-rslabel' }, text) : null;
-  const summaryValue = (text) =>
+  const summaryValue = (text: unknown) =>
     React.createElement('span', { className: 'ss-ac-rsval' }, text);
   const ruleSummary = React.createElement(
     'div',
@@ -400,7 +439,7 @@ export function AutoCleanDialog(props) {
       )
     : null;
 
-  const candidatesSize = candidates.reduce((sum, item) => sum + (Number(item.sizeBytes) || 0), 0);
+  const candidatesSize = candidates.reduce((sum: number, item: AutoCleanCandidate) => sum + (Number(item.sizeBytes) || 0), 0);
   const scope = props.scope || { scanned: 0, running: 0, archived: 0, pinned: 0, current: 0, workspace: 0 };
   const excludedParts = [];
   if (scope.running > 0) excludedParts.push(t('autoCleanExcludeRunning').replace('{n}', String(scope.running)));
@@ -454,7 +493,7 @@ export function AutoCleanDialog(props) {
     ),
   );
 
-  const listItems = candidates.map((item) =>
+  const listItems = candidates.map((item: AutoCleanCandidate) =>
     React.createElement(
       draft.enabled ? 'label' : 'div',
       { className: 'ss-acitem', key: item.id },
@@ -569,7 +608,7 @@ export function AutoCleanDialog(props) {
               React.createElement(
                 'ul',
                 null,
-                result.errors.slice(0, 8).map((error, index) =>
+                result.errors.slice(0, 8).map((error: AutoCleanFailure, index: number) =>
                   React.createElement(
                     'li',
                     { key: index },
@@ -649,7 +688,7 @@ export function AutoCleanDialog(props) {
     {
       className: 'ss-overlay',
       role: 'presentation',
-      onMouseDown: (event) => {
+      onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
         if (event.target === event.currentTarget && !busy) onClose();
       },
     },

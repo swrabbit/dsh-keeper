@@ -92,8 +92,10 @@ export function loadHostAutoClean() {
 }
 
 export function loadClientAutoClean() {
+  /* P7-9 起客户端 normalizeAutoCleanSettings 直接按 'trash' 判定，AUTO_CLEAN_ACTIONS 不再被引用、产物里会被摇掉。 */
   const code = [
-    extractConst(clientSrc, 'AUTO_CLEAN_ACTIONS'),
+    /* P7-9 起客户端 policy 也用 core/format 的 asRecord 收窄入参。 */
+    extractFunction(clientSrc, 'asRecord'),
     extractFunction(clientSrc, 'normalizeAutoCleanSettings'),
     extractFunction(clientSrc, 'buildAutoCleanCandidates'),
   ].join('\n');

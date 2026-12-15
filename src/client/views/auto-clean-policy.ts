@@ -1,45 +1,96 @@
 /**
  * 自动整理策略：动作枚举、设置归一化、候选筛选与范围摘要。
  */
-export const AUTO_CLEAN_ACTIONS = ['archive', 'trash'];
-export function normalizeAutoCleanSettings(value) {
-  const raw = value && typeof value === 'object' ? value : {};
-  const clampInt = (input, min, max, fallback) => {
+import { asRecord } from '../core/format.js';
+import type { AutoCleanAction, AutoCleanSettings } from '../../types/state.js';
+
+export const AUTO_CLEAN_ACTIONS: AutoCleanAction[] = ['archive', 'trash'];
+
+/** 候选命中原因：闲置天数、体积、空会话。 */
+export type AutoCleanReason =
+  | { kind: 'idle'; days: number }
+  | { kind: 'size'; sizeBytes: number }
+  | { kind: 'blank' };
+
+/** 一条待整理候选。 */
+export interface AutoCleanCandidate {
+  id: string;
+  title: string;
+  sizeBytes: number;
+  updatedAt: number;
+  workspaceId: string;
+  workspaceLabel: string;
+  /** 旧数据兼容：早期候选行带的是 `workspaceTitle`。 */
+  workspaceTitle?: string;
+  reasons: AutoCleanReason[];
+}
+
+/** 扫描范围统计：按「运行中 → 已归档 → 置顶 → 当前 → 工作区排除」优先级归一类。 */
+export interface AutoCleanScopeStats {
+  scanned: number;
+  running: number;
+  archived: number;
+  pinned: number;
+  current: number;
+  workspace: number;
+}
+
+/** 会话行里本策略用到的字段（数据来自 bridge 的 bootstrap）。 */
+export interface AutoCleanSessionLike {
+  id?: string;
+  title?: string;
+  sizeBytes?: number;
+  updatedAt?: number;
+  workspaceId?: string;
+  workspaceTitle?: string;
+  running?: boolean;
+  archived?: boolean;
+  pinned?: boolean;
+  blank?: boolean;
+}
+
+export function normalizeAutoCleanSettings(value: unknown): AutoCleanSettings {
+  const raw = asRecord(value);
+  const clampInt = (input: unknown, min: number, max: number, fallback: number): number => {
     const number = Number(input);
     if (!Number.isFinite(number)) return fallback;
     return Math.min(max, Math.max(min, Math.round(number)));
   };
+  const excluded: unknown[] = Array.isArray(raw.excludedWorkspaces) ? raw.excludedWorkspaces : [];
   return {
     enabled: raw.enabled === true,
     idleDays: clampInt(raw.idleDays, 0, 3650, 30),
     sizeMb: clampInt(raw.sizeMb, 0, 102400, 10),
     includeBlank: raw.includeBlank === true,
-    action: AUTO_CLEAN_ACTIONS.includes(raw.action) ? raw.action : 'archive',
-    excludedWorkspaces: Array.isArray(raw.excludedWorkspaces)
-      ? [
-          ...new Set(
-            raw.excludedWorkspaces.filter(
-              (id) => typeof id === 'string' && id.length > 0 && id.length < 200,
-            ),
-          ),
-        ]
-      : [],
+    // 只有 'trash' 会切到直接删，其它任何值（含历史脏值）都按归档处理。
+    action: raw.action === 'trash' ? 'trash' : 'archive',
+    excludedWorkspaces: [
+      ...new Set(
+        excluded.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length < 200),
+      ),
+    ],
   };
 }
-export function buildAutoCleanCandidates(sessions, activeSessionId, draft, now = Date.now()) {
-  const mode = draft && draft.action === 'trash' ? 'trash' : 'archive';
+export function buildAutoCleanCandidates(
+  sessions: unknown,
+  activeSessionId: unknown,
+  draft?: Partial<AutoCleanSettings> | null,
+  now = Date.now(),
+): AutoCleanCandidate[] {
+  const mode: AutoCleanAction = draft && draft.action === 'trash' ? 'trash' : 'archive';
   const excluded = draft && Array.isArray(draft.excludedWorkspaces) ? draft.excludedWorkspaces : [];
   const idleDays = draft ? Number(draft.idleDays) || 0 : 0;
   const sizeMb = draft ? Number(draft.sizeMb) || 0 : 0;
   const includeBlank = !!(draft && draft.includeBlank);
-  const out = [];
-  for (const session of Array.isArray(sessions) ? sessions : []) {
+  const out: AutoCleanCandidate[] = [];
+  const list = (Array.isArray(sessions) ? sessions : []) as AutoCleanSessionLike[];
+  for (const session of list) {
     if (!session || !session.id) continue;
     if (session.running || session.archived) continue;
     if (session.pinned) continue;
     if (activeSessionId && session.id === activeSessionId) continue;
     if (session.workspaceId && excluded.includes(session.workspaceId)) continue;
-    const reasons = [];
+    const reasons: AutoCleanReason[] = [];
     const updatedAt = Number(session.updatedAt) || 0;
     if (
       mode === 'archive' &&
@@ -69,10 +120,17 @@ export function buildAutoCleanCandidates(sessions, activeSessionId, draft, now =
   out.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
   return out;
 }
-export function summarizeAutoCleanScope(sessions, activeSessionId, draft) {
-  const excluded = new Set(draft && Array.isArray(draft.excludedWorkspaces) ? draft.excludedWorkspaces : []);
-  const stats = { scanned: 0, running: 0, archived: 0, pinned: 0, current: 0, workspace: 0 };
-  for (const session of Array.isArray(sessions) ? sessions : []) {
+export function summarizeAutoCleanScope(
+  sessions: unknown,
+  activeSessionId: unknown,
+  draft?: Partial<AutoCleanSettings> | null,
+): AutoCleanScopeStats {
+  const excluded = new Set<unknown>(
+    draft && Array.isArray(draft.excludedWorkspaces) ? draft.excludedWorkspaces : [],
+  );
+  const stats: AutoCleanScopeStats = { scanned: 0, running: 0, archived: 0, pinned: 0, current: 0, workspace: 0 };
+  const list = (Array.isArray(sessions) ? sessions : []) as AutoCleanSessionLike[];
+  for (const session of list) {
     if (!session || !session.id) continue;
     stats.scanned += 1;
     if (session.running) stats.running += 1;

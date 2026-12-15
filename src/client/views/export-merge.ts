@@ -1,9 +1,12 @@
 /**
  * 合并导出：把多个会话的导出内容拼成一个文件（保留各自标题分隔）。
+ *
+ * `bodies` / `labels` 来自 bridge 的导出结果，按不可信数组处理；`format` 只认
+ * `jsonl` / `txt` / `html` 三种，其它值走 Markdown 分支。
  */
-export function mergeExportBodies(bodies, format, labels) {
+export function mergeExportBodies(bodies: unknown, format: unknown, labels: unknown): string {
   const values = (Array.isArray(bodies) ? bodies : [])
-    .map((item) => String(item == null ? '' : item))
+    .map((item: unknown) => String(item == null ? '' : item))
     .filter((item) => item !== '');
   if (values.length === 0) return '';
   if (format === 'jsonl') return values.join('\n');

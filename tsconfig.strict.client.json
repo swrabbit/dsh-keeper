@@ -11,6 +11,11 @@
     "src/client/core/**/*.ts",
     "src/client/state/**/*.ts",
     "src/client/ui/**/*.ts",
-    "src/client/ui/icons.ts"
+    "src/client/ui/icons.ts",
+    "src/client/views/auto-clean-policy.ts",
+    "src/client/views/export-merge.ts",
+    "src/client/views/backup.ts",
+    "src/client/views/auto-clean.ts",
+    "src/client/views/settings.ts"
   ]
 }

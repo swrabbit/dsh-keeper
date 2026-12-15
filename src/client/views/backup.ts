@@ -1,29 +1,119 @@
 /**
  * 备份与恢复对话框：生成备份、预览内容、恢复与补装插件。
  */
-import { fmtBytes } from '../core/format.js';
+import { asRecord, fmtBytes } from '../core/format.js';
 import { React } from '../core/react.js';
 import { showActionNote } from '../ui/action-notes.js';
 import { Tip } from '../ui/tip.js';
-import { publishNotifyLog, readNotifyLog } from './notify/notify-policy.js';
+import { publishNotifyLog, readNotifyLog, type NotifyLogRow } from './notify/notify-policy.js';
 import { copyPlainText } from '../ui/clipboard.js';
+import type { KeeperBridge } from '../state/bridge.js';
 
-export function backupFileNameNow() {
+/** 备份列表里的一行（`backupList` 返回）。 */
+export interface BackupFileRow {
+  name: string;
+  size: number;
+  mtime: number;
+}
+
+/** 备份里的插件行（`backupInspect.plugins`）。 */
+export interface BackupPluginRow {
+  name: string;
+  titleZh?: string;
+  titleEn?: string;
+  title?: unknown;
+  version?: string;
+  currentVersion?: string;
+  installed?: boolean;
+  enabled?: boolean;
+}
+
+/** 归档清单：只读预览与恢复用到的字段。 */
+export interface BackupManifest {
+  createdAt?: number;
+  pluginVersion?: string;
+  dshVersion?: string;
+  contents?: { trash?: { count?: number; size?: number } };
+}
+
+/** `backupInspect` 的返回，同时用于设置页的备份卡片摘要。 */
+export interface BackupPreview {
+  name?: string;
+  size?: number;
+  source?: string;
+  manifest?: BackupManifest | null;
+  notificationCount?: number;
+  plugins?: BackupPluginRow[];
+  backupDir?: string;
+  trash?: { count?: number; size?: number };
+}
+
+/** 恢复阶段状态。 */
+export type BackupStageStatus = 'pending' | 'running' | 'done' | 'fail' | 'skip';
+
+/** 四个恢复阶段的状态表。 */
+export interface BackupStages {
+  settings: BackupStageStatus;
+  trash: BackupStageStatus;
+  notifications: BackupStageStatus;
+  plugins: BackupStageStatus;
+}
+
+/** 单个插件的安装状态。 */
+export interface PluginInstallState {
+  status: string;
+  version?: string;
+  message?: string;
+}
+
+/** 恢复过程中累积的结果。 */
+interface BackupRestoreDraft {
+  settings: boolean;
+  trash: { added: number; skipped: number; overwritten: number; renamed: number };
+  notifications: NotifyLogRow[];
+  plugins: unknown[];
+}
+
+/** 删除确认气泡的落位。 */
+interface DeleteBubblePos {
+  left: number;
+  top: number;
+  side: 'top' | 'bottom';
+}
+
+export interface BackupDialogProps {
+  t: (key: string) => string;
+  bridge: KeeperBridge;
+  pickDirectory?: (() => Promise<unknown>) | null;
+  mode?: string;
+  preview?: BackupPreview | null;
+  fallbackDir?: string;
+  onClose: () => void;
+  onChanged?: (() => void) | null;
+}
+
+/** 把 unknown 错误折成一句可展示文案（与 `e?.message || String(e)` 等价）。 */
+function errorText(error: unknown): string {
+  const message = asRecord(error).message;
+  return message ? String(message) : String(error);
+}
+
+export function backupFileNameNow(): string {
   const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
   return `dsh-keeper-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.tar.gz`;
 }
-export function BackupDialog(props) {
+export function BackupDialog(props: BackupDialogProps) {
   const { t, bridge, pickDirectory, mode, preview, fallbackDir, onClose, onChanged } = props;
   const [panel, setPanel] = React.useState(mode === 'export' ? 'export' : 'list');
-  const [list, setList] = React.useState([]);
+  const [list, setList] = React.useState([] as BackupFileRow[]);
   const [selected, setSelected] = React.useState('');
-  const [info, setInfo] = React.useState(null);
+  const [info, setInfo] = React.useState(null as BackupPreview | null);
   const [include, setInclude] = React.useState({ settings: true, trash: true, notifications: true, plugins: true });
   const [conflict, setConflict] = React.useState('skip');
   const [busy, setBusy] = React.useState(false);
   const [stages, setStages] = React.useState(null);
-  const [pluginStates, setPluginStates] = React.useState({} as Record<string, { status: string; version?: string; message?: string }>);
+  const [pluginStates, setPluginStates] = React.useState({} as Record<string, PluginInstallState>);
   const [done, setDone] = React.useState(false);
   const [restoreResult, setRestoreResult] = React.useState(null);
   const [error, setError] = React.useState('');
@@ -55,29 +145,30 @@ export function BackupDialog(props) {
     let alive = true;
     (async () => {
       try {
-        const files = await bridge.api('backupList', {});
+        const raw = await bridge.api('backupList', {});
         if (!alive) return;
-        setList(Array.isArray(files) ? files : []);
-        if (files && files[0]) setSelected(files[0].name);
-      } catch (e) { if (alive) setError(e?.message || String(e)); }
+        const files = Array.isArray(raw) ? (raw as BackupFileRow[]) : [];
+        setList(files);
+        if (files[0]) setSelected(files[0].name);
+      } catch (error) { if (alive) setError(errorText(error)); }
     })();
     return () => { alive = false; };
   }, []);
 
   React.useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape' && !busy) onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, onClose]);
 
   React.useEffect(() => {
     if (!deleteTarget) return undefined;
-    const onDown = (event) => {
+    const onDown = (event: PointerEvent) => {
       if (deletePopRef.current && deletePopRef.current.contains(event.target)) return;
       if (deleteAnchor && deleteAnchor.contains && deleteAnchor.contains(event.target)) return;
       closeDelete();
     };
-    const onKey = (event) => { if (event.key === 'Escape') { event.stopPropagation(); closeDelete(); } };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); closeDelete(); } };
     const onScroll = () => closeDelete();
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey, true);
@@ -123,10 +214,10 @@ export function BackupDialog(props) {
       onClose();
       showActionNote(
         null,
-        t('backupExportedToast').replace('{name}', String(result?.name || t('backupExportTitle'))),
+        t('backupExportedToast').replace('{name}', String(asRecord(result).name || t('backupExportTitle'))),
         false,
       );
-    } catch (e) { setError(e?.message || String(e)); }
+    } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }
   };
 
@@ -136,24 +227,24 @@ export function BackupDialog(props) {
     try {
       await bridge.api('backupDelete', { name: deleteTarget.name });
       closeDelete();
-      const files = await bridge.api('backupList', {});
-      const next = Array.isArray(files) ? files : [];
+      const raw = await bridge.api('backupList', {});
+      const next = Array.isArray(raw) ? (raw as BackupFileRow[]) : [];
       setList(next);
-      setSelected((current) => next.some((file) => file.name === current) ? current : (next[0]?.name || ''));
+      setSelected((current: string) => next.some((file) => file.name === current) ? current : (next[0]?.name || ''));
       if (onChanged) onChanged();
-    } catch (e) { setError(e?.message || String(e)); }
+    } catch (error) { setError(errorText(error)); }
     finally { setDeleting(false); }
   };
 
-  const pick = async (name) => {
+  const pick = async (name: string) => {
     setSelected(name);
     if (mode !== 'restore') return;
     setBusy(true); setError('');
     try {
       const value = await bridge.api('backupInspect', { name });
-      setInfo(value);
+      setInfo(value as BackupPreview);
       setPanel('preview');
-    } catch (e) { setError(e?.message || String(e)); }
+    } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }
   };
 
@@ -164,7 +255,7 @@ export function BackupDialog(props) {
     fileInputRef.current.click();
   };
 
-  const onFilePicked = async (event) => {
+  const onFilePicked = async (event: { currentTarget: HTMLInputElement }) => {
     const input = event.currentTarget;
     const file = input.files && input.files[0];
     if (input) input.value = '';
@@ -181,21 +272,22 @@ export function BackupDialog(props) {
       });
       const base64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
       if (!base64) throw new Error(t('backupPickOtherInvalid'));
-      const imported = await bridge.api('backupImport', { name: file.name, data: base64 });
-      const inspected = await bridge.api('backupInspect', { name: imported.name });
-      setList((current) => [{ name: imported.name, size: imported.size, mtime: Date.now() }].concat(current.filter((item) => item.name !== imported.name)));
+      const imported = asRecord(await bridge.api('backupImport', { name: file.name, data: base64 }));
+      const inspected = (await bridge.api('backupInspect', { name: imported.name })) as BackupPreview;
+      const row: BackupFileRow = { name: String(imported.name || ''), size: Number(imported.size) || 0, mtime: Date.now() };
+      setList((current: BackupFileRow[]) => [row].concat(current.filter((item: BackupFileRow) => item.name !== row.name)));
       setInfo(inspected);
       setPanel('preview');
       if (onChanged) onChanged();
-    } catch (e) {
-      const message = e?.message || String(e);
+    } catch (error) {
+      const message = errorText(error);
       setError(/Unknown method:\s*backupImport/.test(message) ? t('backupNeedRestart') : message);
     }
     finally { setBusy(false); }
   };
 
   const copyInstallCommands = () => {
-    const missing = (info?.plugins || []).filter((item) => !item.installed);
+    const missing: BackupPluginRow[] = (info?.plugins || []).filter((item: BackupPluginRow) => !item.installed);
     const text = missing.length
       ? missing.map((item) => `pnpm add ${item.name}@${item.version || 'latest'}`).join('\n')
       : t('backupNoMissingPlugins');
@@ -242,67 +334,77 @@ export function BackupDialog(props) {
     };
     setStages({ ...plan });
     const base = { name: selected, path: info?.source || undefined, conflict };
-    const merged = { settings: false, trash: { added: 0, skipped: 0, overwritten: 0, renamed: 0 }, notifications: [], plugins: [] };
+    const merged: BackupRestoreDraft = { settings: false, trash: { added: 0, skipped: 0, overwritten: 0, renamed: 0 }, notifications: [], plugins: [] };
     const publish = () => setRestoreResult({ ...merged, trash: { ...merged.trash }, notifications: [...merged.notifications], plugins: [...merged.plugins] });
-    const runStep = async (step, flags) => {
+    const runStep = async (step: keyof BackupStages, flags: Record<string, unknown>): Promise<unknown> => {
       if (plan[step] === 'skip') return null;
-      setStages((s) => ({ ...s, [step]: 'running' }));
+      setStages((s: BackupStages) => ({ ...s, [step]: 'running' }));
       try {
         const value = await bridge.api('backupRestore', { ...base, ...flags, step });
-        setStages((s) => ({ ...s, [step]: 'done' }));
+        setStages((s: BackupStages) => ({ ...s, [step]: 'done' }));
         return value;
-      } catch (e) {
-        setStages((s) => ({ ...s, [step]: 'fail' }));
-        throw e;
+      } catch (error) {
+        setStages((s: BackupStages) => ({ ...s, [step]: 'fail' }));
+        throw error;
       }
     };
     try {
       const settingsValue = await runStep('settings', { settings: true });
       if (settingsValue) { merged.settings = true; publish(); }
       const trashValue = await runStep('trash', { trash: true });
-      if (trashValue?.trash) { merged.trash = { ...merged.trash, ...trashValue.trash }; publish(); }
+      const trashPatch = asRecord(asRecord(trashValue).trash);
+      if (trashValue && asRecord(trashValue).trash) {
+        merged.trash = {
+          added: Number(trashPatch.added ?? merged.trash.added),
+          skipped: Number(trashPatch.skipped ?? merged.trash.skipped),
+          overwritten: Number(trashPatch.overwritten ?? merged.trash.overwritten),
+          renamed: Number(trashPatch.renamed ?? merged.trash.renamed),
+        };
+        publish();
+      }
       const notifyValue = await runStep('notifications', { notifications: true });
       if (notifyValue) {
-        merged.notifications = Array.isArray(notifyValue.notifications) ? notifyValue.notifications : [];
+        const rows = asRecord(notifyValue).notifications;
+        merged.notifications = Array.isArray(rows) ? (rows as NotifyLogRow[]) : [];
         publish();
         try {
           const current = readNotifyLog();
           const ids = new Set(current.map((item) => item.id));
-          const incoming = merged.notifications.filter((item) => item && item.id && !ids.has(item.id));
+          const incoming = merged.notifications.filter((item) => Boolean(item.id) && !ids.has(item.id));
           if (incoming.length > 0) publishNotifyLog([...incoming, ...current].slice(0, 500));
         } catch {
           /* notification merge is best-effort */
         }
       }
       if (plan.plugins !== 'skip') {
-        setStages((s) => ({ ...s, plugins: 'running' }));
-        const plugins = Array.isArray(info?.plugins) ? info.plugins : [];
+        setStages((s: BackupStages) => ({ ...s, plugins: 'running' }));
+        const plugins: BackupPluginRow[] = Array.isArray(info?.plugins) ? info.plugins : [];
         let failed = 0;
         for (const item of plugins) {
           if (cancelRef.current) {
-            setPluginStates((s) => ({ ...s, [item.name]: { status: 'cancelled' } }));
+            setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'cancelled' } }));
             continue;
           }
           if (item.installed) {
-            setPluginStates((s) => ({ ...s, [item.name]: { status: 'keep', version: item.currentVersion } }));
+            setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'keep', version: item.currentVersion } }));
             continue;
           }
-          setPluginStates((s) => ({ ...s, [item.name]: { status: 'installing' } }));
+          setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'installing' } }));
           try {
-            const value = await bridge.api('installPlugin', { name: item.name, version: item.version, enabled: item.enabled !== false });
-            if (value?.ok) setPluginStates((s) => ({ ...s, [item.name]: { status: 'ok' } }));
-            else { failed += 1; setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: value?.result?.message || '' } })); }
-          } catch (e) {
+            const value = asRecord(await bridge.api('installPlugin', { name: item.name, version: item.version, enabled: item.enabled !== false }));
+            if (value.ok) setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'ok' } }));
+            else { failed += 1; setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'err', message: String(asRecord(value.result).message || '') } })); }
+          } catch (error) {
             failed += 1;
-            setPluginStates((s) => ({ ...s, [item.name]: { status: 'err', message: e?.message || String(e) } }));
+            setPluginStates((s: Record<string, PluginInstallState>) => ({ ...s, [item.name]: { status: 'err', message: errorText(error) } }));
           }
         }
-        setStages((s) => ({ ...s, plugins: failed ? 'fail' : 'done' }));
+        setStages((s: BackupStages) => ({ ...s, plugins: failed ? 'fail' : 'done' }));
       }
       setDone(true);
       if (onChanged) onChanged();
-    } catch (e) {
-      setError(e?.message || String(e));
+    } catch (error) {
+      setError(errorText(error));
       setDone(true);
     } finally { setBusy(false); }
   };
@@ -312,8 +414,9 @@ export function BackupDialog(props) {
     h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' },
       h('path', { d: 'M3 3l6 6M9 3l-6 6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' })));
 
-  const backupPluginName = (item) => item?.titleZh || item?.titleEn || (typeof item?.title === 'string' ? item.title : '') || item?.name || '';
-  const backupPluginLabel = (item) => {
+  const backupPluginName = (item: BackupPluginRow): string =>
+    String(item?.titleZh || item?.titleEn || (typeof item?.title === 'string' ? item.title : '') || item?.name || '');
+  const backupPluginLabel = (item: BackupPluginRow) => {
     const title = backupPluginName(item);
     const name = String(item?.name || '');
     const withPkg = Boolean(name) && title !== name && !title.toLowerCase().includes(name.toLowerCase());
@@ -322,21 +425,21 @@ export function BackupDialog(props) {
       h('span', { className: 'pnamemain' }, title, withPkg ? h('span', { className: 'pkg' }, `（${name}）`) : null));
   };
 
-  const checkbox = (key, label, hint, meta, disabled) => h('label', { className: 'ss-bkcheck' },
-    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (e) => setInclude((s) => ({ ...s, [key]: e.target.checked })) }),
+  const checkbox = (key: string, label: unknown, hint?: unknown, meta?: unknown, disabled?: boolean) => h('label', { className: 'ss-bkcheck' },
+    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (event: { target: HTMLInputElement }) => setInclude((s: Record<string, boolean>) => ({ ...s, [key]: event.target.checked })) }),
     h('span', { className: 'ss-bkmain' }, label,
       hint ? h('span', { className: 'ss-bkmeta', style: { display: 'block', marginTop: 2 } }, hint) : null),
     meta ? h('span', { className: 'ss-bkcheckmeta' }, meta) : null);
 
-  const stageRow = (label, status, meta) => h('div', { className: 'ss-bkstage' + (status ? ' ' + status : '') },
+  const stageRow = (label: unknown, status?: BackupStageStatus, meta?: unknown) => h('div', { className: 'ss-bkstage' + (status ? ' ' + status : '') },
     h('span', { className: 'sicon' }, status === 'done' ? '✓' : status === 'fail' ? '!' : ''),
     h('span', null, label),
     h('span', { className: 'smeta' }, meta || ''));
 
   const restoreStarted = Boolean(stages);
-  const failedPluginCount = Object.values(pluginStates).filter((value: { status: string }) => value.status === 'err').length;
-  const keepText = (item) => (item.currentVersion ? t('backupKeep').replace('{v}', item.currentVersion) : t('backupKept'));
-  const pluginStatusOf = (item) => {
+  const failedPluginCount = Object.values(pluginStates as Record<string, PluginInstallState>).filter((value) => value.status === 'err').length;
+  const keepText = (item: BackupPluginRow) => (item.currentVersion ? t('backupKeep').replace('{v}', item.currentVersion) : t('backupKept'));
+  const pluginStatusOf = (item: BackupPluginRow) => {
     if (!restoreStarted) {
       return !item.installed ? t('backupInstall') : item.currentVersion === item.version ? t('backupAlready') : keepText(item);
     }
@@ -348,19 +451,19 @@ export function BackupDialog(props) {
     if (state === 'keep') return keepText(item);
     return t('backupInstall');
   };
-  const pluginStatusClass = (item) => {
+  const pluginStatusClass = (item: BackupPluginRow) => {
     if (!restoreStarted) return '';
     const state = pluginStates[item.name]?.status;
     return state === 'ok' ? ' ok' : state === 'err' ? ' err' : '';
   };
-  const installedNow = Object.values(pluginStates).filter((value: { status: string }) => value.status === 'ok').length;
-  const failedNow = Object.values(pluginStates).filter((value: { status: string }) => value.status === 'err').length;
+  const installedNow = Object.values(pluginStates as Record<string, PluginInstallState>).filter((value) => value.status === 'ok').length;
+  const failedNow = Object.values(pluginStates as Record<string, PluginInstallState>).filter((value) => value.status === 'err').length;
   const trashRestored = restoreResult
     ? (Number(restoreResult.trash?.added || 0) + Number(restoreResult.trash?.overwritten || 0) + Number(restoreResult.trash?.renamed || 0))
     : 0;
   const trashTotal = Number(info?.manifest?.contents?.trash?.count || 0);
   const mergedCount = Number(restoreResult?.notifications?.length || 0);
-  const stageMetaFor = (name, status) => {
+  const stageMetaFor = (name: keyof BackupStages, status?: BackupStageStatus) => {
     if (status === 'running') {
       if (name === 'notifications') return t('backupStageMerging');
       if (name === 'plugins') return t('backupStageInstalling');
@@ -381,8 +484,8 @@ export function BackupDialog(props) {
     ? Math.min(99, stageStatuses.filter((status) => status === 'done' || status === 'skip').length * 25 + (stageStatuses.includes('running') ? 12 : 0))
     : 0;
 
-  const optionRow = (key, label, hint, meta, disabled?) => h('label', { className: 'ss-bkoption' },
-    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (e) => setInclude((s) => ({ ...s, [key]: e.target.checked })) }),
+  const optionRow = (key: string, label: unknown, hint?: unknown, meta?: unknown, disabled?: boolean) => h('label', { className: 'ss-bkoption' },
+    h('input', { type: 'checkbox', checked: include[key], disabled: disabled || busy, onChange: (event: { target: HTMLInputElement }) => setInclude((s: Record<string, boolean>) => ({ ...s, [key]: event.target.checked })) }),
     h('span', { className: 'ss-bkoptionlabel' }, label),
     hint ? h('span', { className: 'ss-bkoptionhint' }, hint) : null,
     meta ? h('span', { className: 'ss-bkoptionmeta' }, meta) : null);
@@ -416,9 +519,9 @@ export function BackupDialog(props) {
     h('div', { className: 'ss-bkbody' },
       h('div', { className: 'ss-bkselectcard' },
         h('div', { className: 'ss-bkgroup' }, t('backupSelect')),
-        list.length === 0 ? h('div', { className: 'ss-bkempty' }, t('backupEmpty')) : h('div', { className: 'ss-bklist' }, list.map((item) => h('div', { key: item.name, className: 'ss-bkrow' + (selected === item.name ? ' on' : ''), onClick: () => { if (!busy) setSelected(item.name); }, onDoubleClick: () => { if (!busy) void pick(item.name); } },
+        list.length === 0 ? h('div', { className: 'ss-bkempty' }, t('backupEmpty')) : h('div', { className: 'ss-bklist' }, list.map((item: BackupFileRow) => h('div', { key: item.name, className: 'ss-bkrow' + (selected === item.name ? ' on' : ''), onClick: () => { if (!busy) setSelected(item.name); }, onDoubleClick: () => { if (!busy) void pick(item.name); } },
           h('div', { className: 'ss-bkname' }, item.name, h('div', { className: 'ss-bkrowmeta' }, fmtBytes(item.size) + ' · ' + new Date(item.mtime).toLocaleString())),
-          h('button', { type: 'button', className: 'ss-bkdel', disabled: busy, 'aria-label': t('backupDeleteAria').replace('{name}', item.name), title: t('backupDelete'), onClick: (event) => { event.stopPropagation(); if (busy) return; if (deleteTarget && deleteTarget.name === item.name) { closeDelete(); return; } setDeletePos(null); setDeleteAnchor(event.currentTarget); setDeleteTarget(item); } },
+          h('button', { type: 'button', className: 'ss-bkdel', disabled: busy, 'aria-label': t('backupDeleteAria').replace('{name}', item.name), title: t('backupDelete'), onClick: (event: { stopPropagation(): void; currentTarget: Element }) => { event.stopPropagation(); if (busy) return; if (deleteTarget && deleteTarget.name === item.name) { closeDelete(); return; } setDeletePos(null); setDeleteAnchor(event.currentTarget); setDeleteTarget(item); } },
             h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', 'aria-hidden': 'true' },
               h('path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
           h('span', { className: 'ss-bkpick' })))),
@@ -449,7 +552,7 @@ export function BackupDialog(props) {
         h('div', { className: 'ss-bkrule' }),
         h('div', { className: 'ss-bkgroup' }, h('span', null, t('backupPluginsTitle')), h('button', { type: 'button', className: 'ss-btn tiny', onClick: copyInstallCommands }, installCopied ? t('backupCopied') : t('backupCopyInstall'))),
         h('div', { className: 'ss-bkmeta ss-bkpluginshint' }, t('backupPluginsHint2')),
-        h('div', { className: 'ss-bkplugins' }, info.plugins.map((item) => h('div', { key: item.name, className: 'ss-bkplugin' },
+        h('div', { className: 'ss-bkplugins' }, info.plugins.map((item: BackupPluginRow) => h('div', { key: item.name, className: 'ss-bkplugin' },
           h('div', { className: 'pnamecell' }, backupPluginLabel(item)),
           h('span', { className: 'pver' }, item.version || ''),
           h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')),
@@ -487,5 +590,5 @@ export function BackupDialog(props) {
     h('div', { className: 'ss-bkdeletepopactions' },
       h('button', { ref: deleteCancelRef, type: 'button', className: 'ss-btn', onClick: closeDelete }, t('cancel')),
       h('button', { type: 'button', className: 'ss-btn danger', disabled: deleting, onClick: () => void deleteBackup() }, deleting ? t('loading') : t('backupDelete')))) : null;
-  return h('div', { className: 'ss-overlay', onMouseDown: (e) => { if (e.target === e.currentTarget && !busy) onClose(); } }, h('div', { className: 'ss-bkmodal' }, body, deleteBubble));
+  return h('div', { className: 'ss-overlay', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: 'ss-bkmodal' }, body, deleteBubble));
 }

@@ -4,6 +4,7 @@
 import { fmtBytes } from '../core/format.js';
 import { React } from '../core/react.js';
 import { loadBootstrap, publishSettingsPatch, readBootstrapCache } from '../state/bridge.js';
+import type { KeeperBridge } from '../state/bridge.js';
 import { showActionNote } from '../ui/action-notes.js';
 import { ConfirmDialog } from '../ui/dialogs.js';
 import { EraserIcon, ExportFileIcon, EyeIcon, FolderIcon, KeyboardIcon, ShieldIcon, SidebarIcon, TrashIcon, iconLabel } from '../ui/icons.js';
@@ -11,9 +12,40 @@ import { Switch, Toast } from '../ui/primitives.js';
 import { PANEL_ID } from '../../shared/constants.js';
 import { formatShortcutKeys, shortcutBindingFromEvent } from '../core/shortcut.js';
 import { BackupDialog } from './backup.js';
+import type { Bootstrap } from '../../types/api-types.js';
+import type { TrashEntry } from '../../types/session.js';
 
-export let settingsBootstrapCache = null;
-export function SettingsPage(props) {
+/**
+ * 设置页用到的 bridge 面：宿主注入的是宽类型对象，
+ * 这里只声明本文件真正调到的成员，返回类型一律按宽类型收。
+ */
+export interface SettingsBridgeLike extends KeeperBridge {
+  applyHide(panels: unknown, list: unknown): void;
+  listPanels(): unknown;
+  shortcutKeys?(): string[];
+  subscribeShortcutKeys?(handler: (keys: unknown) => void): () => void;
+  setShortcutRecording?(value: boolean): unknown;
+  shortcutPlatform?(): unknown;
+  shortcutError?(): unknown;
+  describeShortcut?(binding: unknown): { issue?: unknown; conflicts?: unknown[] } | null;
+  saveShortcut?(binding: unknown): Promise<unknown>;
+  resetShortcut?(): Promise<unknown>;
+}
+
+export interface SettingsPageProps {
+  t: (key: string) => string;
+  bridge: SettingsBridgeLike;
+  pickDirectory?: (() => Promise<unknown>) | null;
+}
+
+/** 错误对象取文案：优先 `message`，否则 `String(value)`。 */
+function errorText(value: unknown): string {
+  const message = value === null || typeof value !== 'object' ? undefined : (value as { message?: unknown }).message;
+  return message === undefined || message === null || message === '' ? String(value) : String(message);
+}
+
+export let settingsBootstrapCache: Bootstrap | null = null;
+export function SettingsPage(props: SettingsPageProps) {
   const { t, bridge, pickDirectory } = props;
   const [boot, setBoot] = React.useState(() => settingsBootstrapCache || readBootstrapCache());
   const [error, setError] = React.useState(null);
@@ -46,7 +78,7 @@ export function SettingsPage(props) {
     let alive = true;
     const load = async () => {
       try {
-        const value = await bridge.api('settingsBootstrap', {});
+        const value = (await bridge.api('settingsBootstrap', {})) as Bootstrap;
         if (alive) {
           settingsBootstrapCache = value;
           setBoot(value);
@@ -61,7 +93,7 @@ export function SettingsPage(props) {
             setError(null);
           }
         } catch (loadError) {
-          if (alive) setError(loadError?.message || String(loadError));
+          if (alive) setError(errorText(loadError));
         }
       }
     };
@@ -89,45 +121,47 @@ export function SettingsPage(props) {
   const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
-  const call = async (work, message?, target?) => {
+  const call = async (work: () => Promise<unknown>, message?: string, target?: unknown) => {
     try {
       const value = await work();
       if (message) {
-        if (target) showActionNote(target, message, false);
+        if (target) showActionNote(target as Element | null, message, false);
         else setToast({ text: message });
       }
       return value;
     } catch (callError) {
-      const text = callError?.message || String(callError);
-      if (target) showActionNote(target, text, true);
+      const text = errorText(callError);
+      if (target) showActionNote(target as Element | null, text, true);
       else setToast({ text });
       return null;
     }
   };
 
-  const applyServerState = (value) => {
-    if (!value || !value.state) return;
-    setBoot((previous) => {
-      const next = previous ? { ...previous, state: value.state } : previous;
+  const applyServerState = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    const state = (value as { state?: Bootstrap['state'] }).state;
+    if (!state) return;
+    setBoot((previous: Bootstrap | null) => {
+      const next = previous ? { ...previous, state } : previous;
       if (next) settingsBootstrapCache = next;
       return next;
     });
   };
 
-  const saveSettings = async (patch) => {
+  const saveSettings = async (patch: Record<string, unknown>) => {
     const previous = settingsDraft;
     // 先本地生效，避免受控开关/单选在接口返回前回弹造成闪烁；失败再回滚。
-    setSettingsDraft((current) => ({ ...(current ?? {}), ...patch }));
+    setSettingsDraft((current: Record<string, unknown> | null) => ({ ...(current ?? {}), ...patch }));
     try {
       await bridge.api('saveSettings', { settings: patch });
       publishSettingsPatch(patch);
     } catch (callError) {
       setSettingsDraft(previous);
-      setToast({ text: callError?.message || String(callError) });
+      setToast({ text: errorText(callError) });
     }
   };
 
-  const setConfirmPurge = (value) => saveSettings({ confirmPurge: value });
+  const setConfirmPurge = (value: boolean) => saveSettings({ confirmPurge: value });
 
   const exportFormatOptions = [
     { id: 'md', labelKey: 'exportFormatMd' },
@@ -136,20 +170,20 @@ export function SettingsPage(props) {
     { id: 'jsonl', labelKey: 'exportFormatJsonl' },
     { id: 'zstd', labelKey: 'exportFormatZstd' },
   ];
-  const setDefaultExportFormat = (format) => saveSettings({ defaultExportFormat: format });
+  const setDefaultExportFormat = (format: string) => saveSettings({ defaultExportFormat: format });
 
-  const clearTranslations = (event) =>
+  const clearTranslations = (event?: { currentTarget?: unknown }) =>
     call(async () => {
       await bridge.api('clearTranslationCache', {});
     }, t('translationCacheCleared'), event && event.currentTarget);
 
-  const openDataDirectory = (event) =>
+  const openDataDirectory = (event?: { currentTarget?: unknown }) =>
     call(async () => {
-      const value = await bridge.api('openWorkspacePath', { path: paths.dataDir });
+      const value = (await bridge.api('openWorkspacePath', { path: paths.dataDir })) as { opened?: unknown } | null;
       if (!value || value.opened !== true) throw new Error(t('openDataDirFailed'));
     }, undefined, event && event.currentTarget);
 
-  const setEntryVisible = (visible) =>
+  const setEntryVisible = (visible: boolean) =>
     call(async () => {
       const next = new Set(hidden);
       if (visible) next.delete(PANEL_ID);
@@ -162,7 +196,7 @@ export function SettingsPage(props) {
   const [qjKeys, setQjKeys] = React.useState(() => (typeof bridge?.shortcutKeys === 'function' ? bridge.shortcutKeys() : []));
   React.useEffect(() => {
     if (typeof bridge?.subscribeShortcutKeys !== 'function') return undefined;
-    return bridge.subscribeShortcutKeys((keys) => setQjKeys(Array.isArray(keys) ? keys : []));
+    return bridge.subscribeShortcutKeys((keys: unknown) => setQjKeys(Array.isArray(keys) ? keys : []));
   }, []);
   const [recordingShortcut, setRecordingShortcut] = React.useState(false);
   const [shortcutCleared, setShortcutCleared] = React.useState(false);
@@ -176,14 +210,14 @@ export function SettingsPage(props) {
     if (typeof bridge?.setShortcutRecording === 'function') void bridge.setShortcutRecording(false);
   };
   // 快捷键保存/清除/重置与「恢复默认设置」「清除翻译缓存」使用同一套顶部提示。
-  const settingsNotice = (text, error?) => {
+  const settingsNotice = (text: unknown, error?: boolean) => {
     const root = typeof document === 'undefined' ? null : document.querySelector('.ss-settings');
     showActionNote(root, text, error === true);
   };
   React.useEffect(() => {
     if (!recordingShortcut) return undefined;
     if (typeof bridge?.setShortcutRecording === 'function') void bridge.setShortcutRecording(true);
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -222,15 +256,15 @@ export function SettingsPage(props) {
           refreshShortcutKeys();
           settingsNotice(t('shortcutSaved'));
         },
-        (error) => {
+        (error: unknown) => {
           stopShortcutRecording();
-          settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true);
+          settingsNotice(t('shortcutSaveFailed').replace('{message}', String((error as { message?: unknown })?.message ?? error)), true);
         },
       );
     };
     window.addEventListener('keydown', onKey, true);
-    const onPointerDown = (event) => {
-      const target = event.target;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as { closest?(selector: string): unknown } | null;
       if (target && typeof target.closest === 'function' && target.closest('.ss-kbdbtn')) return;
       stopShortcutRecording();
     };
@@ -249,7 +283,7 @@ export function SettingsPage(props) {
         refreshShortcutKeys();
         settingsNotice(t('shortcutCleared'));
       },
-      (error) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true),
+      (error: unknown) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String((error as { message?: unknown })?.message ?? error)), true),
     );
   };
   const resetShortcutDefault = () => {
@@ -262,37 +296,37 @@ export function SettingsPage(props) {
         setTimeout(refreshShortcutKeys, 120);
         settingsNotice(t('shortcutResetDone'));
       },
-      (error) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String(error?.message ?? error)), true),
+      (error: unknown) => settingsNotice(t('shortcutSaveFailed').replace('{message}', String((error as { message?: unknown })?.message ?? error)), true),
     );
   };
 
-  const resetSettings = (event) =>
+  const resetSettings = (event?: { currentTarget?: unknown }) =>
     call(async () => {
       const value = await bridge.api('resetSettings', {});
       setSettingsDraft(null);
       applyServerState(value);
     }, t('resetSettingsDone'), event && event.currentTarget);
 
-  const resetPanels = (event) =>
+  const resetPanels = (event?: { currentTarget?: unknown }) =>
     call(async () => {
       const value = await bridge.api('resetPanels', {});
       bridge.applyHide([], bridge.listPanels());
       applyServerState(value);
     }, t('panelsSaved'), event && event.currentTarget);
 
-  const emptyTrashNow = (event) => {
+  const emptyTrashNow = (event?: { currentTarget?: unknown }) => {
     if (busy || trash.length === 0) return;
-    const target = event && event.currentTarget;
-    const size = trash.reduce((sum, entry) => sum + (Number(entry.sizeBytes) || 0), 0);
-    const workspaceNames = [...new Set(trash.map((entry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean))];
+    const target = (event && event.currentTarget) as Element | undefined;
+    const size = (trash as TrashEntry[]).reduce((sum: number, entry: TrashEntry) => sum + (Number(entry.sizeBytes) || 0), 0);
+    const workspaceNames = [...new Set((trash as TrashEntry[]).map((entry: TrashEntry) => entry.workspaceTitle || entry.workspaceId || '').filter(Boolean))];
     const details = [];
     if (workspaceNames.length > 0) {
       details.push(React.createElement('div', null, t('deleteWorkspaces').replace('{names}', workspaceNames.join('、'))));
     }
-    const items = trash
+    const items = (trash as TrashEntry[])
       .slice()
-      .sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
-      .map((entry) => ({
+      .sort((a: TrashEntry, b: TrashEntry) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0))
+      .map((entry: TrashEntry) => ({
         key: entry.sessionId,
         title: entry.title || entry.sessionId,
         meta: fmtBytes(Number(entry.sizeBytes) || 0),
@@ -300,7 +334,7 @@ export function SettingsPage(props) {
     const runEmpty = async () => {
       setBusy(true);
       try {
-        const result = await bridge.api('emptyTrash', {});
+        const result = (await bridge.api('emptyTrash', {})) as { done?: { sessionId?: string }[]; errors?: unknown[] } | null;
         const errors = result?.errors ?? [];
         if (errors.length > 0) {
           const done = (result?.done ?? []).length;
@@ -312,10 +346,10 @@ export function SettingsPage(props) {
         } else {
           showActionNote(target, t('trashEmptied'), false);
         }
-        const doneIds = new Set((result?.done ?? []).map((item) => item.sessionId));
-        setTrashDraft((current) => (current ?? trash).filter((entry) => !doneIds.has(entry.sessionId)));
+        const doneIds = new Set((result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId));
+        setTrashDraft((current: TrashEntry[] | null) => (current ?? (trash as TrashEntry[])).filter((entry: TrashEntry) => !doneIds.has(entry.sessionId)));
       } catch (callError) {
-        showActionNote(target, callError?.message || String(callError), true);
+        showActionNote(target, errorText(callError), true);
       } finally {
         setBusy(false);
       }
@@ -338,7 +372,7 @@ export function SettingsPage(props) {
     });
   };
 
-  const field = (label, hint, control) =>
+  const field = (label: unknown, hint: unknown, control: unknown) =>
     React.createElement(
       'div',
       { className: 'ss-field' },
@@ -383,7 +417,7 @@ export function SettingsPage(props) {
                 [
                   { id: 'trash', label: t('modeTrash') },
                   { id: 'delete', label: t('modeDelete') },
-                ].map((option) =>
+                ].map((option: { id: string; label: string }) =>
                   React.createElement(
                     'label',
                     { className: 'ss-radio', key: option.id },
@@ -406,7 +440,7 @@ export function SettingsPage(props) {
                 checked: settings.confirmPurge !== false,
                 label: t('confirmPurgeLabel'),
                 disabled: busy,
-                onChange: (value) => setConfirmPurge(value),
+                onChange: (value: boolean) => setConfirmPurge(value),
               }),
             ),
             React.createElement(
@@ -419,7 +453,7 @@ export function SettingsPage(props) {
                   checked: rowPreviewPref.enabled !== false,
                   label: t('rowPreviewEnabled'),
                   disabled: busy,
-                  onChange: (value) => saveSettings({ rowPreview: { ...rowPreviewPref, enabled: value } }),
+                  onChange: (value: boolean) => saveSettings({ rowPreview: { ...rowPreviewPref, enabled: value } }),
                 }),
               ),
               rowPreviewPref.enabled !== false
@@ -470,7 +504,7 @@ export function SettingsPage(props) {
                       if (recordingShortcut) return;
                       setRecordingShortcut(true);
                     },
-                    onKeyDown: (event) => {
+                    onKeyDown: (event: KeyboardEvent) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         if (!recordingShortcut) setRecordingShortcut(true);
@@ -492,7 +526,7 @@ export function SettingsPage(props) {
                           className: 'ss-kbdclear',
                           'aria-label': t('shortcutClear'),
                           title: t('shortcutClear'),
-                          onClick: (event) => {
+                          onClick: (event: { stopPropagation(): void }) => {
                             event.stopPropagation();
                             clearShortcut();
                           },
@@ -521,7 +555,7 @@ export function SettingsPage(props) {
                 checked: !hidden.has(PANEL_ID),
                 label: t('entryVisible'),
                 disabled: busy,
-                onChange: (value) => setEntryVisible(value),
+                onChange: (value: boolean) => setEntryVisible(value),
               }),
             ),
             field(
@@ -591,7 +625,7 @@ export function SettingsPage(props) {
                     { className: 'ss-bkbar ok' },
                     React.createElement('span', { className: 'ss-bkdotline' }),
                     React.createElement('span', null, t('backupLast').replace('{time}', new Date(backupInfo.lastBackup.mtime).toLocaleString()).replace('{size}', fmtBytes(backupInfo.lastBackup.size))),
-                    React.createElement('span', { className: 'ss-link', onClick: (event) => {
+                    React.createElement('span', { className: 'ss-link', onClick: () => {
                       const dir = backupInfo?.backupDir || (paths.dataDir ? paths.dataDir + '\\backups' : '');
                       if (!dir) return;
                       bridge.api('openWorkspacePath', { path: dir }).catch(() => {});
@@ -609,10 +643,10 @@ export function SettingsPage(props) {
                 fallbackDir: paths.dataDir ? paths.dataDir + '\\backups' : '',
                 onClose: () => setBackupOpen(null),
                 onChanged: () => {
-                  setBackupTick((value) => value + 1);
+                  setBackupTick((value: number) => value + 1);
                   setSettingsDraft(null);
                   setTrashDraft(null);
-                  bridge.api('bootstrap', {}).then((value) => setBoot(value)).catch(() => {});
+                  bridge.api('bootstrap', {}).then((value: unknown) => setBoot(value)).catch(() => {});
                 },
               }) : null,
             ),
