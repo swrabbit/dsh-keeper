@@ -120,7 +120,7 @@ export function pickLocalized(value: unknown, language?: string | null): string 
     return typeof text === 'string' && text !== '' ? text : null;
   };
   if (language) {
-    const base = String(language).split('-')[0];
+    const base = String(language).split('-')[0] ?? '';
     const direct = pick(language) ?? pick(base) ?? pick(base.toLowerCase());
     if (direct) return direct;
   }
@@ -170,7 +170,9 @@ export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string
     if (!matches.has(row.zh)) matches.set(row.zh, row.en ?? null);
   }
   if (matches.size !== 1) return null;
-  const [zh, en] = [...matches.entries()][0];
+  const first = [...matches.entries()][0];
+  if (!first) return null;
+  const [zh, en] = first;
   return { zh, en };
 }
 

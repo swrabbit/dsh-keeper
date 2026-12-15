@@ -75,7 +75,7 @@ export function playNotifyTone(kind: unknown, volume: unknown): boolean {
       // two-note motif (F4 → C4, 0.3s total) so an abnormal interruption is
       // audibly different even at low volume: darker register, downward motion.
       // This mirrors the "interrupted" cue of desktop agents.
-      const notes: number[][] =
+      const notes: [number, number, number][] =
         kind === 'error' || kind === 'stopped'
           ? [[349.23, 0, 0.12], [261.63, 0.1, 0.2]]
           : [[660, 0, 0.26], [880, 0.14, 0.36]];

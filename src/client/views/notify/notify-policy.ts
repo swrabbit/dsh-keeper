@@ -194,8 +194,8 @@ export function appendNotifyLog(entry: NotifyLogRow, days: unknown): void {
     next[existingAt] = {
       ...previous,
       ...entry,
-      read: previous.read === true || entry.read === true,
-      muted: previous.muted === true || entry.muted === true,
+      read: previous?.read === true || entry.read === true,
+      muted: previous?.muted === true || entry.muted === true,
     };
   } else {
     next = [entry, ...current];

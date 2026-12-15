@@ -355,7 +355,7 @@ export function SessionsTab(props: SessionsTabDeps) {
               'aria-expanded': sortOpen ? 'true' : 'false',
               onClick: () => setSortOpen((open) => !open),
             },
-            t((SORT_OPTIONS.find((option) => option.id === sort) || SORT_OPTIONS[0]).key),
+            t((SORT_OPTIONS.find((option) => option.id === sort) || SORT_OPTIONS[0])?.key ?? ''),
             React.createElement(ChevronDownIcon, { size: 14, className: 'ss-menu-chevron' }),
           ),
         ),
@@ -485,12 +485,12 @@ export function SessionsTab(props: SessionsTabDeps) {
       React.createElement(
         'div',
         { className: 'ss-scopefilter', role: 'group', 'aria-label': t('sessionFilterLabel') },
-        [
+        ([
           ['all', t('scopeAll')],
           ['running', t('running')],
           ['archived', t('archived')],
           ['blank', t('blank')],
-        ].map(([id, label]) =>
+        ] as [string, string][]).map(([id, label]) =>
           React.createElement(
             'button',
             {

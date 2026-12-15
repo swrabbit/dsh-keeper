@@ -390,7 +390,11 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
           disabled: loading,
           onClick: () => {
             if (translated) {
-              setTranslations((previous) => ({ ...previous, [key]: { ...previous[key], showOriginal: !showOriginal } }));
+              setTranslations((previous) => {
+                const entry = previous[key];
+                if (!entry) return previous;
+                return { ...previous, [key]: { ...entry, showOriginal: !showOriginal } };
+              });
             } else {
               void translateDescription(key, raw);
             }

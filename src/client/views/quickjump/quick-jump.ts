@@ -132,7 +132,10 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       limit = Math.min(rows.length, limit + STEP);
       const loadingRow = Array.from(list.children).find((child) => child && child.className === 'ss-qj-loading');
       if (loadingRow) loadingRow.remove();
-      for (let index = previous; index < limit; index += 1) appendRow(rows[index], index);
+      for (let index = previous; index < limit; index += 1) {
+        const row = rows[index];
+        if (row) appendRow(row, index);
+      }
     }, 180);
     showLoadingRow();
   }

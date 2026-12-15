@@ -73,8 +73,10 @@ export function readDisabledPatches(): DisabledPatchRow[] {
       .filter((match): match is RegExpMatchArray => match !== null)
       .map((match) => match[1]);
     if (keys.some((key) => key !== 'id' && key !== 'name' && key !== 'disabled')) continue;
+    const id = idMatch[1];
+    if (!id) continue;
     const nameMatch = block.lines.map((line) => line.match(PATCH_BLOCK_NAME)).find(Boolean);
-    rows.push({ id: idMatch[1], name: nameMatch ? nameMatch[1] : null });
+    rows.push({ id, name: nameMatch ? nameMatch[1] ?? null : null });
   }
   return rows;
 }
@@ -108,11 +110,13 @@ export function readProfileOverrides(): ProfileOverrideRow[] {
     const body = block.lines.join('\n');
     const idMatch = block.lines.map((line) => line.match(PATCH_BLOCK_ID)).find(Boolean);
     if (!idMatch) continue;
+    const id = idMatch[1];
+    if (!id) continue;
     const literal = body.match(/^\s*disabled:\s*(true|false)\s*$/m);
     const conditional = /^\s*disabled:\s*!!js/m.test(body) || /!!js|!!str/.test(body);
     if (!literal && !conditional) continue;
     rows.push({
-      id: idMatch[1],
+      id,
       disabled: literal ? literal[1] === 'true' : null,
       conditional,
     });
@@ -131,22 +135,30 @@ export function enableDisabledPatch(patchId: string): boolean {
   const lines = text.split(/\r?\n/);
   let start = -1;
   for (let index = 0; index < lines.length; index += 1) {
-    const match = lines[index].match(PATCH_BLOCK_ID);
+    const line = lines[index];
+    if (line === undefined) continue;
+    const match = line.match(PATCH_BLOCK_ID);
     if (!match || match[1] !== patchId) continue;
-    if (!(PATCH_BLOCK_START.test(lines[index]) || lines[index].trim() === '-')) continue;
+    if (!(PATCH_BLOCK_START.test(line) || line.trim() === '-')) continue;
     start = index;
     break;
   }
   if (start === -1) return false;
   let end = lines.length;
   for (let index = start + 1; index < lines.length; index += 1) {
-    if (PATCH_BLOCK_START.test(lines[index]) || lines[index].trim() === '-') {
+    const line = lines[index];
+    if (line === undefined) continue;
+    if (PATCH_BLOCK_START.test(line) || line.trim() === '-') {
       end = index;
       break;
     }
   }
   if (end >= lines.length) end = lines.length;
-  while (end < lines.length && lines[end].trim() === '') end += 1;
+  while (end < lines.length) {
+    const line = lines[end];
+    if (line === undefined || line.trim() !== '') break;
+    end += 1;
+  }
   const blockText = lines.slice(start, end).join('\n');
   if (!PATCH_BLOCK_DISABLED.test(blockText)) return false;
   lines.splice(start, end - start);

@@ -607,11 +607,11 @@ export function createPluginsTab(deps: PluginsTabDeps) {
             React.createElement(
               'div',
               { className: 'ss-scopefilter', role: 'group', 'aria-label': t('scopeFilterLabel') },
-              [
+              ([
                 ['all', 'scopeAll'],
                 ['global', 'scopeGlobal'],
                 ['session', 'scopeSession'],
-              ].map(([id, key]) =>
+              ] as [string, string][]).map(([id, key]) =>
                 React.createElement(
                   'button',
                   {
@@ -628,10 +628,10 @@ export function createPluginsTab(deps: PluginsTabDeps) {
                 ),
               ),
               React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
-              [
+              ([
                 ['enabled', 'statusEnabled'],
                 ['disabled', 'statusDisabled'],
-              ].map(([id, key]) =>
+              ] as [string, string][]).map(([id, key]) =>
                 React.createElement(
                   'button',
                   {
@@ -648,14 +648,14 @@ export function createPluginsTab(deps: PluginsTabDeps) {
                 ),
               ),
               React.createElement('span', { className: 'ss-filterdivider', 'aria-hidden': 'true' }),
-              [
+              ([
                 ['all', 'originAll'],
                 ['builtin', 'panelBuiltin'],
                 ['official', 'panelOfficial'],
                 ['thirdparty', 'panelThirdParty'],
                 ['local', 'panelLocal'],
                 ['preset', 'panelPreset'],
-              ].map(([id, key]) =>
+              ] as [string, string][]).map(([id, key]) =>
                 React.createElement(
                   'button',
                   {

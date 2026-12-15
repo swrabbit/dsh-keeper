@@ -152,7 +152,7 @@ export function useNotifyEffects(deps: NotifyEffectsDeps) {
   React.useEffect(() => {
     const el = notifyLogRef.current;
     const prev = notifyLogLayoutRef.current;
-    const firstId = notifyLog.length > 0 ? notifyLog[0].id : null;
+    const firstId = notifyLog.length > 0 ? notifyLog[0]?.id ?? null : null;
     if (!el) {
       notifyLogLayoutRef.current = { firstId, scrollHeight: 0 };
       return;

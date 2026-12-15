@@ -29,7 +29,7 @@ export function resolveLabel(option: unknown, t: unknown, locale: unknown): stri
     const map = asRecord(label);
     // 键取值保持原写法：`label[locale]` 走的是属性键强制转换，undefined / null 也要照旧转成字面量键。
     const key = String(locale);
-    const short = String(locale || '').split('-')[0];
+    const short = String(locale || '').split('-')[0] ?? '';
     return String(map[key] ?? map[short] ?? map.en ?? row.id);
   }
   return String(row.id ?? '');

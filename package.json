@@ -14,7 +14,6 @@
     "check": "node scripts/smoke-dist.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
-    "typecheck:strict": "tsc -p tsconfig.strict.json && tsc -p tsconfig.strict.client.json",
     "prepack": "npm run build",
     "release:prepare": "node scripts/release.mjs"
   },

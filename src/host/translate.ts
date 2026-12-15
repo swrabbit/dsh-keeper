@@ -42,7 +42,10 @@ export function writeTranslations(map: TranslationMap): void {
     if (keys.length > TRANSLATION_MAX_ENTRIES) {
       keys.sort((a, b) => (map[b]?.at ?? 0) - (map[a]?.at ?? 0));
       next = {};
-      for (const key of keys.slice(0, TRANSLATION_MAX_ENTRIES)) next[key] = map[key];
+      for (const key of keys.slice(0, TRANSLATION_MAX_ENTRIES)) {
+        const entry = map[key];
+        if (entry) next[key] = entry;
+      }
     }
     translationCache = next;
     writeJson(translationsFile(), { version: 1, entries: next });
