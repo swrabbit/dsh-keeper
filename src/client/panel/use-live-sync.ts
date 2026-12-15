@@ -8,20 +8,44 @@
  */
 import { React } from '../core/react.js';
 import { loadBootstrap } from '../state/bridge.js';
+import { asRecord } from '../core/format.js';
+import type { Bootstrap } from '../../types/api-types.js';
 
-export function useLiveSync(deps) {
+/** 目录快照：ids 与 byId 两个字段是结构判定的依据，行内字段只读 running/title/updatedAt。 */
+export interface SessionCatalogSnapshot {
+  ids?: unknown[];
+  byId?: Record<string, { running?: unknown; title?: unknown; updatedAt?: unknown }>;
+}
+
+/** 宿主会话目录句柄；能力不全时不返回。 */
+export interface SessionCatalogHandle {
+  getSnapshot(): SessionCatalogSnapshot;
+  subscribe(handler: () => void): () => void;
+}
+
+export interface LiveSyncDeps {
+  bridge: { api(method: string, payload?: unknown): Promise<any> };
+  getSessions?: () => { list?: SessionCatalogHandle | null } | null;
+  bootJsonRef: { current: string | null };
+  setBoot: (value: Bootstrap | ((prev: Bootstrap | null) => Bootstrap | null)) => void;
+  setHidden: (value: Set<string>) => void;
+  setLoadError: (value: string | null) => void;
+  reloadKey: number;
+}
+
+export function useLiveSync(deps: LiveSyncDeps) {
   const { bridge, getSessions, bootJsonRef, setBoot, setHidden, setLoadError, reloadKey } = deps;
 
   React.useEffect(() => {
     let alive = true;
-    let pollTimer = null;
-    let loadTimer = null;
-    let detailTimer = null;
-    let unsubscribe = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let loadTimer: ReturnType<typeof setTimeout> | null = null;
+    let detailTimer: ReturnType<typeof setTimeout> | null = null;
+    let unsubscribe: (() => void) | null = null;
     let live = false;
-    let latestSnapshot = null;
-    const detailAt = new Map();
-    const detailQueue = new Set();
+    let latestSnapshot: SessionCatalogSnapshot | null = null;
+    const detailAt = new Map<string, number>();
+    const detailQueue = new Set<string>();
 
     // 拉一次完整快照；只有内容真的变了才写入，空闲页面不允许每个 tick 重绘
     const load = async () => {
@@ -37,13 +61,13 @@ export function useLiveSync(deps) {
         setLoadError(null);
         return value;
       } catch (error) {
-        if (alive) setLoadError(error?.message || String(error));
+        if (alive) setLoadError(String(asRecord(error).message ?? '') || String(error));
         return null;
       }
     };
 
     // 取宿主会话目录句柄，能力不全时返回 null 走轮询
-    const readCatalog = () => {
+    const readCatalog = (): SessionCatalogHandle | null => {
       try {
         const sessions = typeof getSessions === 'function' ? getSessions() : null;
         const list = sessions && sessions.list;
@@ -55,15 +79,16 @@ export function useLiveSync(deps) {
     };
 
     // 目录里的 running/title 直接打到现有快照上，不触发整包重载
-    const applyCatalog = (snapshot) => {
+    const applyCatalog = (snapshot: SessionCatalogSnapshot | null) => {
       if (!snapshot || !snapshot.byId) return;
+      const catalog = snapshot.byId;
       setBoot((prev) => {
         if (!prev) return prev;
         let changed = false;
         const workspaces = (prev.workspaces || []).map((workspace) => {
           let sessionsChanged = false;
           const sessions = (workspace.sessions || []).map((session) => {
-            const summary = snapshot.byId[session.id];
+            const summary = catalog[session.id];
             if (!summary) return session;
             const running = Boolean(summary.running);
             const title = typeof summary.title === 'string' && summary.title ? summary.title : session.title;
@@ -79,11 +104,12 @@ export function useLiveSync(deps) {
     };
 
     // 把批量取回的单会话详情合并进快照，running 以最新目录为准
-    const applyDetails = (rows) => {
+    const applyDetails = (rows: unknown) => {
       if (!Array.isArray(rows) || rows.length === 0) return;
-      const byId = new Map();
+      const byId = new Map<string, Record<string, unknown>>();
       for (const row of rows) {
-        if (row && typeof row.id === 'string') byId.set(row.id, row);
+        const item = asRecord(row);
+        if (item && typeof item.id === 'string') byId.set(item.id, item);
       }
       if (byId.size === 0) return;
       setBoot((prev) => {
@@ -132,7 +158,7 @@ export function useLiveSync(deps) {
     };
 
     // 节流：运行中的会话变化频繁，15s 足够保持体积与消息数新鲜，不必按事件重读日志
-    const queueDetail = (id, running) => {
+    const queueDetail = (id: string, running: boolean) => {
       const now = Date.now();
       const last = detailAt.get(id) || 0;
       if (now - last < (running ? 15000 : 2000)) return;
@@ -164,8 +190,8 @@ export function useLiveSync(deps) {
         scheduleLoad();
         return;
       }
-      const previousIds = new Set<string>(previous.ids);
-      const ids = new Set<string>(snapshot.ids);
+      const previousIds = new Set<string>(previous.ids as string[]);
+      const ids = new Set<string>(snapshot.ids as string[]);
       let structural = ids.size !== previousIds.size;
       if (!structural) {
         for (const id of ids) {
@@ -195,7 +221,7 @@ export function useLiveSync(deps) {
     };
 
     // 兜底轮询：有目录时 5 分钟一次，没有目录时退回 60 秒可见轮询
-    const startPolling = (interval) => {
+    const startPolling = (interval: number) => {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;

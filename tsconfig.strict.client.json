@@ -49,7 +49,10 @@
     "src/client/panel/export-actions.ts",
     "src/client/panel/plugin-helpers.ts",
     "src/client/panel/panel-actions.ts",
-    "src/client/panel/notify-actions.ts"
+    "src/client/panel/notify-actions.ts",
+    "src/client/panel/use-panel-events.ts",
+    "src/client/panel/session-model.ts",
+    "src/client/panel/use-live-sync.ts"
   ]
 }
 
