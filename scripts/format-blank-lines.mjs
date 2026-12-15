@@ -2,8 +2,9 @@
 /**
  * 顶层声明空行检查器（P7 阶段 C 用）。
  *
- * 按 TODO-MIGRATION 5.4 第 9 条执行：`function` / `class` / `interface` / `type`
- * 与成组的 `export const` 之间空一行；连续同类 `const` / `let` 声明组内不强制。
+ * 按 TODO-MIGRATION 5.4 第 9 条执行：`function` / `class` / `interface` 这类有体量的声明之间
+ * 空一行；连续短类型别名（`export type A = …`）属于同一组，统一不隔空行；
+ * 同组 `import` 与同组 `const` / `let` 不检查（保留作者原本的分段意图）。
  *
  * 只处理「顶层声明块之间」的空行，不重排缩进、不动注释、不改任何代码字符：
  * `--check` 只出报告（有差异时退出码 1），`--write` 才落盘。
@@ -30,6 +31,7 @@ function collectBlocks(lines) {
     blocks.push({ start: i, docStart: i, end: i, kind, emptyAfter: 0 });
   }
   for (const block of blocks) block.docStart = docStartOf(lines, state, block.start);
+  for (const block of blocks) block.hasDoc = block.docStart < block.start;
   for (let k = 0; k < blocks.length; k += 1) {
     const next = blocks[k + 1];
     const limit = next ? next.docStart : lines.length;
@@ -65,13 +67,17 @@ function docStartOf(lines, state, start) {
   return i;
 }
 
-/** 顶层声明类型；`export {}` / `export type {}` 归到 export-list，不参与空行要求。 */
+/**
+ * 顶层声明类型；`export {}` / `export type {}` 归到 export-list，不参与空行要求。
+ * `type` 别名单列一类：几行短别名常是「同一个结果的几种形态」，连着写比拆开更好读。
+ */
 function classify(line) {
   if (/^export\s+(type\s+)?\{/.test(line)) return 'export-list';
   if (/^import\b/.test(line)) return 'import';
   if (/^(export\s+(default\s+)?)?(async\s+)?function\b/.test(line)) return 'function';
   if (/^(export\s+)?(default\s+)?(abstract\s+)?class\b/.test(line)) return 'class';
-  if (/^(export\s+)?(declare\s+)?(interface|type|enum|namespace)\b/.test(line)) return 'type';
+  if (/^(export\s+)?(declare\s+)?type\s+[\w$]/.test(line)) return 'type-alias';
+  if (/^(export\s+)?(declare\s+)?(interface|enum|namespace)\b/.test(line)) return 'type';
   if (/^(export\s+)?(const|let|var)\b/.test(line)) return 'binding';
   return '';
 }
@@ -151,12 +157,24 @@ function scanStates(lines) {
   return { comment, template, depth };
 }
 
-/** 这一对相邻声明之间要求空一行吗（同组 import、同组 const/let、文件尾导出列表不要求）。 */
-function needsBlankBetween(prev, next) {
-  if (prev.kind === 'export-list' || next.kind === 'export-list') return false;
-  if (prev.kind === 'import' && next.kind === 'import') return false;
-  if (prev.kind === 'binding' && next.kind === 'binding') return false;
-  return true;
+/**
+ * 相邻声明之间要求几个空行。
+ * `must` 恰好一个：有体量的声明之间；`never` 恰好零个：连续短类型别名（同一组成员）；
+ * `free` 不检查：同组 import、同组 const/let、文件尾导出列表——加与不加都不算错。
+ */
+function blankRule(prev, next) {
+  if (prev.kind === 'export-list' || next.kind === 'export-list') return 'free';
+  // 注释上方必须是空行：否则这段注释会被上一行的代码夹住，看不出它解释的是谁。
+  // 这条不分声明类型，`const` 也适用。
+  if (next.hasDoc) return 'must';
+  if (prev.kind === 'import' && next.kind === 'import') return 'free';
+  if (prev.kind === 'binding' && next.kind === 'binding') return 'free';
+  if (prev.kind === 'type-alias' && next.kind === 'type-alias') {
+    // 只剩「都没带注释」的情况：都在一行里写的短别名紧贴，签名展开成多行的块之间保留空行。
+    const singleLine = (block) => block.start === block.end;
+    return singleLine(prev) && singleLine(next) ? 'never' : 'must';
+  }
+  return 'must';
 }
 
 /** 报告里用的声明摘要：去掉多余空格，超长截断。 */
@@ -177,7 +195,7 @@ function headerGapIssue(lines, blocks) {
   if (next.docStart <= end) return null;
   const gap = next.docStart - end - 1;
   if (gap === 1) return null;
-  return { at: next.docStart, from: end + 1, gap, prev: lines[end], next: lines[next.docStart] };
+  return { at: next.docStart, from: end + 1, gap, want: 1, prev: lines[end], next: lines[next.docStart] };
 }
 
 /** 递归收集 src 下的 TS 文件（含 .d.ts）。 */
@@ -227,12 +245,15 @@ for (const file of files) {
   for (let k = 0; k < blocks.length - 1; k += 1) {
     const prev = blocks[k];
     const next = blocks[k + 1];
-    if (!needsBlankBetween(prev, next)) continue;
-    if (prev.emptyAfter === 1) continue;
+    const rule = blankRule(prev, next);
+    if (rule === 'free') continue;
+    const want = rule === 'must' ? 1 : 0;
+    if (prev.emptyAfter === want) continue;
     issues.push({
       at: next.docStart,
       from: prev.end + 1,
       gap: prev.emptyAfter,
+      want,
       prev: lines[prev.end],
       next: lines[next.docStart],
     });
@@ -241,7 +262,7 @@ for (const file of files) {
   touched += 1;
   issueCount += issues.length;
   for (const issue of issues) {
-    if (issue.gap === 0) missingCount += 1;
+    if (issue.gap < issue.want) missingCount += 1;
     else extraCount += 1;
   }
   const dirName = path.relative(srcDir, file).split(path.sep)[0];
@@ -249,11 +270,14 @@ for (const file of files) {
   issues.sort((a, b) => a.at - b.at);
   details.push({ file: rel, issues });
   if (write) {
-    // 从后往前改，前面的行号不受影响；缺空行补一行，多空行折叠成一行。
+    // 从后往前改，前面的行号不受影响；少的补到 want，多的删到 want。
     const sorted = [...issues].sort((a, b) => b.at - a.at);
     for (const issue of sorted) {
-      if (issue.gap === 0) lines.splice(issue.at, 0, '');
-      else lines.splice(issue.from, issue.gap - 1);
+      if (issue.gap < issue.want) {
+        lines.splice(issue.at, 0, ...new Array(issue.want - issue.gap).fill(''));
+      } else {
+        lines.splice(issue.from, issue.gap - issue.want);
+      }
     }
     writeFileSync(file, lines.join(eol), 'utf8');
   }
@@ -279,7 +303,7 @@ if (detailLimit > 0) {
         console.log('[blank-lines]   …（明细已达上限，用 --detail=N 展开）');
         break;
       }
-      const tag = issue.gap === 0 ? '缺空行' : `多 ${issue.gap - 1} 行`;
+      const tag = issue.gap < issue.want ? '缺空行' : `多 ${issue.gap - issue.want} 行`;
       console.log(`[blank-lines]   ${String(issue.at + 1).padStart(4)}  ${tag}  ${label(issue.prev)} ⇢ ${label(issue.next)}`);
       shown += 1;
     }

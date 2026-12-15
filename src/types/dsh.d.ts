@@ -239,6 +239,7 @@ interface DshLlmService {
   stream(options: DshLlmStreamOptions): AsyncIterable<unknown>;
 }
 
+/** 一次流式补全的入参：模型选择、提示词、消息序列与取消信号；消息内的 content 段由宿主解释。 */
 interface DshLlmStreamOptions {
   provider: string;
   model: string;
