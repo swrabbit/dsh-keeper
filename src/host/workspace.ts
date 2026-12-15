@@ -1,9 +1,10 @@
 /**
  * 宿主侧工作区协作：会话挂载/卸载、运行态判断、路径打开。
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { asRecord, fail } from './state.js';
+import { asRecord, errorMessage, fail } from './state.js';
 
 /** 打开路径的两种动作：直接打开目录，或在文件管理器里选中它。 */
 export type OpenAction = 'open' | 'reveal';
@@ -106,9 +107,39 @@ export function desktopFilesService(ctx: DshHostCtx): DesktopFilesReady | null {
   }
   return null;
 }
+/**
+ * Absolute path of the platform's own file manager.
+ *
+ * Never spawn the bare command name here: on Windows `spawn` resolves through
+ * PATH, and the Host process is often started by a launcher whose PATH has no
+ * `C:\Windows` at all (so much as no `C:\Windows\System32`) — `explorer.exe`
+ * then fails with ENOENT even though the exe obviously exists. `SystemRoot` is
+ * a system-level variable and is the only reliable anchor.
+ */
+function systemFileManagerPath(): string {
+  if (process.platform === 'win32') {
+    const root = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
+    const explorer = path.join(root, 'explorer.exe');
+    try {
+      if (fs.existsSync(explorer)) return explorer;
+    } catch {
+      /* fall back to the bare name below */
+    }
+    return 'explorer.exe';
+  }
+  if (process.platform === 'darwin') {
+    try {
+      if (fs.existsSync('/usr/bin/open')) return '/usr/bin/open';
+    } catch {
+      /* fall back to the bare name below */
+    }
+    return 'open';
+  }
+  return 'xdg-open';
+}
 /** Last resort: ask the platform's own file manager, straight from the Host process. */
 export function openWithSystemFileManager(target: string, action: OpenAction): Promise<void> {
-  const command = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const command = systemFileManagerPath();
   const args =
     process.platform === 'win32' && action === 'reveal'
       ? [`/select,${target}`]
@@ -152,7 +183,12 @@ export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
       return false;
     }
   }
-  return typeof spawn === 'function';
+  /* No host service: the button is only meaningful if the exe really exists. */
+  try {
+    return fs.existsSync(systemFileManagerPath());
+  } catch {
+    return false;
+  }
 }
 /** Open one workspace folder in the Host desktop file manager. */
 export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Promise<OpenPathResult> {
@@ -160,13 +196,15 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
   const raw = typeof body.path === 'string' ? body.path.trim() : '';
   if (!raw) throw fail('BAD_PATH', '缺少工作区路径。');
   const action: OpenAction = body.action === 'reveal' ? 'reveal' : 'open';
+  let serviceError = '';
   const files = desktopFilesService(ctx);
   if (files) {
     try {
       const value = await files.open({ path: raw, action }, AbortSignal.timeout(15000));
       return { opened: value?.opened !== false, path: raw };
-    } catch {
+    } catch (error) {
       /* service present but refused this path; fall through to the file manager */
+      serviceError = errorMessage(error, '未知错误');
     }
   }
   const controller = ctx.sessionController;
@@ -180,7 +218,7 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
     return { opened: true, path: raw };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw fail('OPEN_FAILED', `打开本地路径失败：${detail}`);
+    throw fail('OPEN_FAILED', serviceError ? `打开本地路径失败：${detail}（桌面服务返回：${serviceError}）` : `打开本地路径失败：${detail}`);
   }
 }
 export function workspaceLabelFor(ctx: DshHostCtx, cwd: string | null | undefined): string {
