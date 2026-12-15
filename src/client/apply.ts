@@ -13,29 +13,36 @@ import { loadBootstrap } from './state/bridge.js';
 import { createQuickJump, QUICK_JUMP_ID } from './views/quickjump/quick-jump.js';
 import { CSS } from './styles/index.js';
 import { DICT } from './core/dict.js';
-import { resolveLabel, cssAttr } from './core/format.js';
+import { resolveLabel, cssAttr, asRecord } from './core/format.js';
 import { React } from './core/react.js';
 import { PanelIcon } from './ui/icons.js';
 import { TIP_DELAY, computeTipLayout } from './ui/tip.js';
 import { API_BASE, MORE_PANEL_ID, MORE_ROW_BROWSE, MORE_ROW_CREATE, MORE_ROW_MARKER, NS, PANEL_ID, PLUGINS_PANEL_ID } from '../shared/constants.js';
 
-export function applyPlugin(ctx, components) {
+/** 入口装配时由调用方传入的界面组件：`main.ts` 给的就是这两个。 */
+export interface ApplyComponents {
+  MainPanel: (props: any) => any;
+  SidebarLauncher: (props: any) => any;
+}
+
+export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   const { MainPanel, SidebarLauncher } = components;
   migrateLegacyStorage();
   const t = ctx.locale.bind(NS);
   ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-keeper: dictionaries');
   ctx.effect(() => {
     if (typeof window === 'undefined') return undefined;
-    const write = (kind, value) => {
+    const write = (kind: string, value: unknown) => {
       try {
-        const text = value && value.stack ? value.stack : typeof value === 'string' ? value : JSON.stringify(value);
+        const stack = asRecord(value).stack;
+        const text = stack ? stack : typeof value === 'string' ? value : JSON.stringify(value);
         void bridge.api('debugLog', { message: `client-${kind}: ${String(text).slice(0, 1800)}` });
       } catch (error) {
         /* ignore */
       }
     };
-    const onError = (event) => write('error', event.error || event.message);
-    const onRejection = (event) => write('rejection', event.reason);
+    const onError = (event: ErrorEvent) => write('error', event.error || event.message);
+    const onRejection = (event: PromiseRejectionEvent) => write('rejection', event.reason);
     const origError = console.error;
     console.error = (...args) => {
       try {
@@ -78,11 +85,11 @@ export function applyPlugin(ctx, components) {
   // keyed-by-section-id list owned by the settings shell (DSH >= 0.2.2), which
   // renders the matching registration in place of its generic gear fallback.
 
-  const setHideRules = (rules) => {
+  const setHideRules = (rules?: readonly unknown[] | null) => {
     hideStyle.textContent = [...new Set((rules ?? []).filter(Boolean))].join('\n');
   };
 
-  const rowRule = (selector, label) =>
+  const rowRule = (selector: string, label: unknown) =>
     `${selector}[aria-label="${cssAttr(label)}"]{display:none!important}`;
 
   // Other plugins may also register rows into the More menu. Their rows are not
@@ -91,9 +98,9 @@ export function applyPlugin(ctx, components) {
     try {
       if (!ctx.slots || typeof ctx.slots.entriesOfSlot !== 'function') return false;
       const entries = ctx.slots.entriesOfSlot('sidebar.panellist.actions') ?? [];
-      return entries.some((entry) => {
-        const options = entry && typeof entry === 'object' && entry.options ? entry.options : entry;
-        const id = String(options?.id ?? '');
+      return entries.some((entry: unknown) => {
+        const options = entry && typeof entry === 'object' && (entry as { options?: unknown }).options ? (entry as { options?: unknown }).options : entry;
+        const id = String(asRecord(options).id ?? '');
         return id !== '' && id !== 'entry-customization';
       });
     } catch {
@@ -106,7 +113,7 @@ export function applyPlugin(ctx, components) {
       browse: [t('moreBrowse'), 'Browse other plugins', '浏览更多插件'],
       create: [t('moreCreate'), 'Create your plugin', '创建你的插件'],
     });
-    const norm = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const norm = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
     let frame = 0;
     const sync = () => {
       frame = 0;
@@ -155,7 +162,7 @@ export function applyPlugin(ctx, components) {
     bubble.setAttribute('data-side', 'top');
     bubble.style.visibility = 'hidden';
     document.body.appendChild(bubble);
-    let active = null;
+    let active: HTMLElement | null = null;
     let frame = 0;
     let timer = 0;
     let shown = false;
@@ -192,8 +199,9 @@ export function applyPlugin(ctx, components) {
       if (!shown || frame) return;
       frame = requestAnimationFrame(place);
     };
-    const closestTitle = (target) => (target && typeof target.closest === 'function' ? target.closest('[title]') : null);
-    const arm = (node) => {
+    const closestTitle = (target: unknown) =>
+      target && typeof (target as Element).closest === 'function' ? (target as Element).closest('[title]') : null;
+    const arm = (node: HTMLElement) => {
       const text = node.getAttribute('title');
       if (!text) return;
       active = node;
@@ -208,23 +216,24 @@ export function applyPlugin(ctx, components) {
         place();
       }, TIP_DELAY);
     };
-    const over = (event) => {
+    const over = (event: MouseEvent) => {
       const node = closestTitle(event.target);
       if (!node || node.closest('[data-tip]') || !node.closest('.ss-root')) return;
       if (node === active) return;
       hide();
-      arm(node);
+      arm(node as HTMLElement);
     };
-    const out = (event) => {
+    const out = (event: MouseEvent | FocusEvent) => {
       if (!active) return;
-      if (event.relatedTarget && typeof active.contains === 'function' && active.contains(event.relatedTarget)) return;
+      const target = event.relatedTarget as Node | null;
+      if (target && typeof active.contains === 'function' && active.contains(target)) return;
       hide();
     };
-    const onfocus = (event) => {
+    const onfocus = (event: FocusEvent) => {
       const node = closestTitle(event.target);
       if (!node || node.closest('[data-tip]') || !node.closest('.ss-root')) return;
       hide();
-      arm(node);
+      arm(node as HTMLElement);
     };
     document.addEventListener('mouseover', over, true);
     document.addEventListener('mouseout', out, true);
@@ -259,7 +268,7 @@ export function applyPlugin(ctx, components) {
     }
     try {
       const locale = typeof ctx.locale.getLocale === 'function' ? ctx.locale.getLocale() : null;
-      const id = typeof locale === 'string' ? locale : locale?.active;
+      const id = typeof locale === 'string' ? locale : asRecord(locale).active;
       if (typeof id === 'string' && id) return id;
     } catch {
       /* fall through */
@@ -268,7 +277,7 @@ export function applyPlugin(ctx, components) {
   };
 
   const listPanels = () => {
-    let entries = [];
+    let entries: any[] = [];
     try {
       if (ctx.slots && typeof ctx.slots.entriesOfSlot === 'function') {
         entries = ctx.slots.entriesOfSlot('sidebar.panellist') ?? [];
@@ -280,7 +289,7 @@ export function applyPlugin(ctx, components) {
     // entriesOfSlot yields StoredEntry records ({component, options, ...}); older
     // builds handed the flat options object, so accept both shapes.
     return entries
-      .map((entry) => {
+      .map((entry: any) => {
         const options = entry && typeof entry === 'object' && entry.options ? entry.options : entry;
         return {
           id: String(options?.id ?? ''),
@@ -295,7 +304,7 @@ export function applyPlugin(ctx, components) {
   };
 
   const listSettingsSections = () => {
-    let entries = [];
+    let entries: any[] = [];
     try {
       if (ctx.slots && typeof ctx.slots.entries === 'function') {
         entries = ctx.slots.entries('settings.section') ?? [];
@@ -325,13 +334,14 @@ export function applyPlugin(ctx, components) {
       .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
   };
 
-  let lastHidden = [];
+  let lastHidden: string[] = [];
 
-  const applyHide = (hiddenIds, panels) => {
-    const set = new Set((hiddenIds ?? []).filter((id) => typeof id === 'string'));
+  const applyHide = (hiddenIds?: unknown, panels?: unknown) => {
+    const set = new Set((Array.isArray(hiddenIds) ? hiddenIds : []).filter((id): id is string => typeof id === 'string'));
     lastHidden = [...set];
-    const rules = [];
-    for (const panel of panels ?? listPanels()) {
+    const rules: string[] = [];
+    const list = Array.isArray(panels) ? panels : listPanels();
+    for (const panel of list as Array<{ id: string; label: string }>) {
       if (set.has(panel.id)) {
         rules.push(rowRule('button[class*="panelRow"]', panel.label || panel.id));
       }
@@ -354,12 +364,12 @@ export function applyPlugin(ctx, components) {
     setHideRules(rules);
   };
 
-  const subscribePanels = (callback) => {
-    const offs = [];
-    const wrap = (register) => {
+  const subscribePanels = (callback: () => void) => {
+    const offs: Array<() => void> = [];
+    const wrap = (register: () => unknown) => {
       try {
         const off = register();
-        if (typeof off === 'function') offs.push(off);
+        if (typeof off === 'function') offs.push(off as () => void);
       } catch {
         /* slot/locale subscription is optional */
       }
@@ -378,8 +388,8 @@ export function applyPlugin(ctx, components) {
     };
   };
 
-  const api = async (method, payload) => {
-    let url;
+  const api = async (method: string, payload?: Record<string, unknown>) => {
+    let url: string;
     try {
       url = new URL(`${API_BASE}${method}`, document.baseURI).toString();
     } catch {
@@ -404,7 +414,7 @@ export function applyPlugin(ctx, components) {
     return data.value;
   };
 
-  const openSession = async (sessionId) => {
+  const openSession = async (sessionId: string) => {
     try {
       if (ctx.uiWorkspace && typeof ctx.uiWorkspace.openSession === 'function') {
         const result = ctx.uiWorkspace.openSession(sessionId);
@@ -419,7 +429,7 @@ export function applyPlugin(ctx, components) {
     return false;
   };
 
-  const openPanel = (panelId) => {
+  const openPanel = (panelId: string) => {
     try {
       if (ctx.layout && typeof ctx.layout.selectPanel === 'function') {
         ctx.layout.selectPanel(panelId);
@@ -431,7 +441,7 @@ export function applyPlugin(ctx, components) {
     return false;
   };
 
-  const copyText = async (text) => {
+  const copyText = async (text: unknown) => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(String(text));
@@ -453,7 +463,7 @@ export function applyPlugin(ctx, components) {
     try {
       const slots = ctx.slots;
       const entries = slots && typeof slots.entriesOfSlot === 'function' ? slots.entriesOfSlot('sidebar.settings') : null;
-      const entry = (entries || []).find((candidate) => candidate && candidate.store !== undefined);
+      const entry = (entries || []).find((candidate: any) => candidate && candidate.store !== undefined);
       const host = slots && typeof slots.hostFace === 'function' ? slots.hostFace() : null;
       const store = host && typeof host.storeOf === 'function' && entry ? host.storeOf(entry) : null;
       const actions = store && store.actions;
@@ -486,14 +496,15 @@ export function applyPlugin(ctx, components) {
           return;
         }
         const wanted = String(t('settingsNav') ?? '').replace(/\s+/g, '');
-        let nav = null;
+        let nav: HTMLElement | null = null;
         document.querySelectorAll('[role="dialog"] nav button').forEach((button) => {
           if (wanted !== '' && String(button.textContent ?? '').replace(/\s+/g, '').endsWith(wanted)) {
-            nav = button;
+            nav = button as HTMLElement;
           }
         });
-        if (nav && typeof nav.click === 'function') {
-          nav.click();
+        const navButton = nav as HTMLElement | null;
+        if (navButton && typeof navButton.click === 'function') {
+          navButton.click();
           return;
         }
         attempts += 1;
@@ -507,13 +518,13 @@ export function applyPlugin(ctx, components) {
     }
   };
 
-  const openSettingsSection = (sectionId) => {
+  const openSettingsSection = (sectionId: unknown) => {
     const id = String(sectionId || '');
     if (!id) return false;
     try {
       const slots = ctx.slots;
       const entries = slots && typeof slots.entriesOfSlot === 'function' ? slots.entriesOfSlot('sidebar.settings') : null;
-      const entry = (entries || []).find((candidate) => candidate && candidate.store !== undefined);
+      const entry = (entries || []).find((candidate: any) => candidate && candidate.store !== undefined);
       const host = slots && typeof slots.hostFace === 'function' ? slots.hostFace() : null;
       const store = host && typeof host.storeOf === 'function' && entry ? host.storeOf(entry) : null;
       const actions = store && store.actions;
@@ -543,7 +554,7 @@ export function applyPlugin(ctx, components) {
       return {};
     }
   };
-  const writePanelMemory = (entries) => {
+  const writePanelMemory = (entries: Record<string, unknown>) => {
     try {
       window.localStorage.setItem(PANEL_MEMORY_KEY, JSON.stringify(entries));
     } catch (error) {
@@ -551,11 +562,11 @@ export function applyPlugin(ctx, components) {
     }
   };
 
-  let quickJump = null;
-  let quickJumpShortcuts = null;
+  let quickJump: ReturnType<typeof createQuickJump> | null = null;
+  let quickJumpShortcuts: Record<string, any> | null = null;
   let quickJumpShortcutError = '';
   let quickJumpRecording = false;
-let pendingTabSwitch = null;
+let pendingTabSwitch: Record<string, unknown> | null = null;
   const quickJumpKeyListeners = new Set<(keys: string[]) => void>();
   const readQuickJumpKeys = () => {
     try {
@@ -586,8 +597,8 @@ let pendingTabSwitch = null;
     getLocaleId,
     openPanel,
     openSettingsSection,
-    setPendingTab: (payload) => {
-      pendingTabSwitch = payload && typeof payload === 'object' ? payload : null;
+    setPendingTab: (payload?: unknown) => {
+      pendingTabSwitch = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
     },
     takePendingTab: () => {
       const value = pendingTabSwitch;
@@ -614,20 +625,20 @@ let pendingTabSwitch = null;
         return 'windows';
       }
     },
-    describeShortcut: (binding) => {
+    describeShortcut: (binding: unknown) => {
       try {
         if (!quickJumpShortcuts || typeof quickJumpShortcuts.describeBinding !== 'function') return null;
         const info = quickJumpShortcuts.describeBinding(binding);
         if (!info) return null;
         const conflicts = Array.isArray(info.conflicts)
-          ? info.conflicts.filter((id) => id !== QUICK_JUMP_ID)
+          ? info.conflicts.filter((id: unknown) => id !== QUICK_JUMP_ID)
           : [];
         return { ...info, conflicts };
       } catch (error) {
         return null;
       }
     },
-    saveShortcut: async (binding) => {
+    saveShortcut: async (binding: unknown) => {
       const shortcuts = quickJumpShortcuts;
       if (!shortcuts || typeof shortcuts.edit !== 'function') throw new Error('shortcut service unavailable');
       const snapshot = shortcuts.config && typeof shortcuts.config.getSnapshot === 'function'
@@ -659,7 +670,7 @@ let pendingTabSwitch = null;
       }
       return result;
     },
-    setShortcutRecording: (active) => {
+    setShortcutRecording: (active: unknown) => {
       quickJumpRecording = active === true;
       try {
         if (quickJumpShortcuts && typeof quickJumpShortcuts.recording === 'function') {
@@ -670,11 +681,11 @@ let pendingTabSwitch = null;
       }
       return Promise.resolve();
     },
-    subscribeShortcutKeys: (listener) => {
+    subscribeShortcutKeys: (listener: unknown) => {
       if (typeof listener !== 'function') return () => {};
-      quickJumpKeyListeners.add(listener);
-      listener(readQuickJumpKeys());
-      return () => quickJumpKeyListeners.delete(listener);
+      quickJumpKeyListeners.add(listener as (keys: string[]) => void);
+      (listener as (keys: string[]) => void)(readQuickJumpKeys());
+      return () => quickJumpKeyListeners.delete(listener as (keys: string[]) => void);
     },
     panelMemory: readPanelMemory(),
     rememberPanels: writePanelMemory,
@@ -720,7 +731,8 @@ let pendingTabSwitch = null;
             });
             quickJumpShortcutError = '';
           } catch (error) {
-            quickJumpShortcutError = String(error?.message ?? error);
+            const reason = asRecord(error).message;
+            quickJumpShortcutError = String(reason ?? error);
             console.warn('[dsh-keeper] quick jump shortcut registration failed:', error);
           }
           const offCatalog = shortcuts.catalog && typeof shortcuts.catalog.subscribe === 'function'
@@ -748,7 +760,7 @@ let pendingTabSwitch = null;
   }
 
   /** Register without taking the whole plugin down if a host lacks a slot. */
-  const safeRegister = (options, component) => {
+  const safeRegister = (options: Record<string, unknown>, component: unknown) => {
     try {
       return ctx.slots.register(options, component);
     } catch (error) {
@@ -767,7 +779,7 @@ let pendingTabSwitch = null;
           label: () => t('panelName'),
           locale: NS,
         },
-        (owner) => React.createElement(SidebarLauncher, {
+        (owner?: { size?: number; active?: unknown } | null) => React.createElement(SidebarLauncher, {
           size: owner?.size ?? 16,
           active: Boolean(owner?.active),
           t,
@@ -824,7 +836,7 @@ let pendingTabSwitch = null;
           id: 'dsh-keeper',
           locale: NS,
         },
-        (owner) => React.createElement(PanelIcon, { size: owner?.size ?? 16, active: Boolean(owner?.active) }),
+        (owner?: { size?: number; active?: unknown } | null) => React.createElement(PanelIcon, { size: owner?.size ?? 16, active: Boolean(owner?.active) }),
       ),
     'dsh-keeper: settings section icon',
   );

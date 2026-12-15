@@ -76,6 +76,13 @@ interface DshCtx {
   effect(fn: () => void | (() => void), label?: string): void;
   locale: {
     register(ns: string, dict: Record<string, unknown>): void;
+    /** 绑定命名空间，返回该命名空间的 `t(key)`。 */
+    bind(ns: string): (key: string, params?: Record<string, unknown>) => string;
+    /** 语言切换订阅，返回注销函数。 */
+    subscribe(listener: () => void): () => void;
+    /** 当前语言快照；不同宿主版本字段名不一，逐个取。 */
+    getSnapshot(): Record<string, any> | null | undefined;
+    getLocale?(): unknown;
     t?(ns: string, key: string, params?: Record<string, unknown>): string;
   };
   slots: Record<string, any>;
@@ -83,6 +90,15 @@ interface DshCtx {
   layout: Record<string, any>;
   sessions: Record<string, any>;
   uiWorkspace: Record<string, any>;
+  /** 依赖注入：宿主备好所列服务后回调，回调里可继续 `effect`。 */
+  inject?(names: string[], callback: (scope: DshServiceScope) => void): void;
+}
+
+/** `ctx.inject` 回调里的服务作用域：按服务名挂载，另带 `effect`。 */
+interface DshServiceScope {
+  effect(fn: () => void | (() => void), label?: string): void;
+  shortcuts?: Record<string, any>;
+  [key: string]: any;
 }
 
 /* ------------------------------------------------------------------ 宿主侧 */

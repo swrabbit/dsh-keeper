@@ -53,7 +53,9 @@
     "src/client/panel/use-panel-events.ts",
     "src/client/panel/session-model.ts",
     "src/client/panel/use-live-sync.ts",
-    "src/client/panel/panel.ts"
+    "src/client/panel/panel.ts",
+    "src/client/apply.ts",
+    "src/client/main.ts"
   ]
 }
 
