@@ -6,8 +6,23 @@
 import { React } from '../../core/react.js';
 import { cx, fmtBytes, fmtStamp, fmtWhen } from '../../core/format.js';
 import { TrashEmptyIcon } from '../../ui/icons.js';
+import type { TrashEntry } from '../../../types/session.js';
 
-export function TrashTab(props) {
+/** 回收站标签页从面板拿到的全部依赖。 */
+export interface TrashTabDeps {
+  busy: boolean;
+  emptyTrash: () => void;
+  purgeFromTrash: (ids: string[]) => void;
+  restoreFromTrash: (ids: string[]) => void;
+  selected: Set<string>;
+  setSelected: (value: Set<string>) => void;
+  t: (key: string) => string;
+  toggleSelect: (id: string) => void;
+  trash: TrashEntry[];
+  trashSize: number;
+}
+
+export function TrashTab(props: TrashTabDeps) {
   const { busy, emptyTrash, purgeFromTrash, restoreFromTrash, selected, setSelected, t, toggleSelect, trash, trashSize } = props;
   return (
     React.createElement(

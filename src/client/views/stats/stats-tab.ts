@@ -6,14 +6,52 @@
 import { React } from '../../core/react.js';
 import { cx, fmtBytes, fmtWhen } from '../../core/format.js';
 import { MenuSelect } from '../../ui/primitives.js';
+import type { SessionListRow } from '../sessions/sessions-tab.js';
 
-export function StatsTab(props) {
+/** 工作区汇总表的一行。 */
+export interface StatsWorkspaceRow {
+  id?: string;
+  title?: string;
+  total: number;
+  running: number;
+  size: number;
+  messages: number;
+  lastAt: number;
+}
+
+/** 面板算好的统计快照：6 个 KPI + 两个排行榜 + 工作区表。 */
+export interface StatsSnapshot {
+  total: number;
+  running: number;
+  blank: number;
+  archived: number;
+  size: number;
+  messages: number;
+  topBySize: SessionListRow[];
+  topByMessages: SessionListRow[];
+  workspaces: StatsWorkspaceRow[];
+}
+
+/** 统计标签页从面板拿到的全部依赖。 */
+export interface StatsTabDeps {
+  t: (key: string) => string;
+  sessions: SessionListRow[];
+  stats: StatsSnapshot;
+  statsRange: number;
+  setStatsRange: (value: number) => void;
+  statsWorkspace: string;
+  setStatsWorkspace: (value: string | number) => void;
+  statsMetric: string;
+  setStatsMetric: (value: string) => void;
+}
+
+export function StatsTab(props: StatsTabDeps) {
   const { t, sessions, stats, statsRange, setStatsRange, statsWorkspace, setStatsWorkspace, statsMetric, setStatsMetric } = props;
   const metricField = statsMetric === 'messages' ? 'messageCount' : 'sizeBytes';
   const topRows = statsMetric === 'messages' ? stats.topByMessages : stats.topBySize;
   const maxTop = topRows.reduce((max, row) => Math.max(max, Number(row[metricField]) || 0), 0) || 1;
-  const workspaceOptions = [];
-  const seenWorkspaces = new Set();
+  const workspaceOptions: Array<{ id: string; title: string }> = [];
+  const seenWorkspaces = new Set<string>();
   for (const session of sessions) {
     const id = String(session.workspaceId || '');
     if (!id || seenWorkspaces.has(id)) continue;
@@ -21,7 +59,7 @@ export function StatsTab(props) {
     workspaceOptions.push({ id, title: session.workspaceTitle || id });
   }
   workspaceOptions.sort((a, b) => String(a.title).localeCompare(String(b.title)));
-  const metricValue = (session) =>
+  const metricValue = (session: SessionListRow) =>
     statsMetric === 'messages'
       ? String(Number(session.messageCount) || 0)
       : fmtBytes(Number(session.sizeBytes) || 0);
@@ -104,7 +142,7 @@ export function StatsTab(props) {
               React.createElement(
                 'tbody',
                 null,
-                stats.workspaces.map((row) =>
+                stats.workspaces.map((row: StatsWorkspaceRow) =>
                   React.createElement(
                     'tr',
                     { key: row.id || row.title },

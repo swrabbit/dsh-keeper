@@ -3,18 +3,33 @@
  * 原来是 client.js 里的模块级函数，搬到 views/sessions 后只由 panel 通过 props 传给 SessionsTab。
  */
 import { fmtBytes, fmtStamp } from '../../core/format.js';
+import type { SessionInfo } from '../../../types/session.js';
 
 /* ------------------------------------------------ session row hover preview */
 
 const ROW_PREVIEW_DELAY = 400;
-let rowPreviewEl = null;
-let rowPreviewTimer = 0;
-let rowPreviewPointer = { x: 0, y: 0 };
-let rowPreviewRow = null;
-let rowPreviewSession = null;
+
+/** 翻译函数：只查 key。 */
+type RowPreviewTranslate = (key: string) => string;
+
+/** 预览用到的会话字段：会话行数据，外加拍平带上来的工作区路径。 */
+export type RowPreviewSession = SessionInfo & { workspacePath?: string };
+
+/** 预览只用到指针位置与触发元素，鼠标/指针事件都满足。 */
+export interface RowPreviewEventLike {
+  clientX: number;
+  clientY: number;
+  currentTarget?: Element | null;
+}
+
+let rowPreviewEl: HTMLElement | null = null;
+let rowPreviewTimer: ReturnType<typeof setTimeout> | 0 = 0;
+let rowPreviewPointer: { x: number; y: number } = { x: 0, y: 0 };
+let rowPreviewRow: Element | null = null;
+let rowPreviewSession: RowPreviewSession | null = null;
 let rowPreviewGroup = '';
 
-function ensureRowPreviewEl() {
+function ensureRowPreviewEl(): HTMLElement | null {
   if (rowPreviewEl && typeof document !== 'undefined' && document.body && document.body.contains(rowPreviewEl)) return rowPreviewEl;
   if (typeof document === 'undefined' || !document.body) return null;
   const el = document.createElement('div');
@@ -29,7 +44,7 @@ function ensureRowPreviewEl() {
   return el;
 }
 
-export function hideRowPreview() {
+export function hideRowPreview(): void {
   if (rowPreviewTimer) {
     clearTimeout(rowPreviewTimer);
     rowPreviewTimer = 0;
@@ -40,7 +55,7 @@ export function hideRowPreview() {
   if (rowPreviewEl) rowPreviewEl.style.visibility = 'hidden';
 }
 
-function rowPreviewActionsLeft(rowEl) {
+function rowPreviewActionsLeft(rowEl: Element | null): number {
   try {
     const actions = rowEl && rowEl.querySelector('.ss-rowactions');
     if (actions) return actions.getBoundingClientRect().left - 8;
@@ -50,7 +65,7 @@ function rowPreviewActionsLeft(rowEl) {
   return typeof window !== 'undefined' ? window.innerWidth - 8 : 0;
 }
 
-function placeRowPreview(pointer) {
+function placeRowPreview(pointer: { x: number; y: number }): void {
   if (!rowPreviewEl) return;
   const vw = (typeof window !== 'undefined' && window.innerWidth) || 0;
   const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
@@ -83,7 +98,12 @@ function placeRowPreview(pointer) {
   rowPreviewEl.style.visibility = 'visible';
 }
 
-function fillRowPreview(session, t, groupTitle, actionsText) {
+function fillRowPreview(
+  session: RowPreviewSession,
+  t: RowPreviewTranslate,
+  groupTitle: string,
+  actionsText: string | undefined,
+): void {
   const el = ensureRowPreviewEl();
   if (!el) return;
   el.textContent = '';
@@ -142,7 +162,14 @@ function fillRowPreview(session, t, groupTitle, actionsText) {
   el.appendChild(foot);
 }
 
-export function scheduleRowPreview(event, session, t, groupTitle, actionsText, delay) {
+export function scheduleRowPreview(
+  event: RowPreviewEventLike | null | undefined,
+  session: RowPreviewSession,
+  t: RowPreviewTranslate,
+  groupTitle: string | undefined,
+  actionsText: string | undefined,
+  delay?: number,
+): void {
   if (!event || typeof document === 'undefined') return;
   hideRowPreview();
   if (!ensureRowPreviewEl()) return;
@@ -162,7 +189,7 @@ export function scheduleRowPreview(event, session, t, groupTitle, actionsText, d
   }, wait);
 }
 
-export function moveRowPreview(event) {
+export function moveRowPreview(event: RowPreviewEventLike | null | undefined): void {
   if (!event) return;
   rowPreviewPointer = { x: event.clientX, y: event.clientY };
   if (rowPreviewEl && rowPreviewEl.style.visibility === 'visible' && rowPreviewRow) {

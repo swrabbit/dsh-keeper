@@ -18,6 +18,111 @@ import {
   SearchIcon,
 } from '../../ui/icons.js';
 
+import type { SessionInfo } from '../../../types/session.js';
+import type { RowPreviewEventLike, RowPreviewSession } from './session-row-preview.js';
+
+/** 列表行：会话本身，外加拍平带上来的工作区标识（分组标题与统计用）。 */
+export type SessionListRow = SessionInfo & {
+  workspaceId?: string;
+  workspaceTitle?: string;
+  workspacePath?: string;
+};
+
+/** 一个工作区分组：`key` 由 groupKeyOf 生成，`sessions` 是该组可见行。 */
+export interface SessionGroup {
+  id: string;
+  title: string;
+  path?: string;
+  sessions: SessionListRow[];
+}
+
+/** 会话页只用宿主的 api 与快速跳转开关。 */
+export interface SessionsTabBridge {
+  api: (method: string, payload?: Record<string, unknown>) => Promise<unknown>;
+  quickJump?: () => void;
+}
+
+/** 输入框事件只取 value。 */
+export interface SessionsInputEventLike {
+  target: { value: string };
+}
+
+/** 分组展开动画的 transitionend 只取这三样。 */
+export interface SessionsTransitionEventLike {
+  target: unknown;
+  currentTarget: { style: CSSStyleDeclaration } | null;
+  propertyName?: string;
+}
+
+/** 会话标签页从面板拿到的全部依赖。 */
+export interface SessionsTabDeps {
+  t: (key: string) => string;
+  bridge: SessionsTabBridge;
+  sessions: SessionListRow[];
+  selected: Set<string>;
+  busy: boolean;
+  listDeleteLabel: string;
+  listDeleteHint: string;
+  toggleSelect: (id: string) => void;
+  openSessionSafe: (id: string) => void;
+  rowPreviewEnabled: boolean;
+  scheduleRowPreview: (
+    event: RowPreviewEventLike | null | undefined,
+    session: RowPreviewSession,
+    t: (key: string) => string,
+    groupTitle: string | undefined,
+    actionsText: string | undefined,
+    delay?: number,
+  ) => void;
+  moveRowPreview: (event: RowPreviewEventLike | null | undefined) => void;
+  hideRowPreview: () => void;
+  rowPreviewPref: { delay?: number };
+  run: (task: () => Promise<unknown>) => void;
+  archiveSessions: (ids: string[]) => void;
+  deleteSessionsFromList: (ids: string[]) => void;
+  openExport: (session: SessionListRow, event: MouseEvent) => void;
+  query: string;
+  setQuery: (value: string) => void;
+  sort: string;
+  setSort: (value: string) => void;
+  sortOpen: boolean;
+  setSortOpen: (value: boolean | ((previous: boolean) => boolean)) => void;
+  refresh: () => void;
+  notifyNote: (target: Element | null | undefined, text: unknown) => void;
+  searchBtnRef: { current: Element | null };
+  searchOpen: boolean;
+  closeSearch: () => void;
+  openSearch: () => void;
+  statsBtnRef: { current: Element | null };
+  statsOpen: boolean;
+  closeStats: () => void;
+  openStats: () => void;
+  qjKeys: string[];
+  openAutoClean: () => void;
+  autoCleanBadgeCount: number;
+  sessionStatusFilter: string;
+  setSessionStatusFilter: (value: string | ((current: string) => string)) => void;
+  blankSessions: SessionListRow[];
+  totalSize: number;
+  openMergeExport: () => void;
+  groups: SessionGroup[];
+  groupKeyOf: (group: SessionGroup) => string;
+  workspaceDisplayName: (group: SessionGroup) => string;
+  openWorkspacePath: (path: string) => void;
+  toggleGroupPath: (key: string) => void;
+  visiblePaths: Set<string>;
+  groupAllSelected: (group: SessionGroup) => boolean;
+  selectMany: (ids: string[]) => void;
+  unselectMany: (ids: string[]) => void;
+  toggleGroupCollapsed: (key: string) => void;
+  collapsedGroups: Set<string>;
+  closingGroups: Set<string>;
+  finishGroupClose: (key: string) => void;
+  groupNodeRefs: { current: Map<string, HTMLElement> };
+  openingGroupsRef: { current: Set<string> };
+  groupTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
+}
+
 /** Sort choices for the sessions toolbar, in display order (labels via t). */
 export const SORT_OPTIONS = [
   { id: 'updated', key: 'sortUpdated' },
@@ -28,7 +133,7 @@ export const SORT_OPTIONS = [
 /** 分组展开/收起的高度过渡时长（毫秒），与 sessions.css 的过渡保持一致。 */
 export const GROUP_ANIM_MS = 280;
 
-export function SessionsTab(props) {
+export function SessionsTab(props: SessionsTabDeps) {
   const {
     t,
     bridge,
@@ -90,7 +195,7 @@ export function SessionsTab(props) {
     groupTimersRef,
   } = props;
 
-  const renderSessionRow = (session, groupTitle = '') => {
+  const renderSessionRow = (session: SessionListRow, groupTitle = '') => {
     const checked = selected.has(session.id);
     const isArchived = Boolean(session.archived);
     const previewActions = [
@@ -114,7 +219,7 @@ export function SessionsTab(props) {
         {
           className: 'ss-rowmain',
           onMouseEnter: rowPreviewEnabled
-            ? (event) => scheduleRowPreview(event, session, t, groupTitle, previewActions, rowPreviewPref.delay)
+            ? (event: RowPreviewEventLike) => scheduleRowPreview(event, session, t, groupTitle, previewActions, rowPreviewPref.delay)
             : undefined,
           onMouseMove: moveRowPreview,
           onMouseLeave: hideRowPreview,
@@ -207,7 +312,7 @@ export function SessionsTab(props) {
               type: 'button',
               className: 'ss-iconbtn',
               disabled: busy,
-              onClick: (event) => openExport(session, event),
+              onClick: (event: MouseEvent) => openExport(session, event),
             },
             t('exportAction'),
           ),
@@ -227,13 +332,13 @@ export function SessionsTab(props) {
         type: 'search',
         placeholder: t('quickJumpPlaceholder'),
         value: query,
-        onChange: (event) => setQuery(event.target.value),
+        onChange: (event: SessionsInputEventLike) => setQuery(event.target.value),
       }),
       React.createElement(
         'div',
         {
           className: 'ss-menuwrap',
-          onKeyDown: (event) => {
+          onKeyDown: (event: KeyboardEvent) => {
             if (event.key === 'Escape') setSortOpen(false);
           },
         },
@@ -293,9 +398,9 @@ export function SessionsTab(props) {
             className: 'ss-btn quiet ss-iconbtn',
             disabled: busy,
             'aria-label': t('refresh'),
-            onClick: (event) => {
+            onClick: (event: MouseEvent) => {
               refresh();
-              notifyNote(event.currentTarget, t('refreshed'));
+              notifyNote(event.currentTarget as Element | null, t('refreshed'));
             },
           },
           React.createElement(RefreshIcon, { size: 14 }),
@@ -501,7 +606,7 @@ export function SessionsTab(props) {
                 group.path
                   ? React.createElement(
                       'button',
-                      { type: 'button', className: 'ss-chip', onClick: () => openWorkspacePath(group.path) },
+                      { type: 'button', className: 'ss-chip', onClick: () => openWorkspacePath(String(group.path || '')) },
                       t('openPath'),
                     )
                   : null,
@@ -541,7 +646,7 @@ export function SessionsTab(props) {
                   'div',
                   {
                     className: 'ss-groupanim',
-                    ref: (node) => {
+                    ref: (node: HTMLElement | null) => {
                       if (!node) {
                         groupNodeRefs.current.delete(groupKey);
                         return;
@@ -558,10 +663,13 @@ export function SessionsTab(props) {
                         }, GROUP_ANIM_MS + 400));
                       }
                     },
-                    onTransitionEnd: (event) => {
+                    onTransitionEnd: (event: SessionsTransitionEventLike) => {
                       if (!event || event.target !== event.currentTarget || event.propertyName !== 'height') return;
                       if (closingGroups.has(groupKey)) finishGroupClose(groupKey);
-                      else if (event.currentTarget.style) event.currentTarget.style.height = '';
+                      else {
+                        const node = event.currentTarget;
+                        if (node && node.style) node.style.height = '';
+                      }
                     },
                   },
                   group.sessions.map((session) => renderSessionRow(session, group.title)),

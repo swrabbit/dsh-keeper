@@ -7,13 +7,44 @@
 import { formatShortcutKeys } from '../../core/shortcut.js';
 import { clearNotifyLog } from '../notify/notify-policy.js';
 import { loadBootstrap } from '../../state/bridge.js';
+import type { KeeperBridge } from '../../state/bridge.js';
 import { PANEL_ID } from '../../../shared/constants.js';
+import type { Bootstrap, BootstrapWorkspace } from '../../../types/api-types.js';
 import { buildActions, chipOptions, filterRows, kindLabel, touchMru } from './quick-jump-model.js';
+import type {
+  QuickJumpActionRow,
+  QuickJumpContentRow,
+  QuickJumpFilterContext,
+  QuickJumpPluginRow,
+  QuickJumpRow,
+  QuickJumpSessionRow,
+  QuickJumpSettingRow,
+  QuickJumpTranslate,
+  QuickJumpTrashRow,
+} from './quick-jump-model.js';
 
 export const QUICK_JUMP_ID = 'dsh-keeper.quickJump';
 
+/** 快速跳转用到的宿主桥：api 返回体随 method 变化，逐处断言交给调用点。 */
+export interface QuickJumpBridge extends Omit<KeeperBridge, 'api'> {
+  api: (method: string, payload?: Record<string, unknown>) => Promise<any>;
+  openPanel: (panelId: string) => boolean;
+  openSettings?: () => void;
+  openSettingsSection?: (sectionId: string) => void;
+  openSession: (sessionId: string) => unknown;
+  setPendingTab?: (payload: Record<string, unknown>) => void;
+  copyText: (text: string) => unknown;
+  listPanels?: () => Array<{ id?: string; label?: string; registrant?: string }> | null;
+  listSettingsSections?: () => Array<{ id?: string; label?: string }> | null;
+}
+
 /** 打开插件面板：先用宿主的 openPanel，失败时交给 fallback 走面板内跳转。 */
-export function openPluginTarget(bridge, panelId, close, fallback) {
+export function openPluginTarget(
+  bridge: QuickJumpBridge,
+  panelId: unknown,
+  close: (() => void) | null | undefined,
+  fallback: ((target: string) => void) | null | undefined,
+): boolean {
   const target = String(panelId || '');
   if (typeof close === 'function') close();
   let opened = false;
@@ -28,36 +59,36 @@ export function openPluginTarget(bridge, panelId, close, fallback) {
   return opened;
 }
 
-export function createQuickJump(bridge, t) {
-  let root = null as HTMLElement | null;
-  let input = null as HTMLInputElement | null;
-  let list = null as HTMLElement | null;
-  let panelEl = null as HTMLElement | null;
-  let rows = [];
+export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) {
+  let root: HTMLElement | null = null;
+  let input: HTMLInputElement | null = null;
+  let list: HTMLElement | null = null;
+  let panelEl: HTMLElement | null = null;
+  let rows: QuickJumpRow[] = [];
   let active = 0;
-  let sessions = [];
-  let workspaces = [];
-  let actions = [];
-  let trashes = [];
-  let plugins = [];
-  let settingsSections = [];
+  let sessions: QuickJumpSessionRow[] = [];
+  let workspaces: BootstrapWorkspace[] = [];
+  let actions: QuickJumpActionRow[] = [];
+  let trashes: QuickJumpTrashRow[] = [];
+  let plugins: QuickJumpPluginRow[] = [];
+  let settingsSections: QuickJumpSettingRow[] = [];
   let dataDir = '';
   let chip = 'all';
   let limit = 12;
-  let loadingTimer = null;
-  let chipsEl = null as HTMLElement | null;
+  let loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  let chipsEl: HTMLElement | null = null;
   let confirmOpen = false;
-  let contentRows = [];
+  let contentRows: QuickJumpContentRow[] = [];
   let contentBusy = false;
   let contentScanned = 0;
   let contentQuery = '';
   let contentSeq = 0;
-  let contentTimer = null;
+  let contentTimer: ReturnType<typeof setTimeout> | null = null;
   const PAGE = 12;
   const STEP = 10;
 
   /** 取一份当前状态给 filterRows：行数据都在闭包里，按需组装。 */
-  function filterContext() {
+  function filterContext(): QuickJumpFilterContext {
     return { chip, actions, settingsSections, plugins, workspaces, sessions, trashes, contentRows, openPanelTab };
   }
 
@@ -75,7 +106,7 @@ export function createQuickJump(bridge, t) {
     }
   }
 
-  function setChip(next) {
+  function setChip(next: string) {
     chip = next;
     limit = PAGE;
     active = 0;
@@ -111,7 +142,7 @@ export function createQuickJump(bridge, t) {
     loadMore();
   }
 
-  function onWheel(event) {
+  function onWheel(event: WheelEvent) {
     if (!list || loadingTimer || limit >= rows.length) return;
     if (event.deltaY <= 0) return;
     const noScrollbar = list.scrollHeight <= list.clientHeight + 8;
@@ -145,7 +176,7 @@ export function createQuickJump(bridge, t) {
     rows = [];
   }
 
-  function openPanelTab(tab, extra) {
+  function openPanelTab(tab: string, extra?: Record<string, unknown>) {
     close();
     const payload = { tab, ...(extra || {}) };
     if (typeof bridge.setPendingTab === 'function') bridge.setPendingTab(payload);
@@ -159,7 +190,7 @@ export function createQuickJump(bridge, t) {
     }
   }
 
-  function notify(text) {
+  function notify(text: unknown) {
     const value = String(text ?? '').trim();
     if (!value) return;
     try {
@@ -181,7 +212,7 @@ export function createQuickJump(bridge, t) {
     }
   }
 
-  function bellIconNode(size) {
+  function bellIconNode(size: number) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', String(size));
     svg.setAttribute('height', String(size));
@@ -238,7 +269,7 @@ export function createQuickJump(bridge, t) {
       overlay.remove();
       if (input && typeof input.focus === 'function') input.focus();
     };
-    const onConfirmKey = (event) => {
+    const onConfirmKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
@@ -262,7 +293,7 @@ export function createQuickJump(bridge, t) {
     cancel.focus();
   }
 
-  function copySessionId(sessionId) {
+  function copySessionId(sessionId: unknown) {
     const id = String(sessionId ?? '');
     if (!id) return;
     Promise.resolve()
@@ -271,7 +302,7 @@ export function createQuickJump(bridge, t) {
       .catch(() => notify(t('quickJumpCopied')));
   }
 
-  async function restoreTrashRow(row) {
+  async function restoreTrashRow(row: QuickJumpTrashRow) {
     try {
       const result = await bridge.api('restoreSessions', { sessionIds: [row.id] });
       const failure = Array.isArray(result?.errors) ? result.errors[0] : null;
@@ -283,7 +314,8 @@ export function createQuickJump(bridge, t) {
       }
       notify(t('quickJumpRestored').replace('{name}', row.title));
     } catch (error) {
-      notify(t('quickJumpRestoreFailed').replace('{message}', String(error?.message ?? error)));
+      const reason = (error as { message?: unknown } | null)?.message;
+      notify(t('quickJumpRestoreFailed').replace('{message}', String(reason ?? error)));
     }
   }
 
@@ -297,7 +329,7 @@ export function createQuickJump(bridge, t) {
     }
   }
 
-  function scheduleContentSearch(value) {
+  function scheduleContentSearch(value: unknown) {
     const query = String(value ?? '').trim();
     if (contentTimer) {
       clearTimeout(contentTimer);
@@ -319,7 +351,7 @@ export function createQuickJump(bridge, t) {
     contentTimer = setTimeout(() => {
       contentTimer = null;
       const sessionIds = sessions.map((row) => row.id).slice(0, 500);
-      let request;
+      let request: Promise<any>;
       try {
         request = Promise.resolve(bridge.api('searchSessions', { query, roles: 'all', sessionIds }));
       } catch (error) {
@@ -328,13 +360,14 @@ export function createQuickJump(bridge, t) {
       request
         .then((result) => {
           if (seq !== contentSeq || !root) return;
-          const titleById = new Map();
+          const titleById = new Map<string, QuickJumpSessionRow>();
           for (const row of sessions) titleById.set(row.id, row);
-          const matches = Array.isArray(result?.matches) ? result.matches : [];
+          /* api 的返回体随 method 变化，这里只按约定字段取。 */
+          const matches: any[] = Array.isArray(result?.matches) ? result.matches : [];
           contentScanned = Number(result?.scanned) || 0;
           contentRows = matches
             .slice(0, 12)
-            .map((match, index) => {
+            .map((match: any, index: number): QuickJumpContentRow => {
               const sessionId = String(match?.sessionId ?? '');
               const session = titleById.get(sessionId);
               const role = match?.role === 'user'
@@ -367,7 +400,7 @@ export function createQuickJump(bridge, t) {
     }, 350);
   }
 
-  function appendHighlighted(container, text, query) {
+  function appendHighlighted(container: HTMLElement, text: unknown, query: unknown) {
     const value = String(text ?? '');
     const needle = String(query ?? '').trim();
     if (!needle) {
@@ -393,7 +426,9 @@ export function createQuickJump(bridge, t) {
     if (start < value.length) container.append(document.createTextNode(value.slice(start)));
   }
 
-  function appendRow(row, index) {
+  function appendRow(row: QuickJumpRow, index: number) {
+    const host = list;
+    if (!host) return;
     const item = document.createElement('button');
     item.type = 'button';
     item.className = `ss-qj-item${index === active ? ' active' : ''}`;
@@ -455,12 +490,12 @@ export function createQuickJump(bridge, t) {
     }
     item.addEventListener('mouseenter', () => {
       active = index;
-      Array.from(list.children).forEach((child, childIndex) => {
+      Array.from(host.children).forEach((child, childIndex) => {
         if (child instanceof HTMLElement) child.classList.toggle('active', childIndex === index);
       });
     });
     item.addEventListener('click', () => runRow(row));
-    list.append(item);
+    host.append(item);
   }
 
   function showLoadingRow() {
@@ -517,7 +552,7 @@ export function createQuickJump(bridge, t) {
     list.scrollTop = scrollTop;
   }
 
-  function runRow(row) {
+  function runRow(row: QuickJumpRow | undefined) {
     if (!row) return;
     touchMru(row.id);
     if (row.kind === 'content') {
@@ -551,7 +586,7 @@ export function createQuickJump(bridge, t) {
     row.run();
   }
 
-  function move(delta) {
+  function move(delta: number) {
     const visibleCount = Math.min(limit, rows.length);
     if (visibleCount === 0) return;
     active = (active + delta + visibleCount) % visibleCount;
@@ -560,7 +595,7 @@ export function createQuickJump(bridge, t) {
     if (current && typeof current.scrollIntoView === 'function') current.scrollIntoView({ block: 'nearest' });
   }
 
-  function onKeyDown(event) {
+  function onKeyDown(event: KeyboardEvent) {
     if (!root || confirmOpen) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -597,15 +632,15 @@ export function createQuickJump(bridge, t) {
     paint();
   }
 
-  async function reload(force) {
-    let boot = null;
+  async function reload(force?: boolean) {
+    let boot: Bootstrap | null = null;
     try {
       boot = await loadBootstrap(bridge, { force });
     } catch {
       boot = null;
     }
-    const workspaceList = Array.isArray(boot?.workspaces) ? boot.workspaces : [];
-    const sessionList = [];
+    const workspaceList: BootstrapWorkspace[] = boot && Array.isArray(boot.workspaces) ? boot.workspaces : [];
+    const sessionList: QuickJumpSessionRow[] = [];
     for (const workspace of workspaceList) {
       for (const session of workspace?.sessions ?? []) {
         if (!session?.id) continue;
@@ -624,8 +659,8 @@ export function createQuickJump(bridge, t) {
       }
     }
     sessionList.sort((left, right) => right.updatedAt - left.updatedAt);
-    const trashList = (Array.isArray(boot?.trash) ? boot.trash : [])
-      .map((entry) => ({
+    const trashList: QuickJumpTrashRow[] = (boot && Array.isArray(boot.trash) ? boot.trash : [])
+      .map((entry): QuickJumpTrashRow => ({
         kind: 'trash',
         id: String(entry?.sessionId ?? ''),
         title: String(entry?.title || entry?.sessionId || ''),
@@ -633,12 +668,12 @@ export function createQuickJump(bridge, t) {
         deletedAt: Number(entry?.deletedAt) || 0,
       }))
       .filter((row) => row.id !== '');
-    let pluginList = [];
+    let pluginList: QuickJumpPluginRow[] = [];
     try {
       const panels = typeof bridge?.listPanels === 'function' ? bridge.listPanels() : [];
       pluginList = (panels ?? [])
         .filter((panel) => panel && panel.id && panel.id !== PANEL_ID)
-        .map((panel) => ({
+        .map((panel): QuickJumpPluginRow => ({
           kind: 'plugin',
           id: `plugin:${panel.id}`,
           title: String(panel.label || panel.id),
@@ -650,7 +685,7 @@ export function createQuickJump(bridge, t) {
       pluginList = [];
     }
     dataDir = String(boot?.paths?.dataDir ?? '');
-    let sectionList = [];
+    let sectionList: QuickJumpSettingRow[] = [];
     try {
       const sections = typeof bridge?.listSettingsSections === 'function' ? bridge.listSettingsSections() : [];
       sectionList = (Array.isArray(sections) ? sections : [])

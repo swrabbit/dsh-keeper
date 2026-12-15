@@ -23,7 +23,14 @@
     "src/client/views/plugins/plugins-tab.ts",
     "src/client/views/plugins/row-view.ts",
     "src/client/views/plugins/catalog.ts",
-    "src/client/views/plugins/panel-inline-meta.ts"
+    "src/client/views/plugins/panel-inline-meta.ts",
+    "src/client/views/quickjump/quick-jump.ts",
+    "src/client/views/quickjump/quick-jump-model.ts",
+    "src/client/views/sessions/sessions-tab.ts",
+    "src/client/views/sessions/sessions-search.ts",
+    "src/client/views/sessions/session-row-preview.ts",
+    "src/client/views/stats/stats-tab.ts",
+    "src/client/views/trash/trash-tab.ts"
   ]
 }
 
