@@ -5,6 +5,7 @@ import { React } from '../core/react.js';
 import { ChevronDownIcon, MenuCheckIcon } from './icons.js';
 import { Tip } from './tip.js';
 
+/** 开关入参：`title` 有值时外面套一层 Tip。 */
 export interface SwitchProps {
   checked?: boolean;
   label?: string;
@@ -13,6 +14,7 @@ export interface SwitchProps {
   onChange?: (next: boolean) => void;
 }
 
+/** 开关：回调收到的是取反后的值，禁用时走按钮原生禁用。 */
 export function Switch(props: SwitchProps) {
   // 先取一份，避免闭包里对 props.onChange 的收窄失效。
   const onChange = props.onChange;
@@ -32,6 +34,8 @@ export function Switch(props: SwitchProps) {
   if (!props.title) return button;
   return React.createElement(Tip, { text: props.title }, button);
 }
+
+/** 轻提示入参：`actionLabel` 有值时右侧带一个操作按钮。 */
 export interface ToastProps {
   text?: unknown;
   actionLabel?: unknown;
@@ -40,6 +44,7 @@ export interface ToastProps {
   onMouseLeave?: (event: unknown) => void;
 }
 
+/** 底部轻提示：悬停与聚焦都会把进出事件透给调用方，用来暂停计时。 */
 export function Toast(props: ToastProps) {
   return React.createElement(
     'div',
@@ -65,12 +70,14 @@ export function Toast(props: ToastProps) {
       : null,
   );
 }
+
 /** 下拉选项：`id` 作为值与 React key，`label` 原样渲染。 */
 export interface MenuOption {
   id: string | number;
   label?: unknown;
 }
 
+/** 下拉选择入参：`value` 与选项 id 严格相等才算选中。 */
 export interface MenuSelectProps {
   options?: MenuOption[];
   value?: unknown;
@@ -79,6 +86,7 @@ export interface MenuSelectProps {
   onChange?: (id: string | number) => void;
 }
 
+/** 下拉选择：值不在选项里时退回第一项显示，Esc 关闭。 */
 export function MenuSelect(props: MenuSelectProps) {
   const [open, setOpen] = React.useState(false);
   // 同 Switch：闭包里只认本地这一份，收窄才不会丢。
@@ -140,13 +148,17 @@ export function MenuSelect(props: MenuSelectProps) {
       : null,
   );
 }
+
+/** 展开与收起的动画时长，动画结束后高度转成 `auto`。 */
 export const COLLAPSE_ANIM_MS = 280;
 
+/** 折叠面板入参。 */
 export interface CollapseProps {
   open?: boolean;
   children?: unknown;
 }
 
+/** 折叠面板：首帧直接给终态高度，之后用两帧 rAF 保证每次都从 0 起动画。 */
 export function Collapse(props: CollapseProps) {
   const open = props.open === true;
   const contentRef = React.useRef(null);

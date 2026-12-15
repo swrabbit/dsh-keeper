@@ -3,7 +3,10 @@
  */
 import { React } from '../core/react.js';
 
+/** 悬停多久才弹出，单位毫秒。 */
 export const TIP_DELAY = 400;
+
+/** 气泡与锚点的间距。 */
 export const TIP_GAP = 10;
 
 /** 气泡落位结果：`side` 表示贴在上方还是下方。 */
@@ -46,6 +49,7 @@ interface TipEventLike {
   clientY?: number;
 }
 
+/** 按锚点矩形定位：默认贴上方，顶部放不下翻到下方，左右夹在视口内。 */
 export function computeTipLayout(
   anchorRect: TipAnchorRect | null | undefined,
   bubble: TipBubble | null | undefined,
@@ -66,6 +70,8 @@ export function computeTipLayout(
   top = Math.max(8, Math.min(top, Math.max(8, viewportHeight - height - 8)));
   return { left: Math.round(left), top: Math.round(top), side };
 }
+
+/** 按指针坐标定位：规则同上，只把锚点换成鼠标位置。 */
 export function computePointerTipLayout(
   pointer: { x?: number; y?: number } | null | undefined,
   bubble: TipBubble | null | undefined,
@@ -85,6 +91,8 @@ export function computePointerTipLayout(
   top = Math.max(8, Math.min(top, Math.max(8, viewportHeight - height - 8)));
   return { left: Math.round(left), top: Math.round(top), side };
 }
+
+/** 悬浮提示：延迟弹出；`overflowOnly` 只在文字被截断时弹，`followPointer` 跟着鼠标走，`muted` 直接透传子节点。 */
 export function Tip(props?: TipProps) {
   const text = props && props.text;
   const children = props && props.children;

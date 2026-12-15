@@ -1,9 +1,16 @@
 /**
  * 锚点提示气泡：最多 3 条、自动避让与淡出。
  */
+
+/** 同屏气泡上限，超出时最早的先被销毁。 */
 export const ACTION_NOTE_MAX = 3;
+
+/** 单条气泡高度，用于堆叠排位。 */
 export const ACTION_NOTE_HEIGHT = 46;
+
+/** 相邻气泡的垂直间距。 */
 export const ACTION_NOTE_GAP = 8;
+
 /** 气泡色调：成功 / 警告 / 错误。 */
 export type ActionNoteTone = 'success' | 'warning' | 'error';
 
@@ -25,10 +32,19 @@ export interface ActionNotePosition {
   mount: Element;
 }
 
+/** 在屏气泡，按入队顺序排列，第 0 条最先被挤掉。 */
 export let actionNotes: ActionNoteItem[] = [];
+
+/** 成功态勾选图标。 */
 export const ACTION_NOTE_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7 5.5-5.6"/></svg>';
+
+/** 警告态叹号图标。 */
 export const ACTION_NOTE_WARNING = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.4"/><path d="M12 16.4v.1"/></svg>';
+
+/** 错误态叉号图标。 */
 export const ACTION_NOTE_ERROR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6"/><path d="M14.8 9.2l-5.6 5.6"/></svg>';
+
+/** 算气泡锚点：优先设置面板，其次插件主容器，再找可滚动祖先，最后回落窗口正中。 */
 export function actionNoteAnchor(target?: Element | null): ActionNotePosition {
   let root: Element | null =
     target && typeof target.closest === 'function' ? target.closest('.ss-settings') : null;
@@ -67,10 +83,14 @@ export function actionNoteAnchor(target?: Element | null): ActionNotePosition {
   // 垂直先下移 20px，配合 transform -20px 让入场起点正好落在页面顶边。
   return { left: rect.left + rect.width / 2, top: Math.max(16 + titleBarInset, rect.top + 20), mount: root || document.body };
 }
+
+/** 堆叠下边界，避免压到窗口底边；拿不到窗口高度时不设限。 */
 export function actionNoteBottomLimit() {
   if (typeof window === 'undefined' || !Number.isFinite(window.innerHeight)) return Infinity;
   return Math.max(16, window.innerHeight - ACTION_NOTE_HEIGHT - 16);
 }
+
+/** 按锚点从高到低排开，越过下边界的压在边界上。 */
 export function layoutActionNotes() {
   if (!actionNotes.length) return;
   const baseTop = Math.min(...actionNotes.map((item) => item.anchorTop));
@@ -80,6 +100,7 @@ export function layoutActionNotes() {
     item.el.style.top = `${top}px`;
   });
 }
+
 /** 定时器句柄：`null` 表示未排。 */
 type NoteTimer = ReturnType<typeof setTimeout> | null;
 
@@ -87,6 +108,7 @@ function clearNoteTimer(timer: NoteTimer): void {
   if (timer !== null) clearTimeout(timer);
 }
 
+/** 销毁一条气泡：清定时器、摘节点、移出列表。 */
 export function disposeActionNote(item?: ActionNoteItem | null): void {
   if (!item) return;
   clearNoteTimer(item.timer);
@@ -94,6 +116,8 @@ export function disposeActionNote(item?: ActionNoteItem | null): void {
   if (item.el && item.el.parentNode) item.el.remove();
   actionNotes = actionNotes.filter((entry) => entry !== item);
 }
+
+/** 淡出后延时销毁；已隐藏的再调用直接返回。 */
 export function hideActionNote(item?: ActionNoteItem | null): void {
   if (!item || item.hidden) return;
   item.hidden = true;
@@ -105,6 +129,8 @@ export function hideActionNote(item?: ActionNoteItem | null): void {
     layoutActionNotes();
   }, 420);
 }
+
+/** 弹出一条气泡：同文案同色调只续命不重建，超过上限先挤掉最早的一条。 */
 export function showActionNote(target?: Element | null, text?: unknown, tone?: ActionNoteTone | null): void {
   if (typeof document === 'undefined' || !document.body) return;
   const level: ActionNoteTone = tone === 'warning' || tone === 'error' ? tone : 'success';

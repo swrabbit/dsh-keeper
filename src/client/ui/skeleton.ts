@@ -13,6 +13,7 @@ export interface UpdateBannerRow {
   latest?: string | null;
 }
 
+/** 更新提示条入参：`filtered` 表示当前是筛选后的视图，可给「显示全部」入口。 */
 export interface UpdateBannerProps {
   t: (key: string) => string;
   rows?: UpdateBannerRow[];
@@ -21,6 +22,7 @@ export interface UpdateBannerProps {
   onShowAll?: () => void;
 }
 
+/** 更新提示条：一行文案汇总可更新数量与名字，悬停给出逐包的版本对比。 */
 export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => key }) {
   const { t, rows, onClose, filtered, onShowAll } = props;
   const list = Array.isArray(rows) ? rows : [];
@@ -93,6 +95,7 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
     ),
   );
 }
+
 /** 错误边界实例：只暴露渲染与 state。 */
 export interface IconBoundaryInstance {
   state: { failed: boolean };
@@ -106,7 +109,10 @@ export type IconBoundaryClass = new (props: {
   children?: unknown;
 }) => IconBoundaryInstance;
 
+/** 错误边界类缓存，首次用到时才构造。 */
 export let iconBoundary: IconBoundaryClass | null = null;
+
+/** 取错误边界类（懒建）：图标渲染抛错就换成兜底图形，别把整块面板带走。 */
 export function getIconBoundary(): IconBoundaryClass {
   if (!iconBoundary) {
     const Boundary = class extends React.Component {
@@ -129,6 +135,8 @@ export function getIconBoundary(): IconBoundaryClass {
   }
   return iconBoundary;
 }
+
+/** 品牌标：圆角底加面板图标，尺寸按比例缩放。 */
 export function Logo(props?: IconProps) {
   const size = Number(props?.size) || 34;
   return React.createElement(
@@ -150,6 +158,8 @@ export function Logo(props?: IconProps) {
     React.createElement(PanelIcon, { size: Math.round(size * 0.55) }),
   );
 }
+
+/** 首屏骨架屏：几条占位线模拟列表，`aria-busy` 标记加载中。 */
 export function BootstrapSkeleton() {
   return React.createElement(
     'div',

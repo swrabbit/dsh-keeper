@@ -26,6 +26,7 @@ export interface ConfirmDialogStatus {
   warn?: boolean;
 }
 
+/** 确认框入参：`busy` 表示任务进行中，`status` 给长任务显示阶段与耗时。 */
 export interface ConfirmDialogProps {
   t: (key: string) => string;
   title?: string;
@@ -46,6 +47,7 @@ export interface ConfirmDialogProps {
   status?: ConfirmDialogStatus | null;
 }
 
+/** 通用确认框：默认聚焦取消，`busy` 时隐藏确认按钮并锁住 Esc 与遮罩点击，预览超过 5 项可展开。 */
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { t, title, body, details, items, preview, confirmLabel, cancelLabel, danger, icon, iconDanger, focusConfirm, onCancel, onConfirm, busy, busyLabel, status } = props;
   const [expanded, setExpanded] = React.useState(false);
@@ -188,6 +190,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     ),
   );
 }
+
 /** 导出格式行：`id` 是格式值，两个 key 用来查文案。 */
 export interface ExportFormatRow {
   id: string;
@@ -195,6 +198,7 @@ export interface ExportFormatRow {
   hintKey?: string;
 }
 
+/** 导出格式选择框入参：`formats` 是可选的格式行，`onSetDefault` 记住默认格式。 */
 export interface ExportDialogProps {
   t: (key: string) => string;
   formats: ExportFormatRow[];
@@ -209,6 +213,7 @@ export interface ExportDialogProps {
   onSetDefault: () => void;
 }
 
+/** 导出对话框：焦点默认落在取消，Esc 取消，格式行单选。 */
 export function ExportDialog(props: ExportDialogProps) {
   const { t, formats, format, fileName, onFormat, onCancel, onConfirm, onSetDefault, busy, title, hint } = props;
   const dialogTitle = title || t('exportDialogTitle');

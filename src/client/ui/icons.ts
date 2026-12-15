@@ -9,6 +9,7 @@ export interface IconProps {
   className?: string;
 }
 
+/** 侧栏磁贴标识：面板框内两条列表加一颗星。 */
 export function PanelIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -34,6 +35,8 @@ export function PanelIcon(props?: IconProps) {
     }),
   );
 }
+
+/** 回收站空态插图：大号垃圾桶。 */
 export function TrashEmptyIcon(props?: IconProps) {
   const size = Number(props?.size) || 40;
   return React.createElement(
@@ -56,6 +59,8 @@ export function TrashEmptyIcon(props?: IconProps) {
     React.createElement('path', { d: 'M13.8 10v6' }),
   );
 }
+
+/** 展开与收起用的向下箭头。 */
 export function ChevronDownIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -75,6 +80,8 @@ export function ChevronDownIcon(props?: IconProps) {
     React.createElement('path', { d: 'M6 9.5l6 6 6-6' }),
   );
 }
+
+/** 回到顶部用的向上箭头。 */
 export function ArrowUpIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -95,6 +102,8 @@ export function ArrowUpIcon(props?: IconProps) {
     React.createElement('path', { d: 'M6 11l6-6 6 6' }),
   );
 }
+
+/** 深色主题。 */
 export function MoonIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -114,6 +123,8 @@ export function MoonIcon(props?: IconProps) {
     React.createElement('path', { d: 'M20.7 13.1A8.6 8.6 0 1 1 10.9 3.3a6.7 6.7 0 0 0 9.8 9.8Z' }),
   );
 }
+
+/** 通知已静音。 */
 export function BellOffIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -136,6 +147,8 @@ export function BellOffIcon(props?: IconProps) {
     React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
   );
 }
+
+/** 未绑定工作区。 */
 export function FolderOffIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -158,6 +171,8 @@ export function FolderOffIcon(props?: IconProps) {
     React.createElement('path', { d: 'M2 2l20 20' }),
   );
 }
+
+/** 通知。 */
 export function BellIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -180,6 +195,8 @@ export function BellIcon(props?: IconProps) {
     React.createElement('path', { d: 'M10.3 21a2 2 0 0 0 3.4 0' }),
   );
 }
+
+/** 顶部横幅提示。 */
 export function BannerIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -200,6 +217,8 @@ export function BannerIcon(props?: IconProps) {
     React.createElement('path', { d: 'M3 9h18' }),
   );
 }
+
+/** 提示音与音量。 */
 export function SpeakerIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -221,6 +240,8 @@ export function SpeakerIcon(props?: IconProps) {
     React.createElement('path', { d: 'M18 6.5a7.8 7.8 0 0 1 0 11' }),
   );
 }
+
+/** 外部链接。 */
 export function ExternalLinkIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -242,6 +263,8 @@ export function ExternalLinkIcon(props?: IconProps) {
     React.createElement('path', { d: 'M18.5 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4.5' }),
   );
 }
+
+/** 删除。 */
 export function TrashIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -264,6 +287,8 @@ export function TrashIcon(props?: IconProps) {
     React.createElement('path', { d: 'M10 11v5M14 11v5' }),
   );
 }
+
+/** 自保护与权限。 */
 export function ShieldIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -284,6 +309,8 @@ export function ShieldIcon(props?: IconProps) {
     React.createElement('path', { d: 'M9 11.6l2.1 2.1 4-4' }),
   );
 }
+
+/** 侧边栏。 */
 export function SidebarIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -304,6 +331,8 @@ export function SidebarIcon(props?: IconProps) {
     React.createElement('path', { d: 'M9 4.5v15' }),
   );
 }
+
+/** 导出文件。 */
 export function ExportFileIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -325,6 +354,8 @@ export function ExportFileIcon(props?: IconProps) {
     React.createElement('path', { d: 'M12 12.5v5.5M9.5 15.5L12 18l2.5-2.5' }),
   );
 }
+
+/** 清除记录。 */
 export function EraserIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -346,6 +377,8 @@ export function EraserIcon(props?: IconProps) {
     React.createElement('path', { d: 'M9.5 6.5l8 8' }),
   );
 }
+
+/** 警告三角。 */
 export function AlertIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -367,6 +400,8 @@ export function AlertIcon(props?: IconProps) {
     React.createElement('path', { d: 'M12 17.4v.1' }),
   );
 }
+
+/** 工作区与目录。 */
 export function FolderIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -386,6 +421,8 @@ export function FolderIcon(props?: IconProps) {
     React.createElement('path', { d: 'M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }),
   );
 }
+
+/** 查看与预览。 */
 export function EyeIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -405,6 +442,8 @@ export function EyeIcon(props?: IconProps) {
     React.createElement('circle', { cx: '12', cy: '12', r: '2.6' }),
   );
 }
+
+/** 快捷键。 */
 export function KeyboardIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -425,9 +464,13 @@ export function KeyboardIcon(props?: IconProps) {
     React.createElement('path', { d: 'M6.6 10.3h.01M9.6 10.3h.01M12.6 10.3h.01M15.6 10.3h.01M17.4 10.3h.01M8 13.7h8' }),
   );
 }
+
+/** 图标加文字的行前缀，图标固定走 `ss-fieldicon` 样式。 */
 export function iconLabel(icon: unknown, text: unknown) {
   return React.createElement('span', { className: 'ss-fieldicon' }, icon, text);
 }
+
+/** 卸载插件。 */
 export function PackageMinusIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
@@ -450,6 +493,8 @@ export function PackageMinusIcon(props?: IconProps) {
     React.createElement('path', { d: 'M8 13.5h8', strokeWidth: 2 }),
   );
 }
+
+/** 设置。 */
 export function GearIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -472,6 +517,8 @@ export function GearIcon(props?: IconProps) {
     }),
   );
 }
+
+/** 更多应用：宫格加一个加号。 */
 export function MoreAppsIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -492,6 +539,8 @@ export function MoreAppsIcon(props?: IconProps) {
     React.createElement('path', { d: 'M11.75 1.75v5M9.25 4.25h5' }),
   );
 }
+
+/** 风车装饰图形。 */
 export function PinwheelIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -520,6 +569,8 @@ export function PinwheelIcon(props?: IconProps) {
     }),
   );
 }
+
+/** 新增。 */
 export function PlusIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement(
@@ -538,6 +589,8 @@ export function PlusIcon(props?: IconProps) {
     React.createElement('path', { d: 'M2 8H14' }),
   );
 }
+
+/** 菜单项的选中勾。 */
 export function MenuCheckIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
@@ -557,6 +610,8 @@ export function MenuCheckIcon(props?: IconProps) {
     React.createElement('path', { d: 'M5 12.5l4.5 4.5L19 7.5' }),
   );
 }
+
+/** 复制。 */
 export function CopyIcon(props?: IconProps) {
   const size = Number(props?.size) || 13;
   return React.createElement(
@@ -577,6 +632,8 @@ export function CopyIcon(props?: IconProps) {
     React.createElement('path', { d: 'M10.5 3.5H4.1A1.6 1.6 0 0 0 2.5 5.1v6.4' }),
   );
 }
+
+/** 会话与笔记。 */
 export function NoteIcon(props?: IconProps) {
   const size = Number(props?.size) || 14;
   return React.createElement(
@@ -598,6 +655,8 @@ export function NoteIcon(props?: IconProps) {
     React.createElement('circle', { cx: 10.4, cy: 10.4, r: 1.8 }),
   );
 }
+
+/** 恢复与继续。 */
 export function PlayIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -617,6 +676,8 @@ export function PlayIcon(props?: IconProps) {
     React.createElement('path', { d: 'M5.4 3.6 12 8l-6.6 4.4z' }),
   );
 }
+
+/** 禁止与停用。 */
 export function BanIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -637,6 +698,8 @@ export function BanIcon(props?: IconProps) {
     React.createElement('path', { d: 'M4.1 11.9 11.9 4.1' }),
   );
 }
+
+/** 成功勾选。 */
 export function CheckCircleIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -657,6 +720,8 @@ export function CheckCircleIcon(props?: IconProps) {
     React.createElement('path', { d: 'M5.4 8.2 7.3 10.1 10.7 6.5' }),
   );
 }
+
+/** 上传。 */
 export function UploadIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -678,6 +743,8 @@ export function UploadIcon(props?: IconProps) {
     React.createElement('path', { d: 'M3.2 10.2v2.1c0 .5.4.9.9.9h7.8c.5 0 .9-.4.9-.9v-2.1' }),
   );
 }
+
+/** 重置。 */
 export function ResetIcon(props?: IconProps) {
   const size = Number(props?.size) || 12;
   return React.createElement(
@@ -698,6 +765,8 @@ export function ResetIcon(props?: IconProps) {
     React.createElement('path', { d: 'M2.8 2.9v3h3' }),
   );
 }
+
+/** 转圈加载：只提供 `ss-modalspin` 钩子，动画在样式里。 */
 export function SpinnerIcon(props?: IconProps) {
   const size = Number(props?.size) || 16;
   return React.createElement('span', {
@@ -706,6 +775,8 @@ export function SpinnerIcon(props?: IconProps) {
     'aria-hidden': 'true',
   });
 }
+
+/** 刷新与检查更新。 */
 export function RefreshIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -726,6 +797,8 @@ export function RefreshIcon(props?: IconProps) {
     React.createElement('path', { d: 'M21 3v5h-5' }),
   );
 }
+
+/** 快速跳转：圆内的闪电。 */
 export function JumpIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -749,6 +822,8 @@ export function JumpIcon(props?: IconProps) {
     }),
   );
 }
+
+/** 统计：柱状图。 */
 export function ChartIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
@@ -771,6 +846,8 @@ export function ChartIcon(props?: IconProps) {
     React.createElement('path', { d: 'M22 20V8' }),
   );
 }
+
+/** 搜索。 */
 export function SearchIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
   return React.createElement(
