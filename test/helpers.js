@@ -84,6 +84,8 @@ function extractFunction(source, name) {
 export function loadHostAutoClean() {
   const code = [
     extractConst(hostSrc, 'AUTO_CLEAN_ACTIONS'),
+    /* P7-1 起 normalizeAutoCleanSettings 依赖 defaults 里的私有 asRecord，抠函数时要一并带上。 */
+    extractFunction(hostSrc, 'asRecord'),
     extractFunction(hostSrc, 'normalizeAutoCleanSettings'),
   ].join('\n');
   return new Function(`${code}\nreturn { normalizeAutoCleanSettings };`)();

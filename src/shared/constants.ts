@@ -1,6 +1,8 @@
 /**
  * 共享常量：客户端与宿主都会用到的命名、入口 id、包名与导出格式。
  */
+import type { ExportFormat } from '../types/state.js';
+
 export const NS = 'dsh-keeper';
 export const PANEL_ID = 'dsh-keeper';
 export const API_PATH = '/dsh-keeper/api';
@@ -23,8 +25,8 @@ export const LEGACY_BUNDLE = 'dsh-sidebar-studio';
 export const SELF_BUNDLES = new Set(['dsh-keeper', 'dsh-keeper-plugin', LEGACY_BUNDLE]);
 /* --------------------------------------------------------------- export */
 
-export const EXPORT_FORMATS = ['jsonl', 'md', 'txt', 'html', 'zstd'];
-export const EXPORT_MIME = {
+export const EXPORT_FORMATS: ExportFormat[] = ['jsonl', 'md', 'txt', 'html', 'zstd'];
+export const EXPORT_MIME: Record<ExportFormat, string> = {
   jsonl: 'application/jsonl;charset=utf-8',
   md: 'text/markdown;charset=utf-8',
   txt: 'text/plain;charset=utf-8',
