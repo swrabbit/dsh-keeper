@@ -26,6 +26,7 @@
     "src/host/notify-watchers.ts",
     "src/host/backup.ts",
     "src/host/plugins-update.ts",
-    "src/host/api.ts"
+    "src/host/api.ts",
+    "src/host/index.ts"
   ]
 }

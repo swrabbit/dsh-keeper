@@ -77,10 +77,46 @@ interface DshCtx {
 /* ------------------------------------------------------------------ 宿主侧 */
 
 /**
+ * 宿主 web 服务：`register` 按前缀挂路由，返回注销函数。
+ * @unknown 除 prefix 外的挂载方式（精确路径、中间件）未实测，暂不声明。
+ */
+interface DshWebServer {
+  register(options: {
+    kind: 'prefix';
+    path: string;
+    handler(
+      req: import('node:http').IncomingMessage,
+      res: import('node:http').ServerResponse,
+    ): Promise<void> | void;
+  }): () => void;
+}
+
+/**
+ * 旧版连接栅栏：返回非 undefined 即视为「拒绝」，调用方回 403。
+ * @unknown 返回值类型没实测过（只做 `!== undefined` 判断），统一按 unknown 收。
+ */
+interface DshConnectionFence {
+  requestRejection?(req: import('node:http').IncomingMessage): unknown;
+}
+
+/** 根上下文的事件总线：`on` 返回 dispose，宿主版本不回调型成员时跳过整个监听。 */
+interface DshRootEvents {
+  on?(event: string, listener: (payload: unknown) => unknown): (() => void) | void;
+}
+
+/**
  * 宿主插件 ctx：宿主没有官方类型包，这里只声明插件实际调用的成员。
  * @unknown 方法缺失是常态（不同 DSH 版本服务不同），调用前一律先判 `typeof`。
  */
 interface DshHostCtx {
+  /** 生命周期钩子：入参返回卸载函数，插件卸载时调用。 */
+  effect(fn: () => void | (() => void), label?: string): void;
+  /** 宿主 web 服务：按前缀挂一条路由（`apply` 的 API 入口就挂在这里）。 */
+  webServer: DshWebServer;
+  /** 旧版连接栅栏（DSH 0.3 已移除该服务），成员缺失是常态。 */
+  connection?: DshConnectionFence;
+  /** 根上下文：插件间事件总线。取用可能抛错，调用方一律 try 包裹。 */
+  root?: DshRootEvents;
   get?(name: string): unknown;
   workspaceRegistry: DshWorkspaceRegistry;
   sessionController?: DshSessionController;

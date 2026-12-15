@@ -2,11 +2,13 @@
  * DSH Keeper 宿主入口：导出插件元信息与 apply，其余逻辑按模块拆在 src/host 下。
  */
 import fs from 'node:fs';
-import { createApi, readBody, writeError, writeOk } from './api.js';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createApi, readBody, writeError, writeOk, type KeeperApi } from './api.js';
 import { pendingUpdateProgress } from './plugins-update.js';
 import { installNotificationWatchers } from './notify-watchers.js';
 import { migrateLegacyData, trashRoot } from './paths.js';
 import { sessionDetails, sessionInfo } from './sessions-read.js';
+import { asRecord, errorCode, errorMessage } from './state.js';
 import { API_PATH, NS, PANEL_ID, PLUGIN_VERSION } from '../shared/constants.js';
 
 export const name = 'dsh-keeper';
@@ -25,18 +27,19 @@ export const inject = [
  * @param ctx - Host context carrying the web server, connection fence and the
  *   session persistence/workspace services.
  */
-export function apply(ctx) {
-  const api = createApi(ctx);
+export function apply(ctx: DshHostCtx): void {
+  // 分发层按方法名从 `api` 上取函数，索引签名由 `KeeperApi` 补上。
+  const api: KeeperApi = createApi(ctx);
 
   ctx.effect(
     () =>
       ctx.webServer.register({
         kind: 'prefix',
         path: API_PATH,
-        handler: async (req, res) => {
+        handler: async (req: IncomingMessage, res: ServerResponse) => {
           // DSH 0.3 removed the old connection service. Its routes already
           // require an authenticated peer, so skip the legacy fence there.
-          let requestRejection;
+          let requestRejection: unknown;
           try {
             requestRejection =
               typeof ctx.connection?.requestRejection === 'function'
@@ -68,7 +71,7 @@ export function apply(ctx) {
             const value = await fn(payload);
             writeOk(res, value);
           } catch (error) {
-            writeError(res, error?.code ?? 'INTERNAL', error?.message ?? String(error));
+            writeError(res, errorCode(error, 'INTERNAL'), errorMessage(error, String(error)));
           }
         },
       }),
@@ -86,16 +89,17 @@ export function apply(ctx) {
   ctx.effect(() => {
     // DSH 0.3+ enforces `inject` on the root context; treat the progress
     // subscription as best-effort so the plugin still loads without it.
-    let root = null;
+    let root: DshRootEvents | null = null;
     try {
-      root = ctx.root;
+      root = ctx.root ?? null;
     } catch {
       root = null;
     }
     const dispose = root && typeof root.on === 'function'
-      ? root.on('plugin-manager/update-state', (payload) => {
-          const requestId = payload && payload.requestId;
-          const step = payload && payload.step;
+      ? root.on('plugin-manager/update-state', (payload: unknown) => {
+          const message = asRecord(payload);
+          const requestId = message.requestId;
+          const step = message.step;
           if (typeof requestId !== 'string' || typeof step !== 'string') return;
           const entry = pendingUpdateProgress.get(requestId);
           if (!entry) return;
