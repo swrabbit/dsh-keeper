@@ -24,6 +24,7 @@
     "src/host/export.ts",
     "src/host/notify-queue.ts",
     "src/host/notify-watchers.ts",
-    "src/host/backup.ts"
+    "src/host/backup.ts",
+    "src/host/plugins-update.ts"
   ]
 }

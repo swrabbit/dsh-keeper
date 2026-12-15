@@ -4,15 +4,119 @@
 import https from 'node:https';
 import { inventoryCache, readPluginInventory, scopeCache } from './plugins-inventory.js';
 import { debugLine } from './notify-queue.js';
+import { asRecord } from './state.js';
 import { PLUGIN_VERSION } from '../shared/constants.js';
+import type { PluginInventoryItem } from '../types/plugin.js';
+
+/** 单个包的更新检查结果：当前版本、最新版本与是否可更新。 */
+export interface UpdateCheckItem {
+  entryId: string | null;
+  moduleName: string;
+  current: string;
+  latest: string | null;
+  updateAvailable: boolean;
+  error?: string;
+}
+
+/** 一次「检查更新」的聚合结果。 */
+export interface UpdateCheckResult {
+  supported: boolean;
+  checkedAt: number;
+  items: UpdateCheckItem[];
+}
+
+/** 检查结果的内存缓存（10 分钟）。 */
+export interface UpdateCheckCache {
+  at: number;
+  value: UpdateCheckResult | null;
+}
+
+/** 候选插件：清单行 + 收窄后的包名与版本。 */
+interface PluginCandidate {
+  item: PluginInventoryItem;
+  moduleName: string;
+  version: string;
+}
+
+/** 宿主 `listVersions` 给的一条版本记录。 */
+export interface VersionEntry {
+  version: string;
+  incompatible?: boolean;
+  reason?: string;
+  problem?: string;
+  message?: string;
+}
+
+/** `listVersions` 的返回。`status` 不是 `listed` 时用 `problem` / `reason` 说明原因。 */
+export interface PluginManagerVersions {
+  status?: string;
+  problem?: string;
+  reason?: string;
+  versions?: VersionEntry[];
+}
+
+/** 因不兼容而被挡下的最新版本。 */
+export interface IncompatibleVersion {
+  version: string;
+  reason: string;
+}
+
+/** 宿主插件管理服务的最小读面。 */
+export interface PluginManagerService {
+  listBundles(): Promise<unknown>;
+  listVersions(name: string): Promise<PluginManagerVersions | null | undefined>;
+  updateBundle(name: string, version: string, options?: { requestId: string }): Promise<unknown>;
+}
+
+/** 一次可执行的更新计划。 */
+export interface UpdatePlan {
+  name: string;
+  from: string;
+  to: string;
+  hmr: boolean;
+  versions: string[];
+}
+
+/** 进度表里的一行。 */
+export interface UpdateProgressEntry {
+  step: string;
+  startedAt: number;
+  updatedAt: number;
+}
+
+/** 给客户端轮询的进度。 */
+export interface UpdateProgress extends UpdateProgressEntry {
+  requestId: string;
+}
+
+/** 更新失败的报错体。 */
+export interface UpdateError {
+  message: string;
+  code: unknown;
+}
+
+/** 更新成功。 */
+export interface UpdateResultOk extends UpdatePlan {
+  ok: true;
+  installed: string | null;
+  result: unknown;
+}
+
+/** 更新失败（含计划本身失败）。 */
+export interface UpdateResultFail extends UpdatePlan {
+  ok: false;
+  installed?: string | null;
+  result?: unknown;
+  error: UpdateError;
+}
 
 /**
  * Compare two semver strings without pulling a dependency. Prerelease versions
  * sort before their release and are compared segment by segment.
  */
-export function compareVersionStrings(a, b) {
-  const parsed = (value) => {
-    const clean = String(value || '').trim().replace(/^v/i, '').split('+')[0];
+export function compareVersionStrings(a: unknown, b: unknown): number {
+  const parsed = (value: unknown): { core: number[]; pre: string[] } => {
+    const clean = String(value || '').trim().replace(/^v/i, '').split('+')[0] ?? '';
     const dash = clean.indexOf('-');
     const core = (dash === -1 ? clean : clean.slice(0, dash)).split('.');
     const pre = dash === -1 ? [] : clean.slice(dash + 1).split('.');
@@ -50,14 +154,14 @@ export function compareVersionStrings(a, b) {
   return 0;
 }
 /** Fetch one package's latest dist-tag from the npm registry. */
-export function fetchLatestPackageVersion(name, timeoutMs) {
+export function fetchLatestPackageVersion(name: string, timeoutMs: number): Promise<string | null> {
   return new Promise((resolve, reject) => {
     const encoded = encodeURIComponent(name).replace(/^%40/i, '@');
     const url = `https://registry.npmjs.org/${encoded}/latest`;
     const request = https.get(url, { headers: { accept: 'application/json', 'user-agent': `dsh-keeper/${PLUGIN_VERSION}` } }, (response) => {
       let body = '';
       response.setEncoding('utf8');
-      response.on('data', (chunk) => {
+      response.on('data', (chunk: string) => {
         body += chunk;
         if (body.length > 200_000) request.destroy(new Error('registry response too large'));
       });
@@ -67,8 +171,8 @@ export function fetchLatestPackageVersion(name, timeoutMs) {
           return;
         }
         try {
-          const parsed = JSON.parse(body);
-          resolve(typeof parsed?.version === 'string' ? parsed.version : null);
+          const parsed = JSON.parse(body) as { version?: unknown };
+          resolve(typeof parsed.version === 'string' ? parsed.version : null);
         } catch {
           reject(new Error('invalid registry response'));
         }
@@ -78,46 +182,51 @@ export function fetchLatestPackageVersion(name, timeoutMs) {
     request.on('error', reject);
   });
 }
-export const updateCheckCache = { at: 0, value: null };
+export const updateCheckCache: UpdateCheckCache = { at: 0, value: null };
 export const UPDATE_CHECK_TTL = 10 * 60 * 1000;
 /**
  * Ask npm for the latest published version of every npm-managed third-party
  * plugin in the profile. Read-only and manual: nothing installs or updates.
  */
-export async function checkPluginUpdates(ctx) {
+export async function checkPluginUpdates(ctx: DshHostCtx): Promise<UpdateCheckResult> {
   const now = Date.now();
   if (updateCheckCache.value && now - updateCheckCache.at < UPDATE_CHECK_TTL) return updateCheckCache.value;
   const inventory = await readPluginInventory(ctx);
-  const candidates = (inventory.items || []).filter((item) => {
-    if (!item || typeof item.moduleName !== 'string' || !item.moduleName) return false;
-    if (typeof item.version !== 'string' || !item.version) return false;
-    if (item.official === true) return false;
-    if (/^@deepseek-ai\//i.test(item.moduleName)) return false;
-    if (item.readOnlyReason === 'management-required' || item.readOnlyReason === 'preset-managed') return false;
-    if (typeof item.source === 'string' && /^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(item.source)) return false;
-    return true;
-  });
-  const results = new Array(candidates.length);
+  const candidates: PluginCandidate[] = [];
+  for (const item of inventory.items) {
+    if (!item) continue;
+    const moduleName = typeof item.moduleName === 'string' ? item.moduleName : '';
+    const version = typeof item.version === 'string' ? item.version : '';
+    if (!moduleName || !version) continue;
+    if (item.official === true) continue;
+    if (/^@deepseek-ai\//i.test(moduleName)) continue;
+    if (item.readOnlyReason === 'management-required' || item.readOnlyReason === 'preset-managed') continue;
+    const source = typeof item.source === 'string' ? item.source : '';
+    if (/^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(source)) continue;
+    candidates.push({ item, moduleName, version });
+  }
+  const results: UpdateCheckItem[] = new Array(candidates.length);
   let cursor = 0;
-  const worker = async () => {
+  const worker = async (): Promise<void> => {
     while (cursor < candidates.length) {
       const index = cursor;
       cursor += 1;
-      const item = candidates[index];
+      const candidate = candidates[index];
+      if (!candidate) continue;
       try {
-        const latest = await fetchLatestPackageVersion(item.moduleName, 7000);
+        const latest = await fetchLatestPackageVersion(candidate.moduleName, 7000);
         results[index] = {
-          entryId: item.entryId,
-          moduleName: item.moduleName,
-          current: item.version,
+          entryId: candidate.item.entryId,
+          moduleName: candidate.moduleName,
+          current: candidate.version,
           latest,
-          updateAvailable: Boolean(latest) && compareVersionStrings(latest, item.version) > 0,
+          updateAvailable: Boolean(latest) && compareVersionStrings(latest, candidate.version) > 0,
         };
       } catch (error) {
         results[index] = {
-          entryId: item.entryId,
-          moduleName: item.moduleName,
-          current: item.version,
+          entryId: candidate.item.entryId,
+          moduleName: candidate.moduleName,
+          current: candidate.version,
           latest: null,
           updateAvailable: false,
           error: error instanceof Error ? error.message : String(error),
@@ -126,7 +235,7 @@ export async function checkPluginUpdates(ctx) {
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, worker));
-  const value = {
+  const value: UpdateCheckResult = {
     supported: inventory.supported !== false,
     checkedAt: Date.now(),
     items: results.filter(Boolean),
@@ -136,100 +245,117 @@ export async function checkPluginUpdates(ctx) {
   return value;
 }
 /** Highest semver among versions the host can install; listVersions may include incompatible prereleases. */
-export function latestCompatibleVersion(versions) {
+export function latestCompatibleVersion(versions: unknown): string {
   if (!Array.isArray(versions)) return '';
-  const list = versions
-    .filter((entry) => entry && typeof entry.version === 'string' && entry.version && entry.incompatible !== true)
+  const list = (versions as unknown[])
+    .filter((entry): entry is VersionEntry => {
+      const row = asRecord(entry);
+      return typeof row.version === 'string' && Boolean(row.version) && row.incompatible !== true;
+    })
     .map((entry) => entry.version);
   list.sort((a, b) => compareVersionStrings(b, a));
   return list[0] || '';
 }
-export function newestIncompatibleVersion(versions, currentVersion) {
+export function newestIncompatibleVersion(versions: unknown, currentVersion: string): IncompatibleVersion | null {
   if (!Array.isArray(versions)) return null;
-  const blocked = versions
-    .filter((entry) => entry && entry.incompatible === true && typeof entry.version === 'string')
-    .filter((entry) => compareVersionStrings(entry.version, currentVersion) > 0)
-    .sort((a, b) => compareVersionStrings(b.version, a.version))[0];
+  const blocked = (versions as unknown[])
+    .filter((entry) => asRecord(entry).incompatible === true && typeof asRecord(entry).version === 'string')
+    .filter((entry) => compareVersionStrings(asRecord(entry).version, currentVersion) > 0)
+    .sort((a, b) => compareVersionStrings(asRecord(b).version, asRecord(a).version))[0];
   if (!blocked) return null;
+  const row = asRecord(blocked);
+  const version = typeof row.version === 'string' ? row.version : '';
+  const reason = [row.reason, row.problem, row.message].find(
+    (value) => typeof value === 'string' && value.trim(),
+  );
   return {
-    version: blocked.version,
-    reason: [blocked.reason, blocked.problem, blocked.message].find(
-      (value) => typeof value === 'string' && value.trim(),
-    )?.trim() || '',
+    version,
+    reason: typeof reason === 'string' ? reason.trim() : '',
   };
 }
-export function pluginManagerService(ctx) {
-  const pm = typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined;
-  if (!pm || typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
+export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
+  const pm = asRecord(typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined);
+  if (typeof pm.listBundles !== 'function' || typeof pm.listVersions !== 'function' || typeof pm.updateBundle !== 'function') {
     throw new Error('当前 DSH 未提供插件管理服务');
   }
-  return pm;
+  return pm as unknown as PluginManagerService;
 }
-export async function planPluginUpdate(ctx, payload) {
-  const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promise<UpdatePlan> {
+  const body = asRecord(payload);
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) throw new Error('缺少插件包名');
   const pm = pluginManagerService(ctx);
   const bundles = await pm.listBundles();
-  const target = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle && bundle.name === name);
-  if (!target) throw new Error('未找到该插件');
+  const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
+    (bundle) => asRecord(bundle).name === name,
+  );
+  if (!found) throw new Error('未找到该插件');
+  const target = asRecord(found);
   if (target.official === true) throw new Error('官方插件不能在这里更新');
   if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
   const list = await pm.listVersions(name);
   if (!list || list.status !== 'listed') {
-    throw new Error(list?.problem || list?.reason || '无法获取可用版本');
+    const problem = typeof list?.problem === 'string' && list.problem ? list.problem : '';
+    const reason = typeof list?.reason === 'string' && list.reason ? list.reason : '';
+    throw new Error(problem || reason || '无法获取可用版本');
   }
+  const currentVersion = typeof target.version === 'string' ? target.version : '';
   const to = latestCompatibleVersion(list.versions);
   if (!to) {
-    const blocked = newestIncompatibleVersion(list.versions, target.version);
+    const blocked = newestIncompatibleVersion(list.versions, currentVersion);
     throw new Error(
       blocked
         ? `最新版本 v${blocked.version} 与当前 DSH 不兼容${blocked.reason ? `：${blocked.reason}` : ''}`
         : '没有兼容的更新版本',
     );
   }
-  if (compareVersionStrings(to, target.version) <= 0) {
-    const blocked = newestIncompatibleVersion(list.versions, target.version);
+  if (compareVersionStrings(to, currentVersion) <= 0) {
+    const blocked = newestIncompatibleVersion(list.versions, currentVersion);
     if (blocked) {
       throw new Error(`最新版本 v${blocked.version} 与当前 DSH 不兼容${blocked.reason ? `：${blocked.reason}` : ''}`);
     }
-    throw new Error(`当前已是最新的兼容版本 v${target.version}`);
+    throw new Error(`当前已是最新的兼容版本 v${currentVersion}`);
   }
   return {
     name,
-    from: typeof target.version === 'string' ? target.version : '',
+    from: currentVersion,
     to,
-    hmr: Boolean(ctx.get('hmr')),
+    hmr: typeof ctx.get === 'function' && Boolean(ctx.get('hmr')),
     versions: (list.versions || [])
-      .filter((entry) => entry && typeof entry.version === 'string' && entry.version && entry.incompatible !== true)
+      .filter((entry) => Boolean(entry) && typeof entry.version === 'string' && Boolean(entry.version) && entry.incompatible !== true)
       .map((entry) => entry.version)
       .slice(0, 8),
   };
 }
-export const pendingUpdateProgress = new Map();
-export function updateProgressOf(requestId) {
+export const pendingUpdateProgress = new Map<string, UpdateProgressEntry>();
+export function updateProgressOf(requestId: unknown): UpdateProgress | null {
   if (typeof requestId !== 'string' || requestId.length === 0 || requestId.length > 80) return null;
   const entry = pendingUpdateProgress.get(requestId);
   if (!entry) return null;
   return { requestId, step: entry.step, startedAt: entry.startedAt, updatedAt: entry.updatedAt };
 }
-export async function updatePlugin(ctx, payload) {
+export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<UpdateResultOk | UpdateResultFail> {
   const plan = await planPluginUpdate(ctx, payload);
   const pm = pluginManagerService(ctx);
+  const body = asRecord(payload);
   const requestId =
-    typeof payload?.requestId === 'string' && payload.requestId.length > 0 && payload.requestId.length <= 80
-      ? payload.requestId
+    typeof body.requestId === 'string' && body.requestId.length > 0 && body.requestId.length <= 80
+      ? body.requestId
       : '';
   if (requestId) {
     pendingUpdateProgress.set(requestId, { step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
   }
-  let result = null;
+  let result: unknown = null;
   try {
     result = await pm.updateBundle(plan.name, plan.to, requestId ? { requestId } : undefined);
   } catch (error) {
     return {
       ok: false,
       ...plan,
-      error: { message: error instanceof Error ? error.message : String(error), code: error?.code ?? null },
+      error: {
+        message: error instanceof Error ? error.message : String(error),
+        code: asRecord(error).code ?? null,
+      },
     };
   } finally {
     if (requestId) {
@@ -240,7 +366,11 @@ export async function updatePlugin(ctx, payload) {
   let installed = '';
   try {
     const bundles = await pm.listBundles();
-    installed = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle && bundle.name === plan.name)?.version || '';
+    const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
+      (bundle) => asRecord(bundle).name === plan.name,
+    );
+    const version = asRecord(found).version;
+    installed = typeof version === 'string' ? version : '';
   } catch {
     /* best effort */
   }
@@ -262,7 +392,7 @@ export async function updatePlugin(ctx, payload) {
       result,
       error: {
         message: updateFailureMessage(plan, installed, result),
-        code: (result && typeof result === 'object' && result.code) || null,
+        code: asRecord(result).code ?? null,
       },
     };
   }
@@ -273,10 +403,10 @@ export async function updatePlugin(ctx, payload) {
     result,
   };
 }
-export function updateFailureMessage(plan, installed, result) {
-  const parts = [];
-  const seen = new Set();
-  const add = (value) => {
+export function updateFailureMessage(plan: UpdatePlan, installed: string, result: unknown): string {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  const add = (value: unknown): void => {
     if (typeof value === 'string') {
       const text = value.trim();
       if (text && !seen.has(text) && parts.join('；').length < 240) {
@@ -286,16 +416,18 @@ export function updateFailureMessage(plan, installed, result) {
       return;
     }
     if (Array.isArray(value)) {
-      value.slice(0, 5).forEach(add);
+      (value as unknown[]).slice(0, 5).forEach(add);
       return;
     }
     if (value && typeof value === 'object') {
-      if (Array.isArray(value.incompatible)) {
-        const rows = value.incompatible
+      const row = asRecord(value);
+      if (Array.isArray(row.incompatible)) {
+        const rows = (row.incompatible as unknown[])
           .slice(0, 4)
           .map((entry) => {
             if (!entry || typeof entry !== 'object') return typeof entry === 'string' ? entry : '';
-            const bits = [entry.name, entry.version ? `v${entry.version}` : '', entry.reason || entry.requires || entry.range || entry.current, entry.problem]
+            const item = asRecord(entry);
+            const bits = [item.name, item.version ? `v${String(item.version)}` : '', item.reason || item.requires || item.range || item.current, item.problem]
               .filter((part) => typeof part === 'string' && part.trim());
             return bits.length ? bits.join(' ') : JSON.stringify(entry).slice(0, 120);
           })
@@ -307,7 +439,7 @@ export function updateFailureMessage(plan, installed, result) {
         }
       }
       for (const key of ['reason', 'problem', 'message', 'detail', 'details', 'errors', 'reasons', 'error', 'check', 'engines', 'diagnostics', 'issues', 'cause', 'refusal', 'warnings', 'result']) {
-        if (Object.prototype.hasOwnProperty.call(value, key)) add(value[key]);
+        if (Object.prototype.hasOwnProperty.call(row, key)) add(row[key]);
       }
     }
   };

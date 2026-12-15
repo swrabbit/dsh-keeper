@@ -235,6 +235,8 @@ export function loadCompareVersions() {
 export function loadPluginUpdatePlan() {
   const code = [
     extractFunction(hostSrc, 'compareVersionStrings'),
+    /* P7-2e 起版本列表先用 asRecord 收窄再筛。 */
+    extractFunction(hostSrc, 'asRecord'),
     extractFunction(hostSrc, 'latestCompatibleVersion'),
   ].join('\n');
   return new Function(`${code}\nreturn { compareVersionStrings, latestCompatibleVersion };`)();
