@@ -3,16 +3,52 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { notificationMeta } from './notify-watchers.js';
+import { notificationMeta, type NotificationMetaInfo } from './notify-watchers.js';
 import { NOTIFY_DEBUG_CAP, NOTIFY_LIMIT } from './constants.js';
 import { NOTIFY_DEBUG_PATH } from './paths.js';
 import { stripMarkdown, truncate } from './sessions-read.js';
-import { readState } from './state.js';
+import { asRecord, readState } from './state.js';
 import { workspaceContaining } from './workspace.js';
 import { normalizeNotificationSettings } from '../shared/defaults.js';
 
-export const notificationQueue = [];
-export const recentNotificationKeys = new Map();
+/** 入队请求：调用方（监听器）给的最小信息，标题等由 `notificationMeta` 补。 */
+export interface NotificationEntry {
+  kind: string;
+  sessionId?: string | null;
+  detail?: string;
+  summary?: string;
+  /** 运行中的会话对象；拿不到时可缺，此时按 id 去读日志。 */
+  session?: unknown;
+  approval?: boolean;
+  questionCount?: number;
+}
+
+/** 队列里的一条通知（客户端按 id 增量拉取）。 */
+export interface NotificationItem {
+  id: string;
+  kind: string;
+  sessionId: string;
+  title: string;
+  workspace: string;
+  workspaceId: string;
+  model: string;
+  summary: string;
+  detail: string;
+  at: number;
+  approval?: boolean;
+  questionCount?: number;
+}
+
+/** 读通知的返回：增量条目 + 游标 + 纪元 + 当前生效的通知设置。 */
+export interface NotificationReadResult {
+  items: NotificationItem[];
+  latest: string;
+  epoch: string;
+  settings: ReturnType<typeof normalizeNotificationSettings>;
+}
+
+export const notificationQueue: NotificationItem[] = [];
+export const recentNotificationKeys = new Map<string, number>();
 export let notificationSeq = 0;
 // Identifies this host process: the client keeps its cursor across page reloads
 // but the in-memory sequence restarts with the process, so a changed epoch
@@ -24,7 +60,7 @@ export const notificationEpoch = `${Date.now().toString(36)}-${Math.random().toS
  * written to a small capped file the user can hand back when a reminder does
  * not appear.
  */
-export function debugLine(ctx, tag, data) {
+export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
   try {
     const file = NOTIFY_DEBUG_PATH();
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -43,7 +79,7 @@ export function debugLine(ctx, tag, data) {
     }
   }
 }
-export function pushNotification(ctx, entry) {
+export function pushNotification(ctx: DshHostCtx, entry: NotificationEntry): NotificationItem | null {
   const now = Date.now();
   const dedupeKey = `${entry.kind}|${entry.sessionId ?? ''}|${entry.detail ?? ''}`;
   const previous = recentNotificationKeys.get(dedupeKey);
@@ -56,14 +92,14 @@ export function pushNotification(ctx, entry) {
 
   notificationSeq += 1;
   const sessionId = entry.sessionId ?? '';
-  const meta = sessionId
+  const meta: NotificationMetaInfo = sessionId
     ? notificationMeta(ctx, entry.session, sessionId)
     : { title: '', model: '', workspace: '', summary: '' };
   const rawSummary =
     entry.summary || (entry.kind === 'error' ? entry.detail : '') || meta.summary || '';
   const summary = truncate(stripMarkdown(String(rawSummary)), 100);
   const owner = sessionId ? workspaceContaining(ctx, sessionId) : null;
-  const notification = {
+  const notification: NotificationItem = {
     id: String(notificationSeq),
     kind: entry.kind,
     sessionId,
@@ -74,9 +110,10 @@ export function pushNotification(ctx, entry) {
     summary,
     detail: entry.detail ?? '',
     at: now,
-    ...(entry.approval ? { approval: true } : {}),
-    ...(Number.isFinite(entry.questionCount) ? { questionCount: entry.questionCount } : {}),
   };
+  if (entry.approval) notification.approval = true;
+  const questionCount = entry.questionCount;
+  if (typeof questionCount === 'number' && Number.isFinite(questionCount)) notification.questionCount = questionCount;
   notificationQueue.push(notification);
   if (notificationQueue.length > NOTIFY_LIMIT) {
     notificationQueue.splice(0, notificationQueue.length - NOTIFY_LIMIT);
@@ -90,9 +127,9 @@ export function pushNotification(ctx, entry) {
   });
   return notification;
 }
-export function readNotifications(ctx, payload) {
-  const after = Number(payload && payload.after);
-  const items =
+export function readNotifications(ctx: DshHostCtx, payload: unknown): NotificationReadResult {
+  const after = Number(asRecord(payload).after);
+  const items: NotificationItem[] =
     Number.isFinite(after) && after > 0
       ? notificationQueue.filter((item) => Number(item.id) > after)
       : notificationQueue.slice();

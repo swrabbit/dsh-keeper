@@ -3,11 +3,39 @@
  */
 import fs from 'node:fs';
 import { contentReasoningOf, contentTextOf, decodeZstdLog, hasZstd, listSessionDirs, readEventsViaPersistence, sessionLogFile } from './sessions-read.js';
-import { assertSessionId, fail } from './state.js';
+import { asRecord, assertSessionId, fail } from './state.js';
 import { EXPORT_MIME } from '../shared/constants.js';
 import { normalizeExportFormat } from '../shared/defaults.js';
+import type { ExportFormat } from '../types/state.js';
 
-export function escapeHtml(value) {
+/** 导出文件里的一段消息：用户或助手，带该段的思考与工具调用。 */
+export interface TranscriptBlock {
+  kind: 'user' | 'assistant';
+  text: string;
+  reasoning: string;
+  tools: string[];
+}
+
+/** 导出文件头部的元信息。 */
+export interface ExportMeta {
+  title: string;
+  sessionId: string;
+  cwd: string;
+  updatedAt: number;
+}
+
+/** 一次导出的结果：内容与落盘信息，客户端据此保存文件。 */
+export interface ExportResult {
+  sessionId: string;
+  format: ExportFormat;
+  mime: string;
+  encoding: 'base64' | 'utf8';
+  fileName: string;
+  content: string;
+  bytes: number;
+}
+
+export function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -15,35 +43,38 @@ export function escapeHtml(value) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-export function formatExportTime(value) {
+export function formatExportTime(value: unknown): string {
   const ms = typeof value === 'number' && Number.isFinite(value) ? value : Date.now();
   return new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
-export function transcriptBlocks(events) {
-  const blocks = [];
-  let pending = null;
-  const flush = () => {
+export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
+  const blocks: TranscriptBlock[] = [];
+  let pending: TranscriptBlock | null = null;
+  const flush = (): void => {
     if (!pending) return;
     blocks.push(pending);
     pending = null;
   };
   for (const event of events) {
     if (!event || typeof event !== 'object') continue;
-    const data = event.data && typeof event.data === 'object' ? event.data : {};
-    if (event.type === 'user/message') {
+    const row = asRecord(event);
+    const data = asRecord(row.data);
+    if (row.type === 'user/message') {
       flush();
       const text = contentTextOf(data.content);
       if (text) blocks.push({ kind: 'user', text, reasoning: '', tools: [] });
       continue;
     }
-    if (event.type !== 'assistant/message') continue;
-    const content = data.message && Array.isArray(data.message.content) ? data.message.content : [];
-    const tools = [];
+    if (row.type !== 'assistant/message') continue;
+    const message = asRecord(data.message);
+    const content: unknown[] = Array.isArray(message.content) ? message.content : [];
+    const tools: string[] = [];
     for (const part of content) {
-      if (!part || part.type !== 'tool-call') continue;
-      const toolName = typeof part.name === 'string'
-        ? part.name
-        : typeof part.toolName === 'string' ? part.toolName : 'tool';
+      const chunk = asRecord(part);
+      if (chunk.type !== 'tool-call') continue;
+      const toolName = typeof chunk.name === 'string'
+        ? chunk.name
+        : typeof chunk.toolName === 'string' ? chunk.toolName : 'tool';
       tools.push(toolName);
     }
     const text = contentTextOf(content);
@@ -57,7 +88,7 @@ export function transcriptBlocks(events) {
   flush();
   return blocks;
 }
-export function exportMetaLines(meta, count) {
+export function exportMetaLines(meta: ExportMeta, count: number): string[] {
   return [
     `会话 ID：${meta.sessionId}`,
     `工作区：${meta.cwd || '—'}`,
@@ -65,7 +96,7 @@ export function exportMetaLines(meta, count) {
     `消息数：${count}`,
   ];
 }
-export function buildMarkdownExport(meta, blocks) {
+export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [
     `# ${meta.title}`,
     '',
@@ -90,7 +121,7 @@ export function buildMarkdownExport(meta, blocks) {
   });
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
-export function buildTextExport(meta, blocks) {
+export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length), '', '----------', ''];
   for (const block of blocks) {
     lines.push(`[${block.kind === 'user' ? '用户' : '助手'}]`, '');
@@ -104,7 +135,7 @@ export function buildTextExport(meta, blocks) {
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
-export function buildHtmlExport(meta, blocks) {
+export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const sections = blocks.map((block) => {
     const reasoning = block.reasoning
       ? `\n      <details class="reasoning"><summary>思考过程</summary><pre>${escapeHtml(block.reasoning)}</pre></details>`
@@ -152,9 +183,10 @@ ${sections}
 </html>
 `;
 }
-export async function exportSession(ctx, payload) {
-  const id = assertSessionId(payload?.sessionId);
-  const format = normalizeExportFormat(payload?.format);
+export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<ExportResult> {
+  const body = asRecord(payload);
+  const id = assertSessionId(body.sessionId);
+  const format = normalizeExportFormat(body.format);
   const dir = listSessionDirs().find((entry) => entry.id === id);
   const logFile = dir ? sessionLogFile(dir.dir) : null;
 
@@ -198,30 +230,34 @@ export async function exportSession(ctx, payload) {
     };
   }
 
-  const events = [];
+  const events: unknown[] = [];
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     try {
-      events.push(JSON.parse(line));
+      events.push(JSON.parse(line) as unknown);
     } catch {
       /* skip a malformed line instead of failing the whole export */
     }
   }
-  const header = events.find((event) => event && event.type === 'session') ?? {};
+  const header = events.find((event) => asRecord(event).type === 'session') ?? {};
   let derivedTitle = '';
   for (const event of events) {
-    if (event && event.type === 'session/title' && event.data && typeof event.data.title === 'string') {
-      derivedTitle = event.data.title;
+    const row = asRecord(event);
+    const data = asRecord(row.data);
+    if (row.type === 'session/title' && typeof data.title === 'string') {
+      derivedTitle = data.title;
     }
   }
   const blocks = transcriptBlocks(events);
-  const meta = {
-    title: String(payload?.title ?? '').trim() || derivedTitle || `会话 ${id}`,
+  const title = String(body.title ?? '').trim();
+  const updatedAt = typeof body.updatedAt === 'number' ? body.updatedAt : Date.now();
+  const meta: ExportMeta = {
+    title: title || derivedTitle || `会话 ${id}`,
     sessionId: id,
-    cwd: typeof header.cwd === 'string' ? header.cwd : '',
-    updatedAt: typeof payload?.updatedAt === 'number' ? payload.updatedAt : Date.now(),
+    cwd: typeof asRecord(header).cwd === 'string' ? (asRecord(header).cwd as string) : '',
+    updatedAt,
   };
-  const body = format === 'md'
+  const bodyText = format === 'md'
     ? buildMarkdownExport(meta, blocks)
     : format === 'txt'
       ? buildTextExport(meta, blocks)
@@ -232,7 +268,7 @@ export async function exportSession(ctx, payload) {
     mime: EXPORT_MIME[format],
     encoding: 'utf8',
     fileName: `${id}.${format}`,
-    content: body,
-    bytes: Buffer.byteLength(body, 'utf8'),
+    content: bodyText,
+    bytes: Buffer.byteLength(bodyText, 'utf8'),
   };
 }

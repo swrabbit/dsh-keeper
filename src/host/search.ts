@@ -3,7 +3,22 @@
  */
 import { messageText, readEventsViaPersistence } from './sessions-read.js';
 import { SEARCH_BUDGET_MS, SEARCH_CONCURRENCY, SEARCH_MAX_RESULTS, SEARCH_PER_SESSION } from './constants.js';
-import { assertSessionId } from './state.js';
+import { asRecord, assertSessionId } from './state.js';
+
+/** 一条命中：会话、角色、片段与事件时间。 */
+export interface SearchMatch {
+  sessionId: string;
+  role: 'user' | 'assistant';
+  snippet: string;
+  at: number;
+}
+
+/** 搜索返回：命中列表、实际扫描的会话数、是否因预算/上限提前停止。 */
+export interface SearchSessionsResult {
+  matches: SearchMatch[];
+  scanned: number;
+  truncated: boolean;
+}
 
 /**
  * Search conversation bodies on demand. No index is kept: each requested
@@ -11,14 +26,15 @@ import { assertSessionId } from './state.js';
  * case-insensitively, and at most a few snippets per session are returned.
  * The client owns the session catalog and joins titles/workspaces afterwards.
  */
-export async function searchSessions(ctx, payload) {
-  const query = String(payload?.query ?? '').trim();
-  const roles = payload?.roles === 'user' ? 'user' : 'all';
-  const rawIds = Array.isArray(payload?.sessionIds) ? payload.sessionIds : [];
-  const ids = [];
-  const seen = new Set();
+export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise<SearchSessionsResult> {
+  const body = asRecord(payload);
+  const query = String(body.query ?? '').trim();
+  const roles: 'user' | 'all' = body.roles === 'user' ? 'user' : 'all';
+  const rawIds: unknown[] = Array.isArray(body.sessionIds) ? body.sessionIds : [];
+  const ids: string[] = [];
+  const seen = new Set<string>();
   for (const rawId of rawIds) {
-    let id;
+    let id: string;
     try {
       id = assertSessionId(rawId);
     } catch {
@@ -33,18 +49,19 @@ export async function searchSessions(ctx, payload) {
   const needle = query.toLowerCase();
   const startedAt = Date.now();
   const queue = ids.slice();
-  const matches = [];
+  const matches: SearchMatch[] = [];
   let scanned = 0;
   let truncated = false;
-  const worker = async () => {
+  const worker = async (): Promise<void> => {
     while (queue.length > 0) {
       if (matches.length >= SEARCH_MAX_RESULTS || Date.now() - startedAt > SEARCH_BUDGET_MS) {
         truncated = true;
         return;
       }
       const id = queue.shift();
+      if (id === undefined) return;
       scanned += 1;
-      let events;
+      let events: unknown[];
       try {
         events = await readEventsViaPersistence(ctx, id);
       } catch {
@@ -53,10 +70,11 @@ export async function searchSessions(ctx, payload) {
       let found = 0;
       for (const event of events) {
         if (found >= SEARCH_PER_SESSION) break;
-        const type = event && event.type;
+        const row = asRecord(event);
+        const type = row.type;
         if (type !== 'user/message' && type !== 'assistant/message') continue;
         if (roles === 'user' && type !== 'user/message') continue;
-        const text = messageText(event.data);
+        const text = messageText(row.data);
         if (!text) continue;
         const at = text.toLowerCase().indexOf(needle);
         if (at < 0) continue;
@@ -67,7 +85,7 @@ export async function searchSessions(ctx, payload) {
           sessionId: id,
           role: type === 'user/message' ? 'user' : 'assistant',
           snippet,
-          at: Number(event.time) || 0,
+          at: Number(row.time) || 0,
         });
         found += 1;
         if (matches.length >= SEARCH_MAX_RESULTS) {

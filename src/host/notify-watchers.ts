@@ -4,43 +4,61 @@
 import { debugLine, pushNotification } from './notify-queue.js';
 import { decodeZstdLog, hasZstd, listSessionDirs, messageText, sessionLogFile, stripMarkdown, truncate } from './sessions-read.js';
 import { workspaceLabelFor } from './workspace.js';
+import { asRecord } from './state.js';
 
-export const notificationMetaCache = new Map();
+/** 通知里展示的会话元信息；缺字段时一律空串，界面直接回退。 */
+export interface NotificationMetaInfo {
+  title: string;
+  model: string;
+  workspace: string;
+  summary: string;
+}
+
+/** 运行中会话对象的最小读面（宿主没有公开类型，这里只声明用到的成员）。 */
+interface LiveSessionLike {
+  id?: string;
+  header?: unknown;
+  snapshotEvents?(): unknown[];
+}
+
+export const notificationMetaCache = new Map<string, { at: number; value: NotificationMetaInfo }>();
 /** The last real user prompt, skipping the injected time-context snapshot. */
-export function lastUserExcerpt(events) {
+export function lastUserExcerpt(events: unknown[]): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
-    const event = events[i];
-    if (!event || event.type !== 'user/message') continue;
-    const source = event.data && event.data.source;
-    if (source && source.kind === 'time-context') continue;
-    const text = messageText(event.data);
+    const row = asRecord(events[i]);
+    if (row.type !== 'user/message') continue;
+    const source = asRecord(asRecord(row.data).source);
+    if (source.kind === 'time-context') continue;
+    const text = messageText(row.data);
     if (text) return truncate(text, 20);
   }
   return '';
 }
 /** The last assistant answer, used as the task summary in a notification. */
-export function lastAssistantExcerpt(events, max) {
+export function lastAssistantExcerpt(events: unknown[], max: number): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
-    const event = events[i];
-    if (!event || event.type !== 'assistant/message') continue;
-    const text = messageText(event.data);
+    const row = asRecord(events[i]);
+    if (row.type !== 'assistant/message') continue;
+    const text = messageText(row.data);
     if (text) return truncate(stripMarkdown(text), max);
   }
   return '';
 }
-export function notificationMetaFromEvents(events) {
+export function notificationMetaFromEvents(events: unknown[]): { title: string; model: string; cwd: string; summary: string } {
   let title = '';
   let model = '';
   let cwd = '';
   for (const event of events) {
     if (!event || typeof event !== 'object') continue;
-    if (event.type === 'session/title' && event.data && typeof event.data.title === 'string') {
-      const candidate = event.data.title.trim();
+    const row = asRecord(event);
+    const data = asRecord(row.data);
+    if (row.type === 'session/title' && typeof data.title === 'string') {
+      const candidate = data.title.trim();
       if (candidate) title = candidate;
-    } else if (event.type === 'model/selection' && event.data && typeof event.data.model === 'string') {
-      model = event.data.model.trim();
-    } else if (event.type === 'session' && typeof event.cwd === 'string' && !cwd) {
-      cwd = event.cwd;
+    } else if (row.type === 'model/selection' && typeof data.model === 'string') {
+      model = data.model.trim();
+    } else if (row.type === 'session' && typeof row.cwd === 'string' && !cwd) {
+      cwd = row.cwd;
     }
   }
   return {
@@ -55,13 +73,14 @@ export function notificationMetaFromEvents(events) {
  * message-excerpt fallback (never the raw session id), the workspace label and
  * the selected model. Prefers live events, then the persisted log.
  */
-export function notificationMeta(ctx, session, sessionId) {
-  const headerCwd =
-    session && session.header && typeof session.header.cwd === 'string' ? session.header.cwd : '';
-  let events = [];
-  if (session && typeof session.snapshotEvents === 'function') {
+export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: string | null | undefined): NotificationMetaInfo {
+  const liveSession = session as LiveSessionLike | null | undefined;
+  const header = asRecord(liveSession?.header);
+  const headerCwd = typeof header.cwd === 'string' ? header.cwd : '';
+  let events: unknown[] = [];
+  if (liveSession && typeof liveSession.snapshotEvents === 'function') {
     try {
-      events = session.snapshotEvents() || [];
+      events = liveSession.snapshotEvents() || [];
     } catch {
       events = [];
     }
@@ -70,7 +89,8 @@ export function notificationMeta(ctx, session, sessionId) {
   if (!events.length && cached && Date.now() - cached.at < 15000) return cached.value;
   if (!events.length && sessionId) {
     try {
-      const live = ctx.sessions && typeof ctx.sessions.get === 'function' ? ctx.sessions.get(sessionId) : undefined;
+      const sessions = ctx.sessions as { get?(id: string): unknown } | undefined;
+      const live = sessions && typeof sessions.get === 'function' ? (sessions.get(sessionId) as LiveSessionLike | undefined) : undefined;
       if (live && typeof live.snapshotEvents === 'function') events = live.snapshotEvents() || [];
     } catch {
       events = [];
@@ -90,7 +110,7 @@ export function notificationMeta(ctx, session, sessionId) {
   const derived = events.length
     ? notificationMetaFromEvents(events)
     : { title: '', model: '', cwd: '', summary: '' };
-  const value = {
+  const value: NotificationMetaInfo = {
     title: derived.title,
     model: derived.model,
     workspace: workspaceLabelFor(ctx, derived.cwd || headerCwd),
@@ -102,10 +122,10 @@ export function notificationMeta(ctx, session, sessionId) {
   }
   return value;
 }
-export const callSessionCache = new Map();
-export function liveSessions(ctx) {
+export const callSessionCache = new Map<string, { at: number; sessionId: string }>();
+export function liveSessions(ctx: DshHostCtx): unknown[] {
   try {
-    const sessions = ctx && ctx.sessions;
+    const sessions = ctx.sessions as { list?(): unknown; values?(): unknown } | undefined;
     if (!sessions) return [];
     if (typeof sessions.list === 'function') {
       const listed = sessions.list();
@@ -122,19 +142,21 @@ export function liveSessions(ctx) {
 }
 // Legacy (non-timed) questions carry no agent, only the tool call id from the
 // session stream. Find the owning session so the reminder still names it.
-export function sessionIdForCallId(ctx, callId) {
+export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
   if (!callId) return '';
   const cached = callSessionCache.get(callId);
   if (cached && Date.now() - cached.at < 60000) return cached.sessionId;
   let result = '';
   for (const session of liveSessions(ctx)) {
+    const live = session as LiveSessionLike | null | undefined;
     try {
-      const events = session && typeof session.snapshotEvents === 'function' ? session.snapshotEvents() || [] : [];
-      const match = events.some(
-        (event) => event && event.type === 'tool/call' && event.data && String(event.data.callId) === String(callId),
-      );
+      const events = live && typeof live.snapshotEvents === 'function' ? live.snapshotEvents() || [] : [];
+      const match = events.some((event) => {
+        const row = asRecord(event);
+        return row.type === 'tool/call' && Boolean(row.data) && String(asRecord(row.data).callId) === String(callId);
+      });
       if (match) {
-        result = String((session && session.id) || '');
+        result = String((live && live.id) || '');
         break;
       }
     } catch {
@@ -150,43 +172,51 @@ export function sessionIdForCallId(ctx, callId) {
   return result;
 }
 // Short, human-readable summaries for the "waiting for you" reminders.
-export function questionSummary(questions) {
-  if (!Array.isArray(questions) || questions.length === 0) return '';
-  const first = questions[0];
+export function questionSummary(questions: unknown): string {
+  const list: unknown[] = Array.isArray(questions) ? questions : [];
+  if (list.length === 0) return '';
+  const first = asRecord(list[0]);
   const fields = ['question', 'text', 'prompt', 'header', 'title'];
   for (const field of fields) {
-    const value = first && first[field];
+    const value = first[field];
     if (typeof value === 'string' && value.trim()) return truncate(value, 100);
   }
   return '';
 }
-export function approvalSummary(request) {
+export function approvalSummary(request: unknown): string {
+  const row = asRecord(request);
   const fields = ['prompt', 'title', 'description', 'message', 'reason'];
   for (const field of fields) {
-    const value = request && request[field];
+    const value = row[field];
     if (typeof value === 'string' && value.trim()) return truncate(value, 100);
   }
   return '';
 }
-export function installNotificationWatchers(ctx) {
-  const disposers = [];
+export function installNotificationWatchers(ctx: DshHostCtx): () => void {
+  const disposers: Array<() => void> = [];
+  const add = (dispose: (() => void) | void): void => {
+    if (typeof dispose === 'function') disposers.push(dispose);
+  };
 
   if (typeof ctx.on === 'function') {
-    disposers.push(
-      ctx.on('session/event', (session, event) => {
+    add(
+      ctx.on('session/event', function (this: unknown, session: unknown, event: unknown) {
         try {
-          const header = session && session.header;
-          if (header && header.origin === 'subagent') return;
-          if (event && event.type === 'tool/call') {
+          const live = session as LiveSessionLike | null | undefined;
+          const header = asRecord(live?.header);
+          const row = asRecord(event);
+          if (header.origin === 'subagent') return;
+          if (row.type === 'tool/call') {
             // The user-question waterfall does not always reach an unscoped
             // listener (legacy asks carry no agent), so the tool call itself is
             // the reliable signal that the model is waiting for an answer.
-            const toolName = event.data && event.data.name ? String(event.data.name) : '';
+            const data = asRecord(row.data);
+            const toolName = data.name ? String(data.name) : '';
             if (/ask_user/i.test(toolName)) {
-              debugLine(ctx, 'ask-toolcall', { toolName, sessionId: session && session.id });
+              debugLine(ctx, 'ask-toolcall', { toolName, sessionId: live?.id });
               pushNotification(ctx, {
                 kind: 'ask',
-                sessionId: session && session.id,
+                sessionId: live?.id,
                 detail: 'question',
                 questionCount: 0,
                 session,
@@ -194,22 +224,22 @@ export function installNotificationWatchers(ctx) {
             }
             return;
           }
-          if (event && event.type === 'approval/asked') {
+          if (row.type === 'approval/asked') {
             // `approval/request` is a scoped waterfall that `dsh-api-remotes`
             // forwards to the Web client first. When the user answers, that
             // listener resolves the waterfall with a result and never calls
             // `next()`, so a later Host listener is never invoked. The durable
             // `approval/asked` audit event is the reliable "user is waiting" signal.
-            const data = event.data || {};
+            const data = asRecord(row.data);
             debugLine(ctx, 'approval-asked', {
-              sessionId: session && session.id,
+              sessionId: live?.id,
               approvalId: data.id ? String(data.id) : '',
               callId: data.callId ? String(data.callId) : '',
               toolName: data.toolName ? String(data.toolName) : '',
             });
             pushNotification(ctx, {
               kind: 'ask',
-              sessionId: session && session.id,
+              sessionId: live?.id,
               detail: 'approval',
               approval: true,
               summary: approvalSummary({ prompt: data.reason, title: data.toolName }),
@@ -217,19 +247,21 @@ export function installNotificationWatchers(ctx) {
             });
             return;
           }
-          if (!event || event.type !== 'turn/end') return;
-          const reason = event.data && event.data.reason ? event.data.reason : { kind: 'completed' };
+          if (row.type !== 'turn/end') return;
+          const data = asRecord(row.data);
+          const reason = data.reason ? asRecord(data.reason) : { kind: 'completed' };
           if (reason.kind === 'forked') return;
           let kind = 'done';
           let detail = '';
           if (reason.kind === 'error') {
             kind = 'error';
-            detail = reason.error && reason.error.message ? reason.error.message : '模型请求失败';
+            const errorRow = asRecord(reason.error);
+            detail = typeof errorRow.message === 'string' && errorRow.message ? errorRow.message : '模型请求失败';
           } else if (reason.kind !== 'completed') {
             kind = 'stopped';
-            detail = reason.kind;
+            detail = String(reason.kind);
           }
-          pushNotification(ctx, { kind, sessionId: session.id, detail, session });
+          pushNotification(ctx, { kind, sessionId: live?.id, detail, session });
         } catch (error) {
           try {
             ctx.logger?.warn?.('[dsh-keeper] notification watcher failed', error);
@@ -240,27 +272,36 @@ export function installNotificationWatchers(ctx) {
       }),
     );
 
-    disposers.push(
-      ctx.on('user-questions/request', function (request, next) {
+    add(
+      ctx.on('user-questions/request', function (this: unknown, ...args: unknown[]) {
+        const request = args[0];
+        const next = args[1] as () => unknown;
         try {
           // The scoped agent is passed as the listener receiver; the request
           // payload only carries `agent` on some paths, so accept both.
-          const scoped = this && typeof this.id === 'string' ? this : null;
-          const agent = (request && request.agent) || scoped;
-          const callId = request && request.wait && request.wait.callId ? String(request.wait.callId) : '';
+          const selfRow = asRecord(this);
+          const scopedId = typeof selfRow.id === 'string' ? selfRow.id : '';
+          const requestRow = asRecord(request);
+          const agentRow = asRecord(requestRow.agent);
+          const agentId =
+            typeof agentRow.id === 'string' && agentRow.id
+              ? agentRow.id
+              : scopedId;
+          const waitRow = asRecord(requestRow.wait);
+          const callId = waitRow.callId ? String(waitRow.callId) : '';
+          const questions: unknown[] = Array.isArray(requestRow.questions) ? requestRow.questions : [];
           debugLine(ctx, 'ask-event', {
-            agentId: agent && agent.id ? String(agent.id) : '',
-            thisId: this && typeof this.id === 'string' ? String(this.id) : '',
+            agentId,
+            thisId: scopedId,
             callId,
-            questionCount: Array.isArray(request && request.questions) ? request.questions.length : 0,
+            questionCount: questions.length,
           });
-          if (agent && agent.id) {
-            const questions = Array.isArray(request.questions) ? request.questions : [];
-            const first = questions[0];
-            const intent = first && first.intent ? first.intent.kind : 'question';
+          if (agentId) {
+            const first = asRecord(questions[0]);
+            const intent = typeof asRecord(first.intent).kind === 'string' ? (asRecord(first.intent).kind as string) : 'question';
             pushNotification(ctx, {
               kind: 'ask',
-              sessionId: agent.id,
+              sessionId: agentId,
               detail: intent,
               approval: intent === 'approval',
               questionCount: questions.length,
@@ -271,9 +312,8 @@ export function installNotificationWatchers(ctx) {
             // back to its session instead of dropping the reminder.
             const sessionId = callId ? sessionIdForCallId(ctx, callId) : '';
             if (sessionId) {
-              const questions = Array.isArray(request.questions) ? request.questions : [];
-              const first = questions[0];
-              const intent = first && first.intent ? first.intent.kind : 'question';
+              const first = asRecord(questions[0]);
+              const intent = typeof asRecord(first.intent).kind === 'string' ? (asRecord(first.intent).kind as string) : 'question';
               pushNotification(ctx, {
                 kind: 'ask',
                 sessionId,
@@ -291,23 +331,28 @@ export function installNotificationWatchers(ctx) {
       }),
     );
 
-    disposers.push(
-      ctx.on('approval/request', function (request, next) {
+    add(
+      ctx.on('approval/request', function (this: unknown, ...args: unknown[]) {
+        const request = args[0];
+        const next = args[1] as () => unknown;
         try {
-          const scoped = this && typeof this.id === 'string' ? this : null;
-          const callId = request && request.callId ? String(request.callId) : '';
+          const selfRow = asRecord(this);
+          const scopedId = typeof selfRow.id === 'string' ? selfRow.id : '';
+          const requestRow = asRecord(request);
+          const callId = requestRow.callId ? String(requestRow.callId) : '';
           debugLine(ctx, 'approval-event', {
-            thisId: this && typeof this.id === 'string' ? String(this.id) : '',
+            thisId: scopedId,
             callId,
-            sessionId: request && typeof request.sessionId === 'string' ? request.sessionId : '',
+            sessionId: typeof requestRow.sessionId === 'string' ? requestRow.sessionId : '',
           });
+          const agentRow = asRecord(requestRow.agent);
           const sessionId =
-            request && typeof request.sessionId === 'string'
-              ? request.sessionId
-              : request && request.agent && request.agent.id
-                ? request.agent.id
-                : scoped
-                  ? scoped.id
+            typeof requestRow.sessionId === 'string'
+              ? requestRow.sessionId
+              : typeof agentRow.id === 'string' && agentRow.id
+                ? agentRow.id
+                : scopedId
+                  ? scopedId
                   : callId
                     ? sessionIdForCallId(ctx, callId)
                     : '';
@@ -331,7 +376,7 @@ export function installNotificationWatchers(ctx) {
   return () => {
     for (const dispose of disposers) {
       try {
-        dispose();
+        if (typeof dispose === 'function') dispose();
       } catch {
         /* ignore disposal failures */
       }

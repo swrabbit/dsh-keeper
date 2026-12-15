@@ -173,6 +173,8 @@ export function loadBackup(dataDirPath) {
   const code = [
     extractConst(hostSrc, 'BACKUP_FORMAT'),
     extractFunction(hostSrc, 'fail'),
+    /* P7-2d 起 backup 里改用 asRecord 收窄 payload。 */
+    extractFunction(hostSrc, 'asRecord'),
     extractFunction(hostSrc, 'backupStamp'),
     extractFunction(hostSrc, 'backupFileName'),
     extractFunction(hostSrc, 'backupDir'),
@@ -183,6 +185,7 @@ export function loadBackup(dataDirPath) {
     extractFunction(hostSrc, 'tarPack'),
     extractFunction(hostSrc, 'tarUnpack'),
     extractFunction(hostSrc, 'backupFileOf'),
+    extractFunction(hostSrc, 'archiveEntryOf'),
     extractFunction(hostSrc, 'readBackupArchive'),
     extractFunction(hostSrc, 'isBackupPlugin'),
     extractFunction(hostSrc, 'inventoryItemsOf'),
@@ -198,7 +201,13 @@ export function loadBackup(dataDirPath) {
 }
 
 export function loadBackupRestore() {
-  const code = extractFunction(hostSrc, 'backupRestore');
+  /* P7-2d 起 backupRestore 走 asRecord 收窄，并把取归档成员、插件状态判定抽成同文件私有函数。 */
+  const code = [
+    extractFunction(hostSrc, 'asRecord'),
+    extractFunction(hostSrc, 'archiveEntryOf'),
+    extractFunction(hostSrc, 'pluginStatusOf'),
+    extractFunction(hostSrc, 'backupRestore'),
+  ].join('\n');
   const calls = { archive: null, writes: [], trashDir: '', pluginReads: 0 };
   const factory = new Function(
     'fs', 'path', 'readBackupArchive', 'writeState', 'trashRoot', 'sanitizeTrashId', 'fail', 'readPluginInventory', 'inventoryItemsOf',

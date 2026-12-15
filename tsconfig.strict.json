@@ -19,6 +19,11 @@
     "src/host/plugins-inventory.ts",
     "src/host/plugins-actions.ts",
     "src/host/sessions-read.ts",
-    "src/host/sessions-write.ts"
+    "src/host/sessions-write.ts",
+    "src/host/search.ts",
+    "src/host/export.ts",
+    "src/host/notify-queue.ts",
+    "src/host/notify-watchers.ts",
+    "src/host/backup.ts"
   ]
 }

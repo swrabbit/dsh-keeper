@@ -89,6 +89,10 @@ interface DshHostCtx {
   /** 运行中的会话服务（0.3 起可能缺失）。 */
   sessions?: unknown;
   emit?(event: string, payload: unknown): void;
+  /** 事件总线（cordis `on`）；返回 dispose，宿主不支持时整段监听跳过。 */
+  on?(event: string, listener: (this: unknown, ...args: unknown[]) => unknown): (() => void) | void;
+  /** 宿主日志；不可用时调用方一律 try 包裹。 */
+  logger?: { warn?(...args: unknown[]): unknown };
 }
 
 /** `workspaceRegistry` 里的一条工作区：会话清单 + 挂载/卸载。 */

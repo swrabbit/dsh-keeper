@@ -8,30 +8,130 @@ import { pickLocalized, readPluginInventory } from './plugins-inventory.js';
 import { BACKUP_FORMAT } from './constants.js';
 import { backupDir, detectHostVersion, trashRoot } from './paths.js';
 import { readTrash, sanitizeTrashId, trashDirOf } from './sessions-write.js';
-import { fail, readState, writeState } from './state.js';
+import { asRecord, errorCode, fail, readState, writeState } from './state.js';
 import { PLUGIN_VERSION } from '../shared/constants.js';
+import type { PluginInventoryItem } from '../types/plugin.js';
 
-export function backupStamp(date = new Date()) {
-  const pad = (value) => String(value).padStart(2, '0');
+/** 备份目录里的一个文件（按 mtime 倒序给界面）。 */
+export interface BackupFileMeta {
+  name: string;
+  size: number;
+  mtime: number;
+}
+
+/** tar 里的一个成员。 */
+export interface TarEntry {
+  name: string;
+  data: Buffer;
+  mtime?: number;
+}
+
+/** 备份清单：写在归档根的 `manifest.json`，恢复前用它判格式与内容。 */
+export interface BackupManifest {
+  format: number;
+  createdAt: number;
+  pluginVersion: string;
+  dshVersion: string;
+  contents: {
+    settings: boolean;
+    trash: { count: number; size: number };
+    notifications: { count: number };
+    plugins: { count: number };
+  };
+}
+
+/** 读出来的归档：文件、成员、按名索引的数据与清单。 */
+export interface BackupArchive {
+  file: string;
+  entries: TarEntry[];
+  map: Map<string, Buffer>;
+  manifest: BackupManifest;
+}
+
+/** 备份里记录的第三方插件一行。 */
+export interface BackupPluginRow {
+  name: string;
+  version: string;
+  enabled: boolean;
+  titleZh?: string;
+  titleEn?: string;
+}
+
+/** 恢复预览里的插件状态：备份里的行 + 当前是否已装/版本/启用。 */
+export interface BackupPluginStatus extends BackupPluginRow {
+  installed: boolean;
+  currentVersion: string;
+  currentEnabled: boolean;
+}
+
+/** 备份预览：目录、回收站体量、可补装插件与最近一次备份。 */
+export interface BackupPreview {
+  backupDir: string;
+  trash: { count: number; size: number };
+  plugins: BackupPluginRow[];
+  lastBackup: BackupFileMeta | null;
+}
+
+/** 创建备份的返回。 */
+export interface BackupCreateResult {
+  ok: true;
+  name: string;
+  path: string;
+  size: number;
+  manifest: BackupManifest;
+  plugins: BackupPluginRow[];
+  trash: { count: number; size: number };
+}
+
+/** 归档检查的返回（恢复前给用户看）。 */
+export interface BackupInspectResult {
+  name: string;
+  source: string;
+  size: number;
+  manifest: BackupManifest;
+  plugins: BackupPluginStatus[];
+  notificationCount: number;
+  entryCount: number;
+}
+
+/** 恢复过程的逐条报错。 */
+export interface BackupRestoreError {
+  id: string;
+  message: string;
+}
+
+/** 恢复结果：做了什么、跳过什么、哪些插件还需补装。 */
+export interface BackupRestoreResult {
+  ok: true;
+  manifest: BackupManifest;
+  settings: boolean;
+  trash: { added: number; skipped: number; overwritten: number; renamed: number };
+  notifications: unknown[];
+  plugins: BackupPluginStatus[];
+  errors: BackupRestoreError[];
+}
+
+export function backupStamp(date: Date = new Date()): string {
+  const pad = (value: number): string => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
-export function backupFileName(date = new Date()) {
+export function backupFileName(date: Date = new Date()): string {
   return `dsh-keeper-backup-${backupStamp(date)}.tar.gz`;
 }
-export function backupPathOf(name) {
+export function backupPathOf(name: unknown): string {
   if (typeof name !== 'string' || !/^dsh-keeper-backup-[A-Za-z0-9_-]+\.tar\.gz$/.test(name)) {
     throw fail('BAD_BACKUP_NAME', 'Invalid backup file name');
   }
   return path.join(backupDir(), name);
 }
-export function listBackupFiles() {
-  let names = [];
+export function listBackupFiles(): BackupFileMeta[] {
+  let names: string[] = [];
   try {
     names = fs.readdirSync(backupDir());
   } catch {
     return [];
   }
-  const files = [];
+  const files: BackupFileMeta[] = [];
   for (const name of names) {
     if (!name.endsWith('.tar.gz')) continue;
     try {
@@ -44,8 +144,8 @@ export function listBackupFiles() {
   files.sort((a, b) => b.mtime - a.mtime);
   return files;
 }
-export function backupDelete(payload) {
-  const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+export function backupDelete(payload: unknown): { ok: true; name: string } {
+  const name = typeof asRecord(payload).name === 'string' ? (asRecord(payload).name as string).trim() : '';
   const file = backupPathOf(name);
   const root = path.resolve(backupDir());
   const resolved = path.resolve(file);
@@ -53,14 +153,15 @@ export function backupDelete(payload) {
   try {
     fs.unlinkSync(resolved);
   } catch (error) {
-    if (error && error.code === 'ENOENT') throw fail('BACKUP_NOT_FOUND', 'Backup file not found');
+    if (errorCode(error, '') === 'ENOENT') throw fail('BACKUP_NOT_FOUND', 'Backup file not found');
     throw error;
   }
   return { ok: true, name };
 }
-export async function backupImport(ctx, payload) {
-  const rawName = typeof payload?.name === 'string' ? path.basename(payload.name.trim()) : '';
-  const data = typeof payload?.data === 'string' ? payload.data : '';
+export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{ ok: true; name: string; size: number }> {
+  const body = asRecord(payload);
+  const rawName = typeof body.name === 'string' ? path.basename(body.name.trim()) : '';
+  const data = typeof body.data === 'string' ? body.data : '';
   if (!data) throw fail('BAD_BACKUP_DATA', 'Empty backup data');
   const buffer = Buffer.from(data, 'base64');
   if (buffer.length < 2 || buffer[0] !== 0x1f || buffer[1] !== 0x8b) throw fail('BAD_BACKUP_DATA', 'Not a gzip backup');
@@ -78,10 +179,10 @@ export async function backupImport(ctx, payload) {
   fs.writeFileSync(file, buffer);
   return { ok: true, name, size: buffer.length };
 }
-export function tarOctal(value, width) {
+export function tarOctal(value: number, width: number): string {
   return `${Math.max(0, Math.floor(value)).toString(8).padStart(width - 1, '0')}\0`;
 }
-export function tarHeader(name, size, mtime, type = '0') {
+export function tarHeader(name: string, size: number, mtime: number, type = '0'): Buffer {
   const header = Buffer.alloc(512);
   let prefix = '';
   if (Buffer.byteLength(name, 'utf8') > 100) {
@@ -109,8 +210,8 @@ export function tarHeader(name, size, mtime, type = '0') {
   header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
   return header;
 }
-export function tarPack(entries) {
-  const chunks = [];
+export function tarPack(entries: TarEntry[]): Buffer {
+  const chunks: Buffer[] = [];
   for (const entry of entries) {
     const data = entry.data;
     chunks.push(tarHeader(entry.name, data.length, Math.floor((entry.mtime ?? Date.now()) / 1000)));
@@ -121,8 +222,8 @@ export function tarPack(entries) {
   chunks.push(Buffer.alloc(1024));
   return Buffer.concat(chunks);
 }
-export function tarUnpack(buffer) {
-  const entries = [];
+export function tarUnpack(buffer: Buffer): TarEntry[] {
+  const entries: TarEntry[] = [];
   let offset = 0;
   while (offset + 512 <= buffer.length) {
     const header = buffer.subarray(offset, offset + 512);
@@ -142,8 +243,9 @@ export function tarUnpack(buffer) {
   }
   return entries;
 }
-export function backupFileOf(payload) {
-  const raw = payload && typeof payload.path === 'string' ? payload.path.trim() : '';
+export function backupFileOf(payload: unknown): string {
+  const body = asRecord(payload);
+  const raw = typeof body.path === 'string' ? body.path.trim() : '';
   if (raw) {
     const file = path.resolve(raw);
     if (!/\.tar\.gz$/i.test(file)) throw fail('BAD_BACKUP_PATH', 'Invalid backup file path');
@@ -157,22 +259,31 @@ export function backupFileOf(payload) {
     if (stat.size > 200 * 1024 * 1024) throw fail('BAD_BACKUP_PATH', 'Backup file is too large');
     return file;
   }
-  return backupPathOf(payload?.name);
+  return backupPathOf(body.name);
 }
-export function readBackupArchive(payload) {
+/** Read one member that the loader below knows must exist. */
+function archiveEntryOf(map: Map<string, Buffer>, name: string): Buffer {
+  const data = map.get(name);
+  if (data === undefined) throw fail('BAD_BACKUP', `Backup entry is missing: ${name}`);
+  return data;
+}
+export function readBackupArchive(payload: unknown): BackupArchive {
   const file = backupFileOf(payload);
   const compressed = fs.readFileSync(file);
   const buffer = zlib.gunzipSync(compressed);
   const entries = tarUnpack(buffer);
-  const map = new Map(entries.map((entry) => [entry.name, entry.data]));
-  const manifest = JSON.parse(map.get('manifest.json')?.toString('utf8') ?? 'null');
-  if (!manifest || manifest.format !== BACKUP_FORMAT) throw fail('BAD_BACKUP', 'Backup manifest is missing or unsupported');
-  return { file, entries, map, manifest };
+  const map = new Map(entries.map((entry): [string, Buffer] => [entry.name, entry.data]));
+  const parsed = JSON.parse(archiveEntryOf(map, 'manifest.json').toString('utf8')) as unknown;
+  const manifestRow = asRecord(parsed);
+  if (!parsed || typeof parsed !== 'object' || manifestRow.format !== BACKUP_FORMAT) {
+    throw fail('BAD_BACKUP', 'Backup manifest is missing or unsupported');
+  }
+  return { file, entries, map, manifest: parsed as BackupManifest };
 }
-export function walkTrashFiles(root, relative = '') {
-  const out = [];
+export function walkTrashFiles(root: string, relative = ''): Array<{ rel: string; size: number; mtime: number }> {
+  const out: Array<{ rel: string; size: number; mtime: number }> = [];
   const dir = relative ? path.join(root, relative) : root;
-  let names = [];
+  let names: string[] = [];
   try {
     names = fs.readdirSync(dir);
   } catch {
@@ -192,21 +303,22 @@ export function walkTrashFiles(root, relative = '') {
   }
   return out;
 }
-export function isBackupPlugin(item) {
+export function isBackupPlugin(item: PluginInventoryItem): item is PluginInventoryItem & { moduleName: string } {
   if (!item || typeof item.moduleName !== 'string' || !item.moduleName) return false;
   if (item.official === true || item.removable === false) return false;
   if (item.source === 'local') return false;
   if (item.moduleName.startsWith('@deepseek-ai/')) return false;
   return true;
 }
-export function inventoryItemsOf(value) {
-  if (Array.isArray(value)) return value;
-  return Array.isArray(value?.items) ? value.items : [];
+export function inventoryItemsOf(value: unknown): PluginInventoryItem[] {
+  if (Array.isArray(value)) return value as PluginInventoryItem[];
+  const row = asRecord(value);
+  return Array.isArray(row.items) ? (row.items as PluginInventoryItem[]) : [];
 }
-export async function backupPreview(ctx) {
+export async function backupPreview(ctx: DshHostCtx): Promise<BackupPreview> {
   const trash = readTrash();
   const inventory = await readPluginInventory(ctx);
-  const plugins = inventoryItemsOf(inventory).filter(isBackupPlugin).map((item) => ({
+  const plugins: BackupPluginRow[] = inventoryItemsOf(inventory).filter(isBackupPlugin).map((item) => ({
     name: item.moduleName,
     version: typeof item.version === 'string' ? item.version : '',
     enabled: item.enabled === true,
@@ -220,16 +332,17 @@ export async function backupPreview(ctx) {
     lastBackup: backups[0] ?? null,
   };
 }
-export async function backupCreate(ctx, payload) {
-  const includeTrash = payload?.trash !== false;
-  const includeNotifications = payload?.notifications === true;
-  const includePlugins = payload?.plugins === true;
-  const notifications = Array.isArray(payload?.notificationLog)
-    ? payload.notificationLog.filter((item) => item && typeof item === 'object').slice(0, 500)
+export async function backupCreate(ctx: DshHostCtx, payload: unknown): Promise<BackupCreateResult> {
+  const body = asRecord(payload);
+  const includeTrash = body.trash !== false;
+  const includeNotifications = body.notifications === true;
+  const includePlugins = body.plugins === true;
+  const notifications: unknown[] = Array.isArray(body.notificationLog)
+    ? (body.notificationLog as unknown[]).filter((item) => item && typeof item === 'object').slice(0, 500)
     : [];
   const state = readState();
   const inventory = await readPluginInventory(ctx);
-  const plugins = includePlugins ? inventoryItemsOf(inventory).filter(isBackupPlugin).map((item) => ({
+  const plugins: BackupPluginRow[] = includePlugins ? inventoryItemsOf(inventory).filter(isBackupPlugin).map((item) => ({
     name: item.moduleName,
     version: typeof item.version === 'string' ? item.version : '',
     enabled: item.enabled === true,
@@ -237,8 +350,8 @@ export async function backupCreate(ctx, payload) {
     titleEn: pickLocalized(item.title) || '',
   })) : [];
   const trash = includeTrash ? readTrash() : [];
-  const entries = [];
-  const trashFiles = [];
+  const entries: TarEntry[] = [];
+  const trashFiles: Array<{ rel: string; size: number; mtime: number }> = [];
   let trashBytes = 0;
   if (includeTrash) {
     for (const entry of trash) {
@@ -255,7 +368,7 @@ export async function backupCreate(ctx, payload) {
     }
   }
   const now = Date.now();
-  const manifest = {
+  const manifest: BackupManifest = {
     format: BACKUP_FORMAT,
     createdAt: now,
     pluginVersion: PLUGIN_VERSION,
@@ -272,48 +385,61 @@ export async function backupCreate(ctx, payload) {
   if (includeNotifications) entries.push({ name: 'notifications.json', data: Buffer.from(JSON.stringify(notifications), 'utf8'), mtime: now });
   if (includePlugins) entries.push({ name: 'plugins.json', data: Buffer.from(JSON.stringify(plugins), 'utf8'), mtime: now });
   fs.mkdirSync(backupDir(), { recursive: true });
-  const requestedName = typeof payload?.name === 'string' ? payload.name.trim() : '';
+  const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
   const name = /^dsh-keeper-backup-[A-Za-z0-9_.-]+\.tar\.gz$/.test(requestedName) ? requestedName : backupFileName(new Date(now));
-  const dir = typeof payload?.dir === 'string' && payload.dir.trim() ? path.resolve(payload.dir.trim()) : backupDir();
+  const dir = typeof body.dir === 'string' && body.dir.trim() ? path.resolve(body.dir.trim()) : backupDir();
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, name);
   const gz = zlib.gzipSync(tarPack(entries), { level: 9 });
   fs.writeFileSync(file, gz);
   return { ok: true, name, path: file, size: gz.length, manifest, plugins, trash: manifest.contents.trash };
 }
-export async function backupInspect(ctx, payload) {
+/** 备份里的插件行 + 当前安装状态（inspect 与 restore 共用同一段判定）。 */
+function pluginStatusOf(item: unknown, installed: Map<string, PluginInventoryItem>): BackupPluginStatus {
+  const row = asRecord(item);
+  const name = typeof row.name === 'string' ? row.name : '';
+  const current = installed.get(name);
+  return {
+    name,
+    version: typeof row.version === 'string' ? row.version : '',
+    enabled: row.enabled === true,
+    titleZh: typeof row.titleZh === 'string' ? row.titleZh : '',
+    titleEn: typeof row.titleEn === 'string' ? row.titleEn : '',
+    installed: Boolean(current),
+    currentVersion: current && typeof current.version === 'string' ? current.version : '',
+    currentEnabled: current?.enabled === true,
+  };
+}
+export async function backupInspect(ctx: DshHostCtx, payload: unknown): Promise<BackupInspectResult> {
   const archive = readBackupArchive(payload);
   const { entries, map, manifest } = archive;
-  const plugins = JSON.parse(map.get('plugins.json')?.toString('utf8') ?? '[]');
-  const notifications = JSON.parse(map.get('notifications.json')?.toString('utf8') ?? '[]');
+  const plugins = JSON.parse(archiveEntryOf(map, 'plugins.json').toString('utf8')) as unknown;
+  const notifications = JSON.parse(
+    map.get('notifications.json')?.toString('utf8') ?? '[]',
+  ) as unknown;
   const inventory = await readPluginInventory(ctx);
-  const installed = new Map<string, any>(inventoryItemsOf(inventory).map((item) => [item.moduleName, item]));
-  const pluginStatus = (Array.isArray(plugins) ? plugins : []).map((item) => {
-    const current = installed.get(item.name);
-    return {
-      ...item,
-      installed: Boolean(current),
-      currentVersion: typeof current?.version === 'string' ? current.version : '',
-      currentEnabled: current?.enabled === true,
-    };
-  });
+  const installed = new Map<string, PluginInventoryItem>(
+    inventoryItemsOf(inventory).map((item): [string, PluginInventoryItem] => [item.moduleName ?? '', item]),
+  );
+  const list: unknown[] = Array.isArray(plugins) ? plugins : [];
   return {
     name: path.basename(archive.file),
     source: archive.file,
     size: fs.statSync(archive.file).size,
     manifest,
-    plugins: pluginStatus,
+    plugins: list.map((item) => pluginStatusOf(item, installed)),
     notificationCount: Array.isArray(notifications) ? notifications.length : 0,
     entryCount: entries.length,
   };
 }
-export async function backupRestore(ctx, payload) {
+export async function backupRestore(ctx: DshHostCtx, payload: unknown): Promise<BackupRestoreResult> {
+  const body = asRecord(payload);
   const { map, manifest } = readBackupArchive(payload);
-  const state = JSON.parse(map.get('state.json')?.toString('utf8') ?? 'null');
-  const notifications = JSON.parse(map.get('notifications.json')?.toString('utf8') ?? '[]');
-  const plugins = JSON.parse(map.get('plugins.json')?.toString('utf8') ?? '[]');
-  const conflict = payload?.conflict === 'overwrite' || payload?.conflict === 'rename' ? payload.conflict : 'skip';
-  const result = {
+  const state = JSON.parse(map.get('state.json')?.toString('utf8') ?? 'null') as unknown;
+  const notifications = JSON.parse(map.get('notifications.json')?.toString('utf8') ?? '[]') as unknown;
+  const plugins = JSON.parse(map.get('plugins.json')?.toString('utf8') ?? '[]') as unknown;
+  const conflict = body.conflict === 'overwrite' || body.conflict === 'rename' ? body.conflict : 'skip';
+  const result: BackupRestoreResult = {
     ok: true,
     manifest,
     settings: false,
@@ -322,26 +448,30 @@ export async function backupRestore(ctx, payload) {
     plugins: [],
     errors: [],
   };
-  const step = typeof payload?.step === 'string' ? payload.step : '';
-  const want = (name) => !step || step === name;
-  if (want('settings') && payload?.settings !== false) {
+  const step = typeof body.step === 'string' ? body.step : '';
+  const want = (name: string): boolean => !step || step === name;
+  if (want('settings') && body.settings !== false) {
     if (!state || typeof state !== 'object') throw fail('BAD_BACKUP', 'Backup state is missing');
-    writeState(state);
+    writeState(state as Parameters<typeof writeState>[0]);
     result.settings = true;
   }
-  if (want('trash') && payload?.trash !== false) {
-    const groups = new Map();
+  if (want('trash') && body.trash !== false) {
+    const groups = new Map<string, Array<{ rel: string; entry: string }>>();
     for (const entry of map.keys()) {
       if (!entry.startsWith('trash/')) continue;
       const rest = entry.slice('trash/'.length);
       const slash = rest.indexOf('/');
       if (slash <= 0) continue;
       const id = rest.slice(0, slash);
-      if (!groups.has(id)) groups.set(id, []);
-      groups.get(id).push({ rel: rest.slice(slash + 1), entry });
+      const files = groups.get(id);
+      if (!files) {
+        groups.set(id, [{ rel: rest.slice(slash + 1), entry }]);
+      } else {
+        files.push({ rel: rest.slice(slash + 1), entry });
+      }
     }
     for (const [id, files] of groups) {
-      let trashId;
+      let trashId: string;
       try {
         trashId = sanitizeTrashId(id);
       } catch {
@@ -378,37 +508,41 @@ export async function backupRestore(ctx, payload) {
           continue;
         }
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.writeFileSync(dest, map.get(file.entry));
+        fs.writeFileSync(dest, archiveEntryOf(map, file.entry));
       }
     }
   }
-  if (want('notifications') && payload?.notifications !== false) {
+  if (want('notifications') && body.notifications !== false) {
     result.notifications = Array.isArray(notifications) ? notifications : [];
   }
-  if (want('plugins') && payload?.plugins !== false) {
-    const list = Array.isArray(plugins) ? plugins : [];
+  if (want('plugins') && body.plugins !== false) {
+    const list: unknown[] = Array.isArray(plugins) ? plugins : [];
     const inventory = await readPluginInventory(ctx);
-    const installed = new Map<string, any>(inventoryItemsOf(inventory).map((item) => [item.moduleName, item]));
-    result.plugins = list.map((item) => {
-      const current = installed.get(item.name);
-      return {
-        ...item,
-        installed: Boolean(current),
-        currentVersion: typeof current?.version === 'string' ? current.version : '',
-        currentEnabled: current?.enabled === true,
-      };
-    });
+    const installed = new Map<string, PluginInventoryItem>(
+      inventoryItemsOf(inventory).map((item): [string, PluginInventoryItem] => [item.moduleName ?? '', item]),
+    );
+    result.plugins = list.map((item) => pluginStatusOf(item, installed));
   }
   return result;
 }
-export async function installPluginForRestore(ctx, payload) {
-  const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
-  const version = typeof payload?.version === 'string' ? payload.version.trim() : '';
+export async function installPluginForRestore(
+  ctx: DshHostCtx,
+  payload: unknown,
+): Promise<{ ok: boolean; spec: string; result: unknown }> {
+  const body = asRecord(payload);
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const version = typeof body.version === 'string' ? body.version.trim() : '';
   if (!name || !/^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name)) throw fail('BAD_PLUGIN_NAME', 'Invalid plugin package name');
-  const manager = ctx.get('pluginManager');
-  if (!manager || typeof manager.installBundle !== 'function') throw fail('PLUGIN_MANAGER_UNAVAILABLE', '正在运行的 DSH 没有提供插件安装服务');
+  const manager = asRecord(typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined);
+  const installBundle = manager.installBundle;
+  if (typeof installBundle !== 'function') throw fail('PLUGIN_MANAGER_UNAVAILABLE', '正在运行的 DSH 没有提供插件安装服务');
   const spec = version ? `${name}@${version}` : name;
-  const result = await manager.installBundle(spec, { enabled: payload?.enabled !== false });
-  const failed = result?.application === 'failed' || result?.application === 'cancelled';
+  const result = (await (installBundle as (spec: string, options: { enabled: boolean }) => Promise<unknown>).call(
+    manager,
+    spec,
+    { enabled: body.enabled !== false },
+  ));
+  const application = asRecord(result).application;
+  const failed = application === 'failed' || application === 'cancelled';
   return { ok: !failed, spec, result };
 }
