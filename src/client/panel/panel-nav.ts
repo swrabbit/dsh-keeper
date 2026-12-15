@@ -4,19 +4,40 @@
  *
  * 原先是 MainPanel 内的几只闭包；panels 清单由外壳 useMemo 后传入。
  */
-export function createPanelNav(deps) {
+import { asRecord } from '../core/format.js';
+
+export type PanelNavTranslate = (key: string) => string;
+
+/** 本层只用 api / openSession / openSettings 三个入口，其余 SPI 由外壳负责。 */
+export interface PanelNavBridge {
+  api(method: string, payload?: unknown): Promise<unknown>;
+  openSession(sessionId: string): boolean | Promise<boolean>;
+  openSettings?(): boolean;
+}
+
+export interface PanelNavDeps {
+  t: PanelNavTranslate;
+  bridge: PanelNavBridge;
+  panels: unknown[];
+  setToast: (value: { text: string }) => void;
+  hideRowPreview: () => void;
+}
+
+export function createPanelNav(deps: PanelNavDeps) {
   const { t, bridge, panels, setToast, hideRowPreview } = deps;
 
-  const openWorkspacePath = async (workspacePath) => {
+  const openWorkspacePath = async (workspacePath: string) => {
     try {
       await bridge.api('openWorkspacePath', { path: workspacePath });
     } catch (error) {
-      const message = error?.message || String(error);
+      const boxed = asRecord(error);
+      const reason = typeof boxed.message === 'string' ? boxed.message : '';
+      const message = reason || String(error);
       setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('openPathRestart') : message });
     }
   };
 
-  const openSessionSafe = async (sessionId) => {
+  const openSessionSafe = async (sessionId: string) => {
     hideRowPreview();
     const opened = await bridge.openSession(sessionId);
     if (!opened) setToast({ text: t('openSessionFailed') });
@@ -30,7 +51,7 @@ export function createPanelNav(deps) {
     setToast({ text: t('settingsHint') });
   };
 
-  const notifyOpenSession = (sessionId) => {
+  const notifyOpenSession = (sessionId: string | null | undefined) => {
     try {
       if (typeof window !== 'undefined' && typeof window.focus === 'function') window.focus();
     } catch (error) {
@@ -45,10 +66,14 @@ export function createPanelNav(deps) {
     }
   };
 
-  const pluginHasSidebarPanel = (item) => {
+  const pluginHasSidebarPanel = (item: unknown) => {
     if (!item || !Array.isArray(panels)) return false;
-    const keys = [item.moduleName, item.entryId, item.bundle, item.name].filter(Boolean);
-    return panels.some((panel) => panel && (keys.includes(panel.registrant) || keys.includes(panel.id)));
+    const row = asRecord(item);
+    const keys: unknown[] = [row.moduleName, row.entryId, row.bundle, row.name].filter(Boolean);
+    return panels.some((panel) => {
+      const entry = asRecord(panel);
+      return keys.includes(entry.registrant) || keys.includes(entry.id);
+    });
   };
 
   return { openWorkspacePath, openSessionSafe, openSettings, notifyOpenSession, pluginHasSidebarPanel };

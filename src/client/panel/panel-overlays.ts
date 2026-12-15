@@ -6,8 +6,88 @@
 import { React } from '../core/react.js';
 import { ConfirmDialog, ExportDialog } from '../ui/dialogs.js';
 import { AutoCleanDialog } from '../views/auto-clean.js';
+import type { ExportFormatRow } from '../ui/dialogs.js';
+import type { AutoCleanDialogProps } from '../views/auto-clean.js';
 
-export function PanelDialogs(props) {
+/** 确认框当前要显示的内容（由外壳的 setConfirm 传入，字段随场景变化）。 */
+export interface PanelConfirmState {
+  title?: unknown;
+  body?: unknown;
+  details?: unknown;
+  items?: unknown;
+  preview?: unknown;
+  danger?: unknown;
+  icon?: unknown;
+  confirmLabel?: unknown;
+  onConfirm?: (() => void) | null;
+}
+
+/** 结果框：在确认框字段之外多了进度与忙碌相关的可选字段。 */
+export interface PanelOutcomeState {
+  live?: unknown;
+  title?: unknown;
+  body?: unknown;
+  details?: unknown;
+  icon?: unknown;
+  iconDanger?: unknown;
+  confirmLabel?: unknown;
+  cancelLabel?: unknown;
+  focusConfirm?: unknown;
+  busy?: unknown;
+  busyLabel?: unknown;
+  onCancel?: (() => void) | null;
+  onConfirm?: (() => void) | null;
+}
+
+/** 插件更新进度：step 交给外壳翻译，updatedAt / startedAt 用来判断是否已停滞。 */
+export interface PanelUpdatePhaseLike {
+  step?: unknown;
+  updatedAt?: number;
+  startedAt?: number;
+}
+
+export interface PanelDialogsProps {
+  t: (key: string) => string;
+  confirm: PanelConfirmState | null;
+  setConfirm: (value: null) => void;
+  outcome: PanelOutcomeState | null;
+  setOutcome: (value: null) => void;
+  updatePhase: PanelUpdatePhaseLike | null;
+  updatePhaseLabelKey: (step: unknown) => string;
+  updateElapsed: number;
+  exportTarget: unknown;
+  exportMerge: unknown[] | null;
+  mergeExportFormats: () => ExportFormatRow[];
+  exportFormats: ExportFormatRow[];
+  exportFormat: string;
+  mergeExportFileName: (format: string) => string;
+  exportFileNameFor: (target: unknown, format: string) => string;
+  busy: boolean;
+  setExportFormat: (value: string) => void;
+  setExportTarget: (value: null) => void;
+  setExportMerge: (value: null) => void;
+  runMergeExport: () => void;
+  runExport: () => void;
+  saveExportDefault: () => void;
+  autoCleanOpen: boolean;
+  autoCleanDraft: AutoCleanDialogProps['draft'];
+  autoCleanWorkspaces: AutoCleanDialogProps['workspaces'];
+  autoCleanScope: AutoCleanDialogProps['scope'];
+  autoCleanPreview: AutoCleanDialogProps['candidates'];
+  autoCleanSelected: AutoCleanDialogProps['selected'];
+  blankCount: number;
+  autoCleanBusy: boolean;
+  autoCleanResult: AutoCleanDialogProps['result'];
+  toggleAutoCleanItem: AutoCleanDialogProps['onToggle'];
+  toggleAllAutoClean: AutoCleanDialogProps['onToggleAll'];
+  patchAutoClean: AutoCleanDialogProps['onPatch'];
+  runAutoClean: AutoCleanDialogProps['onRun'];
+  setAutoCleanOpen: (value: boolean) => void;
+  setAutoCleanResult: (value: null) => void;
+  askCleanBlank: () => void;
+}
+
+export function PanelDialogs(props: PanelDialogsProps) {
   const {
     t,
     confirm,

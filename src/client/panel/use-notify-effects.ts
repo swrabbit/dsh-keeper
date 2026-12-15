@@ -10,8 +10,30 @@ import { copyPlainText } from '../ui/clipboard.js';
 import { NOTIFY_LOG_KEY, readNotifyLog, notificationPermission } from '../views/notify/notify-policy.js';
 import { UI_PREFS_KEY, readUiPrefs } from '../state/prefs.js';
 import { notifyHelpPlatform, openNotifyHelpCard } from './notify-help.js';
+import type { NotifyHelpAction } from './notify-help.js';
 
-export function useNotifyEffects(deps) {
+/** 日志事件是自定义事件，detail 里放的是新日志数组。 */
+export interface NotifyEffectsDeps {
+  t: (key: string) => string;
+  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
+  setNotifyLog: (rows: Array<Record<string, unknown>>) => void;
+  setNotifyCollapsed: (value: boolean) => void;
+  setNotifyPermission: (value: string) => void;
+  notifyHelpOpen: boolean;
+  setNotifyHelpOpen: (value: boolean) => void;
+  notifyPermission: string;
+  notifyHelpAnchorRef: { current: HTMLElement | null };
+  notifyLog: Array<Record<string, unknown>>;
+  notifyVisible: number;
+  tab: string;
+  notifyCollapsed: boolean;
+  notifyLogRef: { current: HTMLElement | null };
+  notifyActionsRef: { current: HTMLElement | null };
+  notifyLogLayoutRef: { current: { firstId: unknown; scrollHeight: number } };
+  notifyHintTimerRef: { current: ReturnType<typeof setTimeout> | null };
+}
+
+export function useNotifyEffects(deps: NotifyEffectsDeps) {
   const {
     t,
     notifyNote,
@@ -34,10 +56,11 @@ export function useNotifyEffects(deps) {
 
   // 订阅宿主写入的新日志，并跟随本地存储变化同步折叠态
   React.useEffect(() => {
-    const onLog = (event) => {
-      setNotifyLog(event && Array.isArray(event.detail) ? event.detail : readNotifyLog());
+    const onLog = (event: Event) => {
+      const detail = event ? (event as CustomEvent).detail : undefined;
+      setNotifyLog(Array.isArray(detail) ? (detail as Array<Record<string, unknown>>) : readNotifyLog());
     };
-    const onStorage = (event) => {
+    const onStorage = (event: StorageEvent) => {
       if (!event || event.key === NOTIFY_LOG_KEY) setNotifyLog(readNotifyLog());
       if (event && event.key === UI_PREFS_KEY) {
         setNotifyCollapsed(readUiPrefs().notifyCollapsed === true);
@@ -86,7 +109,7 @@ export function useNotifyEffects(deps) {
         : platform === 'mac'
           ? [t('notifyHelpMacStep1'), t('notifyHelpMacStep2'), t('notifyHelpMacStep3')]
           : [t('notifyHelpWebStep1'), t('notifyHelpWebStep2'), t('notifyHelpWebStep3')];
-    const actions = [];
+    const actions: NotifyHelpAction[] = [];
     if (platform === 'win') {
       actions.push({
         label: t('notifyHelpCopyPath'),

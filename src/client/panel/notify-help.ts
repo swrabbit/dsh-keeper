@@ -5,8 +5,31 @@
  * 逃出面板的 overflow 裁剪，靠 position: fixed 挂在 body 上。
  */
 
+export type NotifyHelpPlatform = 'mac' | 'win' | 'web';
+
+/** 帮助卡片上的一行动作：标签 + 是否主按钮 + 点击回调。 */
+export interface NotifyHelpAction {
+  label: string;
+  primary?: boolean;
+  onClick: () => void;
+}
+
+export interface NotifyHelpOptions {
+  anchor: HTMLElement;
+  title: string;
+  steps: string[];
+  actions: NotifyHelpAction[];
+  closeLabel?: string;
+  onClose?: () => void;
+}
+
+export interface NotifyHelpHandle {
+  close(notify?: boolean): void;
+  reposition(): void;
+}
+
 // 判断当前宿主平台，决定帮助文案与「复制设置路径」动作是否出现
-export function notifyHelpPlatform() {
+export function notifyHelpPlatform(): NotifyHelpPlatform {
   try {
     const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
     const proc = (globalThis as any).process;
@@ -19,7 +42,7 @@ export function notifyHelpPlatform() {
 }
 
 // 在锚点元素旁弹出帮助卡片，返回 close / reposition 两个句柄
-export function openNotifyHelpCard(options) {
+export function openNotifyHelpCard(options: NotifyHelpOptions): NotifyHelpHandle {
   const { anchor, title, steps, actions, closeLabel, onClose } = options;
   const root = document.createElement('div');
   root.className = 'ss-helpcard';
@@ -90,12 +113,12 @@ export function openNotifyHelpCard(options) {
 
   const onResize = () => place();
   const onScroll = () => place();
-  const onPointer = (event) => {
+  const onPointer = (event: PointerEvent) => {
     if (disposed) return;
-    if (root.contains(event.target) || anchor.contains(event.target)) return;
+    if (root.contains(event.target as Node) || anchor.contains(event.target as Node)) return;
     close(true);
   };
-  const onKey = (event) => {
+  const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
       close(true);

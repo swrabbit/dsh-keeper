@@ -8,7 +8,27 @@ import { cx } from '../core/format.js';
 import { GearIcon } from '../ui/icons.js';
 import { Logo } from '../ui/skeleton.js';
 
-export function PanelHead(props) {
+export interface PanelHeadTab {
+  id: string;
+  label?: unknown;
+}
+
+export interface PanelHeadProps {
+  t: (key: string) => string;
+  runningCount: number;
+  busy: boolean;
+  openSettings: () => void;
+  hidden: Set<string>;
+  panelId: string;
+  saveHidden: (next: Set<string>) => void;
+  tabs: PanelHeadTab[];
+  tab: string;
+  setTab: (id: string) => void;
+  hideRowPreview: () => void;
+  resetBackTop: () => void;
+}
+
+export function PanelHead(props: PanelHeadProps) {
   const {
     t,
     runningCount,

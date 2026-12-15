@@ -8,9 +8,60 @@ import { React } from '../core/react.js';
 import { DRAWER_MAX_WIDTH, DRAWER_MIN_WIDTH } from '../state/prefs.js';
 import { SearchBody } from '../views/sessions/sessions-search.js';
 import { StatsTab } from '../views/stats/stats-tab.js';
+import type { SearchBodyDeps } from '../views/sessions/sessions-search.js';
+import type { StatsTabDeps } from '../views/stats/stats-tab.js';
+
+/** 拖拽手柄定位用的矩形，只需要四个尺寸字段。 */
+export interface DrawerRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** 拖拽提示气泡的指针位置。 */
+export interface DrawerTipState {
+  x: number;
+  y: number;
+}
+
+/** 两个抽屉共用的外壳参数（遮罩、拖宽手柄、头部动作）。 */
+export interface DrawerShellProps {
+  t: (key: string) => string;
+  open: boolean;
+  closing: boolean;
+  scrimStyle?: unknown;
+  drawerStyle?: unknown;
+  rect: DrawerRect | null;
+  width: number;
+  drawerWidth: number;
+  defaultWidth: number;
+  showDrawerTip: (event: PointerEvent) => void;
+  moveDrawerTip: (event: PointerEvent) => void;
+  hideDrawerTip: () => void;
+  startDrawerResize: (event: PointerEvent, rect: DrawerRect) => void;
+  resetDrawerWidth: () => void;
+  onDrawerResizeKeyDown: (event: KeyboardEvent, rect: DrawerRect) => void;
+}
+
+export interface SearchDrawerProps extends DrawerShellProps {
+  closeSearch: () => void;
+  body: SearchBodyDeps;
+}
+
+export interface StatsDrawerProps extends DrawerShellProps {
+  closeStats: () => void;
+  exportStatsCsv: () => void;
+  body: StatsTabDeps;
+}
+
+export interface DrawerTipProps {
+  tip?: DrawerTipState | null;
+  text?: unknown;
+}
 
 /** 搜索抽屉：左侧遮罩 + 右侧可拖宽面板，正文交给 SearchBody。 */
-export function SearchDrawer(props) {
+export function SearchDrawer(props: SearchDrawerProps) {
   const {
     t,
     open,
@@ -63,12 +114,12 @@ export function SearchDrawer(props) {
             'aria-valuemin': DRAWER_MIN_WIDTH,
             'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, rect.width - 100)),
             tabIndex: 0,
-            onPointerDown: (event) => {
+            onPointerDown: (event: PointerEvent) => {
               hideDrawerTip();
               startDrawerResize(event, rect);
             },
             onDoubleClick: resetDrawerWidth,
-            onKeyDown: (event) => onDrawerResizeKeyDown(event, rect),
+            onKeyDown: (event: KeyboardEvent) => onDrawerResizeKeyDown(event, rect),
           })
         : null,
       React.createElement(
@@ -98,7 +149,7 @@ export function SearchDrawer(props) {
 }
 
 /** 统计抽屉：结构与搜索抽屉一致，头部多一个「导出 CSV」。 */
-export function StatsDrawer(props) {
+export function StatsDrawer(props: StatsDrawerProps) {
   const {
     t,
     open,
@@ -152,12 +203,12 @@ export function StatsDrawer(props) {
             'aria-valuemin': DRAWER_MIN_WIDTH,
             'aria-valuemax': Math.max(DRAWER_MIN_WIDTH, Math.min(DRAWER_MAX_WIDTH, rect.width - 100)),
             tabIndex: 0,
-            onPointerDown: (event) => {
+            onPointerDown: (event: PointerEvent) => {
               hideDrawerTip();
               startDrawerResize(event, rect);
             },
             onDoubleClick: resetDrawerWidth,
-            onKeyDown: (event) => onDrawerResizeKeyDown(event, rect),
+            onKeyDown: (event: KeyboardEvent) => onDrawerResizeKeyDown(event, rect),
           })
         : null,
       React.createElement(
@@ -192,7 +243,7 @@ export function StatsDrawer(props) {
 }
 
 /** 拖拽宽度时跟随指针的提示气泡。 */
-export function DrawerTip(props) {
+export function DrawerTip(props: DrawerTipProps) {
   const { tip, text } = props;
   if (!tip) return null;
 

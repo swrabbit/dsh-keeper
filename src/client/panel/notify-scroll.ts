@@ -3,7 +3,25 @@
  *
  * 原先是 MainPanel 内的三只闭包；提示计时器与节流时间戳仍由外壳持有 ref。
  */
-export function createNotifyScroll(deps) {
+export type NotifyScrollTranslate = (key: string) => string;
+
+/** 滚动事件只用到容器的三个尺寸字段，不依赖具体元素类型。 */
+export interface NotifyScrollEventLike {
+  currentTarget?: { scrollTop: number; clientHeight: number; scrollHeight: number } | null;
+}
+
+export interface NotifyScrollDeps {
+  t: NotifyScrollTranslate;
+  notifyHintTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  notifyHintKeyRef: { current: number };
+  setNotifyHint: (value: { text: string; key: number } | null) => void;
+  notifyShown: number;
+  notifyLog: readonly unknown[];
+  notifyLoadAtRef: { current: number };
+  setNotifyVisible: (next: number) => void;
+}
+
+export function createNotifyScroll(deps: NotifyScrollDeps) {
   const {
     t,
     notifyHintTimerRef,
@@ -15,7 +33,7 @@ export function createNotifyScroll(deps) {
     setNotifyVisible,
   } = deps;
 
-  const showNotifyHint = (text) => {
+  const showNotifyHint = (text: string) => {
     if (notifyHintTimerRef.current) clearTimeout(notifyHintTimerRef.current);
     notifyHintKeyRef.current += 1;
     setNotifyHint({ text, key: notifyHintKeyRef.current });
@@ -37,7 +55,7 @@ export function createNotifyScroll(deps) {
     );
   };
 
-  const handleNotifyScroll = (event) => {
+  const handleNotifyScroll = (event: NotifyScrollEventLike) => {
     const el = event.currentTarget;
     if (!el) return;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) loadMoreNotify();

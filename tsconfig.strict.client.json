@@ -30,7 +30,19 @@
     "src/client/views/sessions/sessions-search.ts",
     "src/client/views/sessions/session-row-preview.ts",
     "src/client/views/stats/stats-tab.ts",
-    "src/client/views/trash/trash-tab.ts"
+    "src/client/views/trash/trash-tab.ts",
+    "src/client/panel/panel-head.ts",
+    "src/client/panel/panel-tabs.ts",
+    "src/client/panel/panel-scroll.ts",
+    "src/client/panel/panel-nav.ts",
+    "src/client/panel/panel-drawers.ts",
+    "src/client/panel/panel-footer.ts",
+    "src/client/panel/panel-overlays.ts",
+    "src/client/panel/notify-help.ts",
+    "src/client/panel/notify-scroll.ts",
+    "src/client/panel/sidebar-launcher.ts",
+    "src/client/panel/use-ui-prefs.ts",
+    "src/client/panel/use-notify-effects.ts"
   ]
 }
 

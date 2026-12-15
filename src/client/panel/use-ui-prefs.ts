@@ -6,7 +6,14 @@
 import { React } from '../core/react.js';
 import { writeUiPrefs } from '../state/prefs.js';
 
-export function useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter }) {
+export interface UiPrefsSyncProps {
+  sort: string;
+  visiblePaths: Set<string>;
+  collapsedGroups: Set<string>;
+  sessionStatusFilter: string | number;
+}
+
+export function useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter }: UiPrefsSyncProps) {
   React.useEffect(() => {
     writeUiPrefs({ sort });
   }, [sort]);

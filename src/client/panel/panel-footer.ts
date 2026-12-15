@@ -10,8 +10,50 @@ import { Tip } from '../ui/tip.js';
 import { Toast } from '../ui/primitives.js';
 import { DRAWER_DEFAULT_WIDTH } from '../state/prefs.js';
 import { SearchDrawer, StatsDrawer, DrawerTip } from './panel-drawers.js';
+import type { DrawerRect, DrawerShellProps, DrawerTipState } from './panel-drawers.js';
+import type { SearchBodyDeps } from '../views/sessions/sessions-search.js';
+import type { StatsTabDeps } from '../views/stats/stats-tab.js';
 
-export function PanelFooter(props) {
+/**
+ * 底部区参数 = 两个抽屉的正文参数（去掉各自重复的 t / closeSearch / openSessionSafe）
+ * + 抽屉外壳的六个拖宽回调 + 本层自己的开合与提示状态。
+ */
+export interface PanelFooterProps
+  extends Omit<SearchBodyDeps, 't' | 'closeSearch' | 'openSessionSafe'>,
+    Omit<StatsTabDeps, 't' | 'sessions'> {
+  t: (key: string) => string;
+  showBackTop: boolean;
+  backToTop: () => void;
+  searchOpen: boolean;
+  searchClosing: boolean;
+  searchScrimStyle?: unknown;
+  searchDrawerStyle?: unknown;
+  searchRect: DrawerRect | null;
+  searchDrawerWidth: number;
+  drawerWidth: number;
+  closeSearch: () => void;
+  openSessionSafe: SearchBodyDeps['openSessionSafe'];
+  showDrawerTip: DrawerShellProps['showDrawerTip'];
+  moveDrawerTip: DrawerShellProps['moveDrawerTip'];
+  hideDrawerTip: DrawerShellProps['hideDrawerTip'];
+  startDrawerResize: DrawerShellProps['startDrawerResize'];
+  resetDrawerWidth: DrawerShellProps['resetDrawerWidth'];
+  onDrawerResizeKeyDown: DrawerShellProps['onDrawerResizeKeyDown'];
+  statsOpen: boolean;
+  statsClosing: boolean;
+  statsScrimStyle?: unknown;
+  statsDrawerStyle?: unknown;
+  statsRect: DrawerRect | null;
+  statsDrawerWidth: number;
+  closeStats: () => void;
+  exportStatsCsv: () => void;
+  drawerTip: DrawerTipState | null;
+  toast: { text?: unknown; undoValue?: unknown } | null;
+  setToastHovered: (value: boolean) => void;
+  undo: () => void;
+}
+
+export function PanelFooter(props: PanelFooterProps) {
   const {
     t,
     showBackTop,
