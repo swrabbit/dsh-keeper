@@ -35,6 +35,7 @@ export interface ExportResult {
   bytes: number;
 }
 
+/** HTML 转义：五个特殊字符全覆盖，导出 HTML 时所有用户内容都要过它。 */
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -44,11 +45,13 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+/** 时间戳格式化成 `YYYY-MM-DD HH:mm:ss UTC`，拿不到合法值就用当前时间。 */
 export function formatExportTime(value: unknown): string {
   const ms = typeof value === 'number' && Number.isFinite(value) ? value : Date.now();
   return new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
+/** 事件流折成「用户 / 助手」块：连续的助手消息合并成一段，思考与工具调用按序累积。 */
 export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
   const blocks: TranscriptBlock[] = [];
   let pending: TranscriptBlock | null = null;
@@ -91,6 +94,7 @@ export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
   return blocks;
 }
 
+/** 导出文件头部的四行元信息：会话 id、工作区、最后活动、消息数。 */
 export function exportMetaLines(meta: ExportMeta, count: number): string[] {
   return [
     `会话 ID：${meta.sessionId}`,
@@ -100,6 +104,7 @@ export function exportMetaLines(meta: ExportMeta, count: number): string[] {
   ];
 }
 
+/** 生成 Markdown：思考与工具调用收进 `<details>` 折叠，块之间用分隔线。 */
 export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [
     `# ${meta.title}`,
@@ -126,6 +131,7 @@ export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[])
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
 
+/** 生成纯文本：思考缩进两格、工具调用压成一行，最后压缩连续空行。 */
 export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length), '', '----------', ''];
   for (const block of blocks) {
@@ -141,6 +147,7 @@ export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): st
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
 
+/** 生成自带样式、无外部依赖的单文件 HTML，跟随系统深浅色。 */
 export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
   const sections = blocks.map((block) => {
     const reasoning = block.reasoning
@@ -190,6 +197,10 @@ ${sections}
 `;
 }
 
+/**
+ * 导出会话：zstd / jsonl 直接回原始日志字节，md / txt / html 由事件流重新排版。
+ * 拿不到原始日志时退回 persistence 读事件；两者都空则报错。
+ */
 export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<ExportResult> {
   const body = asRecord(payload);
   const id = assertSessionId(body.sessionId);

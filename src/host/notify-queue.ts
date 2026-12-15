@@ -47,8 +47,13 @@ export interface NotificationReadResult {
   settings: ReturnType<typeof normalizeNotificationSettings>;
 }
 
+/** 进程内的通知队列，按入队顺序追加，超过 `NOTIFY_LIMIT` 从头部裁剪。 */
 export const notificationQueue: NotificationItem[] = [];
+
+/** 去重表：键为 `kind|sessionId|detail`，值为上次入队时间，同一键 3 秒内只留一条。 */
 export const recentNotificationKeys = new Map<string, number>();
+
+/** 自增序号，也就是通知 id；随进程重启归零，前端靠 `notificationEpoch` 判断游标是否失效。 */
 export let notificationSeq = 0;
 
 // Identifies this host process: the client keeps its cursor across page reloads
@@ -82,6 +87,11 @@ export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
   }
 }
 
+/**
+ * 入队一条通知：同一 `kind|sessionId|detail` 3 秒内只留一条，被去重时返回 null。
+ * 标题、工作区、模型由 `notificationMeta` 补齐，一时读不到的字段先留空，
+ * 等 `readNotifications` 首次读取时再补。
+ */
 export function pushNotification(ctx: DshHostCtx, entry: NotificationEntry): NotificationItem | null {
   const now = Date.now();
   const dedupeKey = `${entry.kind}|${entry.sessionId ?? ''}|${entry.detail ?? ''}`;
@@ -131,6 +141,10 @@ export function pushNotification(ctx: DshHostCtx, entry: NotificationEntry): Not
   return notification;
 }
 
+/**
+ * 读通知：`after` 有效时只回比它新的增量，否则回全量；一并返回游标 `latest`、
+ * 进程纪元 `epoch` 和当前生效的通知设置（通知器在面板外运行，需要每次拉最新值）。
+ */
 export function readNotifications(ctx: DshHostCtx, payload: unknown): NotificationReadResult {
   const after = Number(asRecord(payload).after);
   const items: NotificationItem[] =

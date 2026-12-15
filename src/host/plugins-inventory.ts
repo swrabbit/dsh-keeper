@@ -14,7 +14,10 @@ import { readDisabledPatches } from './patch.js';
 
 /* --------------------------------------------------------- plugin inventory */
 
+/** 清单缓存，有效期内直接复用；启用/卸载等写操作后由调用方把 `at` 置 0 失效。 */
 export const inventoryCache: { at: number; value: PluginInventory | null } = { at: 0, value: null };
+
+/** 清单缓存有效期，30 秒。 */
 export const INVENTORY_TTL = 30_000;
 
 /** 一个预设的摘要（清单里供筛选/标注用）。 */
@@ -87,6 +90,7 @@ function asPresetsService(value: unknown): DshAgentPresets | null {
   return value as DshAgentPresets;
 }
 
+/** 归一化模块名：转小写并去掉非字母数字，只用于名称后缀匹配。 */
 export function normalizeModuleName(value: unknown): string {
   return String(value ?? '')
     .toLowerCase()
@@ -127,6 +131,7 @@ export function pickLocalized(value: unknown, language?: string | null): string 
   );
 }
 
+/** 从本地化标题里取中文：先看常见中文键，再退到第一个含中日韩文字的条目。 */
 export function pickChinese(value: unknown): string | null {
   if (!value) return null;
   if (typeof value === 'string') return CJK_TEXT.test(value) ? value : null;
@@ -142,6 +147,7 @@ export function pickChinese(value: unknown): string | null {
   return typeof first === 'string' ? first : null;
 }
 
+/** 查内置插件的中文标题表，兼容原样、全小写与带 `cordis:` 前缀三种写法。 */
 export function builtinTitleZh(moduleName: unknown): string | null {
   if (typeof moduleName !== 'string' || moduleName === '') return null;
   return (
@@ -154,6 +160,7 @@ export function builtinTitleZh(moduleName: unknown): string | null {
   );
 }
 
+/** 按名称后缀反查唯一的中文标题：候选多于一个、一个都没有或后缀短于 3 字符时返回 null。 */
 export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string; en: string | null } | null {
   if (!key || key.length < 3) return null;
   const matches = new Map<string, string | null>();
@@ -347,8 +354,11 @@ export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInvent
  * by this plugin.
  */
 export const scopeCache: { at: number; value: PluginScopesResult | null } = { at: 0, value: null };
+
+/** 作用域结果的缓存有效期，同样 30 秒。 */
 export const SCOPE_TTL = 30_000;
 
+/** 把清单行按组合平面拆成全局 / 预设作用域；宿主没有 `agentPresets` 服务时全部按全局返回。 */
 export async function readPluginScopes(ctx: DshHostCtx): Promise<PluginScopesResult> {
   const now = Date.now();
   if (scopeCache.value && now - scopeCache.at < SCOPE_TTL) return scopeCache.value;

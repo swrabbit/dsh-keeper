@@ -20,6 +20,7 @@ type DesktopFilesReady = DshDesktopFiles & { open: NonNullable<DshDesktopFiles['
 
 /* --------------------------------------------------------------- registry */
 
+/** 找出包含该会话的工作区；注册表不可用时返回 null。 */
 export function workspaceContaining(ctx: DshHostCtx, sessionId: string): DshWorkspace | null {
   try {
     return ctx.workspaceRegistry.list().find((workspace) => workspace.sessionIds.includes(sessionId)) ?? null;
@@ -28,6 +29,7 @@ export function workspaceContaining(ctx: DshHostCtx, sessionId: string): DshWork
   }
 }
 
+/** 把会话从它当前的工作区摘下来，返回该工作区 id；会话没挂在工作区时返回 null。 */
 export async function detachSession(ctx: DshHostCtx, sessionId: string): Promise<string | null> {
   const workspace = workspaceContaining(ctx, sessionId);
   if (!workspace) return null;
@@ -39,6 +41,10 @@ export async function detachSession(ctx: DshHostCtx, sessionId: string): Promise
   }
 }
 
+/**
+ * 把会话挂到工作区：先按 id 取，再按路径找，都没有就用路径新建。
+ * 三条路都走不通时报错。返回最终使用的工作区 id。
+ */
 export async function attachSession(
   ctx: DshHostCtx,
   sessionId: string,
@@ -72,6 +78,7 @@ export async function attachSession(
 }
 /* -------------------------------------------------------------- API types */
 
+/** 取当前运行中的会话 id 集合；控制器不可用或查询失败时返回空集（运行态只作展示用）。 */
 export async function runningSet(ctx: DshHostCtx): Promise<Set<string>> {
   const set = new Set<string>();
   try {
@@ -229,6 +236,7 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
   }
 }
 
+/** 把工作目录翻成显示名：优先用注册表里的工作区标题，取不到就退回目录名。 */
 export function workspaceLabelFor(ctx: DshHostCtx, cwd: string | null | undefined): string {
   if (!cwd) return '';
   try {

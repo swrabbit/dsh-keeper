@@ -19,7 +19,10 @@ export interface PackageMeta {
   [key: string]: unknown;
 }
 
+/** 本包的 package.json 内容，找不到或解析失败时是空对象。 */
 export const PACKAGE_META: PackageMeta = readPackageMeta();
+
+/** 声明的 DSH 引擎版本范围；未声明时为空串。 */
 export const ENGINE_RANGE = typeof PACKAGE_META?.engines?.dsh === 'string' ? PACKAGE_META.engines.dsh : '';
 
 /**
@@ -42,6 +45,7 @@ export function readPackageMeta(): PackageMeta {
   return {};
 }
 
+/** 探测宿主版本：先看环境变量，再看 app.asar 里的清单，都拿不到就返回空串。 */
 export function detectHostVersion(): string {
   const fromEnv = process.env.DSH_VERSION || process.env.DSH_DESKTOP_VERSION || '';
   if (fromEnv && fromEnv.trim()) return fromEnv.trim();
@@ -60,24 +64,29 @@ export function detectHostVersion(): string {
 }
 /* ------------------------------------------------------------------ paths */
 
+/** DSH 数据根目录：`DSH_HOME` 优先，默认 `~/.dsh`。 */
 export function dshHome(): string {
   const fromEnv = process.env.DSH_HOME;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(os.homedir(), '.dsh');
 }
 
+/** 存储根目录，宿主把各插件的命名空间都放在这里。 */
 export function storagesDir(): string {
   return path.join(dshHome(), 'storages');
 }
 
+/** 本插件的数据目录：状态、回收站、提示音、备份都落在这里。 */
 export function dataDir(): string {
   return path.join(storagesDir(), NS);
 }
 
+/** 改名前旧命名空间的数据目录，仅供迁移读取。 */
 export function legacyDataDir(): string {
   return path.join(storagesDir(), LEGACY_NS);
 }
 
+/** 递归复制目录树，只补目标里缺的文件，已存在的一律不覆盖。 */
 export function copyMissingTree(from: string, to: string): void {
   const stat = fs.statSync(from);
   if (stat.isDirectory()) {
@@ -95,6 +104,10 @@ export function copyMissingTree(from: string, to: string): void {
  */
 export const MIGRATION_MARKER = '.dsh-keeper-migrated';
 
+/**
+ * 把旧命名空间的数据搬进新目录，只补缺失文件；成功后写标记，避免重复搬运。
+ * 已迁移过、旧目录不存在或出现 IO 错误时返回 false。
+ */
 export function migrateLegacyData(): boolean {
   const target = dataDir();
   const legacy = legacyDataDir();
@@ -115,43 +128,53 @@ export function migrateLegacyData(): boolean {
   }
 }
 
+/** 插件状态文件 `state.json`。 */
 export function stateFile(): string {
   return path.join(dataDir(), 'state.json');
 }
 
+/** 会话回收站目录。 */
 export function trashRoot(): string {
   return path.join(dataDir(), 'trash');
 }
 
+/** 自定义提示音目录，每个通知类型一个文件。 */
 export function soundsDir(): string {
   return path.join(dataDir(), 'sounds');
 }
 
+/** 宿主维护的工作区注册表，插件只读。 */
 export function workspaceFile(): string {
   return path.join(storagesDir(), 'workspace.json');
 }
 
+/** 会话日志根目录。 */
 export function sessionsRoot(): string {
   return path.join(dshHome(), 'sessions');
 }
 /* ------------------------------------------------------ profile patch layer */
 
+/** profile 目录：`DSH_PROFILE_DIR` 优先，默认 `~/.dsh/profiles/desktop`。 */
 export function profileDir(): string {
   const fromEnv = process.env.DSH_PROFILE_DIR;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) return fromEnv;
   return path.join(dshHome(), 'profiles', 'desktop');
 }
 
+/** profile 的补丁文件，插件启用/禁用状态以 override 形式写在这里。 */
 export function profilePatchFile(): string {
   return path.join(profileDir(), 'cordis.patch.yml');
 }
 
+/** 会话标题翻译词典文件。 */
 export function translationsFile(): string {
   return path.join(dataDir(), TRANSLATIONS_FILE);
 }
 
+/** 通知链路诊断日志的路径，供 `notify-queue` 追写。 */
 export const NOTIFY_DEBUG_PATH = (): string => path.join(dataDir(), 'notify-debug.log');
 
+/** 备份目录，每份备份一个子目录。 */
 export function backupDir(): string {
   return path.join(dataDir(), 'backups');
 }

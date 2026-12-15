@@ -42,12 +42,14 @@ function soundKindOf(payload: unknown): SoundKind {
 }
 /* ------------------------------------------------------ notification sounds */
 
+/** 按文件头识别容器格式：`RIFF` → wav、`OggS` → ogg，其余一律按 mp3 处理。 */
 export function soundExtFor(buffer: Buffer): SoundExt {
   if (buffer.length >= 4 && buffer.toString('ascii', 0, 4) === 'RIFF') return 'wav';
   if (buffer.length >= 4 && buffer.toString('ascii', 0, 4) === 'OggS') return 'ogg';
   return 'mp3';
 }
 
+/** 在提示音目录里按 mp3 / wav / ogg 顺序找该类型的文件，找不到返回 null。 */
 export function findSoundFile(kind: SoundKind): { file: string; ext: SoundExt } | null {
   for (const ext of Object.keys(SOUND_MIME) as SoundExt[]) {
     const file = path.join(soundsDir(), `${kind}.${ext}`);
@@ -60,6 +62,10 @@ export function findSoundFile(kind: SoundKind): { file: string; ext: SoundExt } 
   return null;
 }
 
+/**
+ * 保存自定义提示音：校验 base64 与 2 MB 上限，按文件头定后缀（同时清掉同类的其他后缀），
+ * 再把文件名写进设置。返回落盘后的设置，前端据此刷新。
+ */
 export function saveNotificationSound(_ctx: DshHostCtx, payload: unknown): SoundSaveResult {
   const kind = soundKindOf(payload);
   const body = asRecord(payload);
@@ -97,6 +103,7 @@ export function saveNotificationSound(_ctx: DshHostCtx, payload: unknown): Sound
   return { kind, name: state.settings.notifications.sounds[kind].name, state: saved };
 }
 
+/** 读提示音：返回 base64 与 MIME；文件或设置缺失时给空串，由前端回落到内置音。 */
 export function readNotificationSound(payload: unknown): SoundReadResult {
   const kind = soundKindOf(payload);
   const found = findSoundFile(kind);
@@ -117,6 +124,7 @@ export function readNotificationSound(payload: unknown): SoundReadResult {
   };
 }
 
+/** 清空自定义提示音：删掉该类型所有后缀的文件，把设置里的文件名置空（回到内置音）。 */
 export function clearNotificationSound(payload: unknown): SoundSaveResult {
   const kind = soundKindOf(payload);
   for (const ext of Object.keys(SOUND_MIME) as SoundExt[]) {
