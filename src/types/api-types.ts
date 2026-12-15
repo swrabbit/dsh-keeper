@@ -14,6 +14,7 @@ export interface ApiErrorBody {
   message: string;
 }
 
+/** 统一响应包：成功取 `value`、失败取 `error`，调用方按 `ok` 收窄。 */
 export type ApiSuccess<T> = { ok: true; value: T };
 export type ApiFailure = { ok: false; error: ApiErrorBody };
 export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
@@ -31,10 +32,12 @@ export interface SettingsPatch {
   autoClean?: Partial<AutoCleanSettings>;
 }
 
+/** saveSettings 的入参：只带改动过的补丁，宿主与现有设置合并。 */
 export interface SaveSettingsPayload {
   settings: SettingsPatch;
 }
 
+/** saveHiddenPanels 的入参：完整的隐藏面板 id 清单。 */
 export interface HiddenPanelsPayload {
   hiddenPanels: string[];
 }

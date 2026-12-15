@@ -25,6 +25,7 @@ export interface ApplyComponents {
   SidebarLauncher: (props: any) => any;
 }
 
+/** 把插件挂到宿主：注册文案与样式、挂隐藏面板规则、注册侧栏与设置页槽位、绑快速跳转键、起通知轮询。 */
 export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   const { MainPanel, SidebarLauncher } = components;
   migrateLegacyStorage();

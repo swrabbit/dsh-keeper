@@ -6,4 +6,5 @@
  */
 import css from './index.css';
 
+/** 整份客户端样式，由 apply 阶段一次性注入 style 标签。 */
 export const CSS = css;
