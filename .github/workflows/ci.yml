@@ -18,6 +18,8 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Typecheck (strict)
+        run: npm run typecheck:strict
       - name: Build
         run: npm run build
       - name: Dist smoke

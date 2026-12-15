@@ -1,0 +1,83 @@
+/**
+ * 插件域契约类型：插件清单行、来源/作用域标记与更新结果。
+ *
+ * 形状取自 `src/host/plugins-inventory.ts` 的清单行构造与 `src/host/plugins-update.ts`
+ * 的更新流程；客户端 `views/plugins/*` 直接消费这些字段，改字段名要同时改两侧。
+ */
+
+/** 插件在组合平面上的作用域：全局宿主加载器或 Agent 预设会话。 */
+export type PluginScope = 'global' | 'session';
+
+/** 行内「来源」徽标的分组键，与 `views/plugins/catalog.ts` 的 `originKeyOf()` 对应。 */
+export type PluginOriginKey = 'builtin' | 'official' | 'local' | 'preset' | 'thirdparty';
+
+/** 兼容性徽标色调。 */
+export type CompatTone = 'on' | 'off' | 'warn' | 'failed';
+
+/** 预设声明；`enabled` 为 `'conditional'` 表示按条件启用。 */
+export interface PluginPresetInfo {
+  id: string;
+  name: string;
+  default?: boolean;
+  enabled?: boolean | 'conditional';
+}
+
+/**
+ * 插件清单的一行。
+ * 大量字段来自宿主的 bundle 元数据，宿主没给就是 null——所以这里保留 null 而不是可选，
+ * 三态（有值 / 明确为空 / 缺失）在界面上表现不同。
+ */
+export interface PluginInventoryItem {
+  entryId: string | null;
+  moduleName: string | null;
+  shortName: string | null;
+  /** 归一化后的模块名（小写、去掉非字母数字），用作 Map 键。 */
+  key: string;
+  enabled: boolean;
+  fiberPhase: string | null;
+  /** 只读原因，例如 `preset-managed`；非空表示不可禁用/卸载。 */
+  readOnlyReason: string | null;
+  patchId: string | null;
+  /** 只在补丁残留的「幽灵行」上出现。 */
+  disabledByProfile?: boolean;
+  version: string | null;
+  official: boolean | null;
+  /** bundle 的可用性来源，例如 `installation`。 */
+  availability: string | null;
+  removable: boolean | null;
+  source: string | null;
+  bundle: string | null;
+  title: string | null;
+  titleZh: string | null;
+  description: string | null;
+  icon: string | null;
+  scopes?: PluginScope[];
+  presets?: PluginPresetInfo[];
+}
+
+/** 清单接口的返回值。`supported:false` 表示当前宿主版本读不到清单。 */
+export interface PluginInventory {
+  supported: boolean;
+  items: PluginInventoryItem[];
+  warning?: string;
+}
+
+/** 单个包的更新检查结果。 */
+export interface PluginUpdateEntry {
+  name: string;
+  current: string | null;
+  latest: string | null;
+  updateAvailable: boolean;
+}
+
+/** 更新进度阶段，客户端据此显示「检查中 / 移除中 / 安装中 / 恢复中」。 */
+export type PluginUpdateStep = 'checking' | 'removing' | 'installing' | 'restoring';
+
+/** 一次更新任务的可轮询状态。 */
+export interface PluginUpdateProgress {
+  requestId: string;
+  step: PluginUpdateStep;
+  done: boolean;
+  ok?: boolean;
+  message?: string;
+}
