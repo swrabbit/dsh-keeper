@@ -5,12 +5,12 @@
  * 靠闭包拿 state 与动作；搬成组件后由 MainPanel 传 props。
  */
 import { React } from '../../core/react.js';
-import { cx, fmtStamp } from '../../core/format.js';
+import { cx, fmtStamp, workspaceName } from '../../core/format.js';
 import { MenuSelect } from '../../ui/primitives.js';
 import { SearchIcon } from '../../ui/icons.js';
 import type { SessionListRow } from './sessions-tab.js';
 
-/** 一条内容命中：宿主返回的字段，只保证 sessionId 是字符串。 */
+/** 一条内容命中：宿主返回的字段，只保证 sessionId 是字符串；role 为 title 表示命中会话标题。 */
 export interface SessionSearchMatch {
   sessionId?: unknown;
   snippet?: string;
@@ -55,7 +55,7 @@ export function searchMetaText(
   session: SessionListRow | null,
   count: number,
 ): string {
-  const workspace = session ? session.workspaceTitle || session.workspaceId || '' : '';
+  const workspace = session ? workspaceName(t, session.workspaceTitle, session.workspaceId) : '';
   const time = session ? fmtStamp(session.updatedAt) : '';
   return t('searchSessionMeta')
     .replace('{workspace}', workspace)
@@ -133,7 +133,7 @@ export function SearchBody(props: SearchBodyDeps) {
     for (const session of sessions) {
       const id = session && session.workspaceId;
       if (!id) continue;
-      if (!map.has(id)) map.set(id, session.workspaceTitle || id);
+      if (!map.has(id)) map.set(id, workspaceName(t, session.workspaceTitle, id));
     }
     return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
   })();
@@ -286,8 +286,16 @@ export function SearchBody(props: SearchBodyDeps) {
                     },
                     React.createElement(
                       'span',
-                      { className: 'role ' + (match.role === 'user' ? 'user' : 'assistant') },
-                      match.role === 'user' ? t('searchRoleUser') : t('searchRoleAssistant'),
+                      {
+                        className:
+                          'role ' +
+                          (match.role === 'title' ? 'title' : match.role === 'user' ? 'user' : 'assistant'),
+                      },
+                      match.role === 'title'
+                        ? t('searchRoleTitle')
+                        : match.role === 'user'
+                          ? t('searchRoleUser')
+                          : t('searchRoleAssistant'),
                     ),
                     React.createElement('span', { className: 'txt' }, highlightSearch(match.snippet, searchQuery)),
                   ),

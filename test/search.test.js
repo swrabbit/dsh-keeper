@@ -29,6 +29,49 @@ function assistantMessage(text, time) {
   return { type: 'assistant/message', time, data: { message: { content: [{ type: 'text', text }] } } };
 }
 
+function titleEvent(title, time) {
+  return { type: 'session/title', time, data: { title, messageSeqs: [], source: { kind: 'user' } } };
+}
+
+test('matches the session title even when the body never repeats it', async () => {
+  const ctx = ctxWith({
+    'session-aaaa': [titleEvent('鸿蒙7应用开发图标制作', 9), assistantMessage('图标已导出', 10)],
+  });
+  const result = await searchSessions(ctx, { query: '鸿蒙', sessionIds: ['session-aaaa'] });
+  assert.equal(result.matches.length, 1);
+  assert.equal(result.matches[0].role, 'title');
+  assert.equal(result.matches[0].snippet, '鸿蒙7应用开发图标制作');
+  assert.equal(result.matches[0].at, 9);
+});
+
+test('reports the title hit before body hits of the same session', async () => {
+  const ctx = ctxWith({
+    'session-aaaa': [userMessage('鸿蒙 的图标要重做', 1), titleEvent('鸿蒙7应用开发图标制作', 9)],
+  });
+  const result = await searchSessions(ctx, { query: '鸿蒙', sessionIds: ['session-aaaa'] });
+  assert.deepEqual(result.matches.map((match) => match.role), ['title', 'user']);
+});
+
+test('uses the last title event when a session was renamed', async () => {
+  const ctx = ctxWith({
+    'session-aaaa': [titleEvent('鸿蒙 草稿', 1), titleEvent('图标制作', 5), assistantMessage('好', 6)],
+  });
+  const result = await searchSessions(ctx, { query: '鸿蒙', sessionIds: ['session-aaaa'] });
+  assert.equal(result.matches.length, 0);
+});
+
+test('roles=user skips title hits', async () => {
+  const ctx = ctxWith({
+    'session-aaaa': [titleEvent('鸿蒙7应用开发图标制作', 9), assistantMessage('图标已导出', 10)],
+  });
+  const result = await searchSessions(ctx, {
+    query: '鸿蒙',
+    roles: 'user',
+    sessionIds: ['session-aaaa'],
+  });
+  assert.equal(result.matches.length, 0);
+});
+
 test('matches user and assistant text and returns snippets', async () => {
   const ctx = ctxWith({
     'session-aaaa': [

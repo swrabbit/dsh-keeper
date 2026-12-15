@@ -55,7 +55,7 @@ import { BootstrapSkeleton } from '../ui/skeleton.js';
 import { showActionNote } from '../ui/action-notes.js';
 
 import { computeSessionStats } from '../core/stats.js';
-import { asRecord } from '../core/format.js';
+import { asRecord, workspaceName } from '../core/format.js';
 import type { BootstrapWorkspace } from '../../types/api-types.js';
 import type { TrashEntry } from '../../types/session.js';
 import type { UpdateCacheValue } from '../state/prefs.js';
@@ -656,15 +656,11 @@ export function MainPanel(props: MainPanelProps) {
     const list = Array.isArray(boot?.workspaces) ? boot.workspaces : [];
     const seen = new Set();
     const out = [];
-    const language = String((bridge && bridge.getLocaleId && bridge.getLocaleId()) || '').toLowerCase();
-    const chinese = language.indexOf('zh') === 0;
     for (const workspace of list) {
       const id = String(workspace?.id ?? '');
       if (!id || seen.has(id)) continue;
       seen.add(id);
-      const title = String(workspace?.title || id);
-      const label = title === 'default-workspace' && chinese ? t('defaultWorkspace') : title;
-      out.push({ id, label });
+      out.push({ id, label: workspaceName(t, workspace?.title, id) });
     }
     return out;
   }, [boot, t]);

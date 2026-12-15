@@ -117,6 +117,11 @@ export function loadMergeExport() {
   return new Function(`${code}\nreturn { mergeExportBodies };`)();
 }
 
+export function loadWorkspaceName() {
+  const code = extractFunction(clientSrc, 'workspaceName');
+  return new Function(`${code}\nreturn workspaceName;`)();
+}
+
 export function loadSearchSessions() {
   const code = [
     extractConst(hostSrc, 'SEARCH_MAX_RESULTS'),

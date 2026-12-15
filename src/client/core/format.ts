@@ -34,6 +34,17 @@ export function resolveLabel(option: unknown, t: unknown, locale: unknown): stri
 export function cssAttr(value: unknown): string {
   return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
+/**
+ * 工作区显示名：宿主给内置默认工作区的标题是 `default-workspace`，
+ * 界面上统一换成本地化名称，避免同一个工作区在不同页面中文、英文各显示一套。
+ */
+export function workspaceName(t: (key: string) => string, title: unknown, fallback: unknown = ''): string {
+  const value = typeof title === 'string' ? title.trim() : '';
+  if (value === 'default-workspace') return t('defaultWorkspace');
+  if (value) return value;
+  const alt = typeof fallback === 'string' ? fallback.trim() : '';
+  return alt === 'default-workspace' ? t('defaultWorkspace') : alt;
+}
 export function fmtBytes(bytes: unknown): string {
   const n = Number(bytes) || 0;
   if (n < 1024) return `${n} B`;

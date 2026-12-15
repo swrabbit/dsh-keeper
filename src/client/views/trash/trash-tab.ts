@@ -4,7 +4,7 @@
  * 原先是 MainPanel 内部的 renderTrashTab，靠闭包拿 state 与动作；搬成组件后由 MainPanel 传 props。
  */
 import { React } from '../../core/react.js';
-import { cx, fmtBytes, fmtStamp, fmtWhen } from '../../core/format.js';
+import { cx, fmtBytes, fmtStamp, fmtWhen, workspaceName } from '../../core/format.js';
 import { TrashEmptyIcon } from '../../ui/icons.js';
 import type { TrashEntry } from '../../../types/session.js';
 
@@ -89,7 +89,11 @@ export function TrashTab(props: TrashTabDeps) {
                 React.createElement(
                   'span',
                   { className: 'ss-rowmeta' },
-                  React.createElement('span', null, entry.workspaceTitle || t('unknownWorkspace')),
+                  React.createElement(
+                    'span',
+                    null,
+                    workspaceName(t, entry.workspaceTitle, entry.workspaceTitle ? '' : t('unknownWorkspace')),
+                  ),
                   React.createElement('span', { title: fmtStamp(entry.deletedAt) }, t('deletedAt').replace('{time}', fmtWhen(entry.deletedAt))),
                   React.createElement('span', null, fmtBytes(entry.sizeBytes)),
                   entry.wasArchived ? React.createElement('span', { className: 'ss-badge archived' }, t('archived')) : null,

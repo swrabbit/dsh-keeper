@@ -3,7 +3,7 @@
  *
  * 只搬结构与交互，状态和动作仍由主面板持有，通过 props 传入。
  */
-import { asRecord, fmtWhen } from '../../core/format.js';
+import { asRecord, fmtWhen, workspaceName } from '../../core/format.js';
 import { React } from '../../core/react.js';
 import { writeUiPrefs } from '../../state/prefs.js';
 import type { Bootstrap, BootstrapWorkspace } from '../../../types/api-types.js';
@@ -61,10 +61,10 @@ export interface NotifyTabProps {
   uploadNotifySound(group: SoundKind, file: File | undefined): void;
 }
 
-/** 工作区显示名：宿主快照里标题字段随版本变过，取到哪个用哪个。 */
-function notifyWorkspaceLabel(workspace: BootstrapWorkspace): string {
+/** 工作区显示名：宿主快照里标题字段随版本变过，取到哪个用哪个；默认工作区按界面语言本地化。 */
+function notifyWorkspaceLabel(t: (key: string) => string, workspace: BootstrapWorkspace): string {
   const row = asRecord(workspace);
-  return String(row.title || row.name || row.id || '');
+  return workspaceName(t, row.title || row.name, row.id || '');
 }
 
 export function NotifyTab(props: NotifyTabProps) {
@@ -449,7 +449,9 @@ export function NotifyTab(props: NotifyTabProps) {
                     { className: 'ss-notifylogtitle' },
                     item.title || item.sessionId || '',
                   ),
-                  item.workspace ? React.createElement('span', { className: 'ss-notifylogws' }, item.workspace) : null,
+                  item.workspace
+                    ? React.createElement('span', { className: 'ss-notifylogws' }, workspaceName(t, item.workspace))
+                    : null,
                   item.summary ? React.createElement('span', { className: 'ss-notifylogsum' }, item.summary) : null,
                 ),
                 item.muted ? React.createElement('span', { className: 'ss-badge ss-notifylogmuted' }, t('notifyMutedTag')) : null,
@@ -753,7 +755,7 @@ export function NotifyTab(props: NotifyTabProps) {
                     updateNotify({ mutedWorkspaces: [...set] });
                   },
                 }),
-                notifyWorkspaceLabel(workspace),
+                notifyWorkspaceLabel(t, workspace),
               ),
             ),
           ),

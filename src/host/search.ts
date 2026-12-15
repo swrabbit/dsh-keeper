@@ -5,10 +5,11 @@ import { messageText, readEventsViaPersistence } from './sessions-read.js';
 import { SEARCH_BUDGET_MS, SEARCH_CONCURRENCY, SEARCH_MAX_RESULTS, SEARCH_PER_SESSION } from './constants.js';
 import { asRecord, assertSessionId } from './state.js';
 
-/** 一条命中：会话、角色、片段与事件时间。 */
+/** 一条命中：会话、来源（标题或某一侧消息）、片段与事件时间。 */
 export interface SearchMatch {
   sessionId: string;
-  role: 'user' | 'assistant';
+  /** title = 命中会话标题本身，不占正文配额，也不受「仅用户消息」约束之外的过滤。 */
+  role: 'user' | 'assistant' | 'title';
   snippet: string;
   at: number;
 }
@@ -24,6 +25,8 @@ export interface SearchSessionsResult {
  * Search conversation bodies on demand. No index is kept: each requested
  * session is decoded through the persistence seam, message text is matched
  * case-insensitively, and at most a few snippets per session are returned.
+ * The session title is matched as well and reported first, so that a session
+ * named after the keyword is found even when its body never repeats it.
  * The client owns the session catalog and joins titles/workspaces afterwards.
  */
 export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise<SearchSessionsResult> {
@@ -66,6 +69,26 @@ export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise
         events = await readEventsViaPersistence(ctx, id);
       } catch {
         continue;
+      }
+      /* 标题也参与匹配：取改名后的最后一次标题，命中就排在正文结果之前，且不占正文配额。 */
+      if (roles === 'all') {
+        let title = '';
+        let titleAt = 0;
+        for (const event of events) {
+          const row = asRecord(event);
+          if (row.type !== 'session/title') continue;
+          const value = String(asRecord(row.data).title ?? '').trim();
+          if (!value) continue;
+          title = value;
+          titleAt = Number(row.time) || 0;
+        }
+        if (title && title.toLowerCase().includes(needle)) {
+          matches.push({ sessionId: id, role: 'title', snippet: title, at: titleAt });
+          if (matches.length >= SEARCH_MAX_RESULTS) {
+            truncated = true;
+            return;
+          }
+        }
       }
       let found = 0;
       for (const event of events) {

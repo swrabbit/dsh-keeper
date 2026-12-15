@@ -5,6 +5,7 @@
  * 已拆到 quick-jump-model.ts，这里只保留 DOM 结构与键盘交互。
  */
 import { formatShortcutKeys } from '../../core/shortcut.js';
+import { workspaceName } from '../../core/format.js';
 import { clearNotifyLog } from '../notify/notify-policy.js';
 import { loadBootstrap } from '../../state/bridge.js';
 import type { KeeperBridge } from '../../state/bridge.js';
@@ -372,7 +373,9 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
               const session = titleById.get(sessionId);
               const role = match?.role === 'user'
                 ? t('quickJumpRoleUser')
-                : t('quickJumpRoleAssistant');
+                : match?.role === 'title'
+                  ? t('quickJumpRoleTitle')
+                  : t('quickJumpRoleAssistant');
               return {
                 kind: 'content',
                 id: `content:${sessionId}:${index}`,
@@ -450,7 +453,10 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     item.append(kind, label);
     if (row.kind === 'content' && row.role) {
       const role = document.createElement('span');
-      role.className = `ss-qj-role ${row.role === '用户' ? 'user' : 'assistant'}`;
+      const userLabel = t('quickJumpRoleUser');
+      const titleLabel = t('quickJumpRoleTitle');
+      const tone = row.role === userLabel ? 'user' : row.role === titleLabel ? 'title' : 'assistant';
+      role.className = `ss-qj-role ${tone}`;
       role.textContent = row.role;
       item.append(role);
     }
@@ -458,13 +464,13 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     if (row.kind === 'session') {
       if (row.archived) metaParts.push(t('quickJumpArchived'));
       if (row.parentSession) metaParts.push(t('quickJumpSubagent'));
-      if (row.workspaceTitle) metaParts.push(row.workspaceTitle);
+      if (row.workspaceTitle) metaParts.push(workspaceName(t, row.workspaceTitle));
     } else if (row.kind === 'content') {
       if (row.title) metaParts.push(row.title);
-      if (row.workspaceTitle) metaParts.push(row.workspaceTitle);
+      if (row.workspaceTitle) metaParts.push(workspaceName(t, row.workspaceTitle));
     } else if (row.kind === 'trash') {
       metaParts.push(t('quickJumpGroupTrash'));
-      if (row.workspaceTitle) metaParts.push(row.workspaceTitle);
+      if (row.workspaceTitle) metaParts.push(workspaceName(t, row.workspaceTitle));
     } else if (row.kind === 'plugin') {
       metaParts.push(row.registrant || row.panelId);
     }
@@ -737,7 +743,21 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     panel.setAttribute('aria-label', t('quickJumpTitle'));
     const head = document.createElement('div');
     head.className = 'ss-qj-head';
-    head.textContent = t('quickJumpTitle');
+    const headTitle = document.createElement('span');
+    headTitle.className = 'ss-qj-headtitle';
+    headTitle.textContent = t('quickJumpTitle');
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ss-qj-close';
+    closeBtn.title = t('close');
+    closeBtn.setAttribute('aria-label', t('close'));
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    });
+    head.append(headTitle, closeBtn);
     const field = document.createElement('input');
     field.className = 'ss-qj-input';
     field.type = 'text';

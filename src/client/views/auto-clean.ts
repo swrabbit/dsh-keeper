@@ -1,7 +1,7 @@
 /**
  * 自动整理预览对话框：候选列表、逐项勾选、范围摘要与执行。
  */
-import { fmtBytes, fmtWhen } from '../core/format.js';
+import { fmtBytes, fmtWhen, workspaceName } from '../core/format.js';
 import { React } from '../core/react.js';
 import { AlertIcon, CheckCircleIcon } from '../ui/icons.js';
 import { Switch } from '../ui/primitives.js';
@@ -163,6 +163,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
         max: safeMax,
         step: safeStep,
         value: Number.isFinite(value) ? value : 0,
+        disabled: !draft.enabled,
         onChange: (event: { target: { value: string } }) => onChange(event.target.value === '' ? 0 : Number(event.target.value)),
       }),
       React.createElement(
@@ -173,6 +174,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
           tabIndex: -1,
           className: 'ss-acarrow ss-acarrowup',
           'aria-label': t('autoCleanIncrease'),
+          disabled: !draft.enabled,
           onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
           onClick: () => bump(safeStep),
         }),
@@ -181,6 +183,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
           tabIndex: -1,
           className: 'ss-acarrow ss-acarrowdown',
           'aria-label': t('autoCleanDecrease'),
+          disabled: !draft.enabled,
           onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
           onClick: () => bump(-safeStep),
         }),
@@ -201,6 +204,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
         type: 'radio',
         name: 'auto-clean-action',
         checked: draft.action === id,
+        disabled: !draft.enabled,
         onChange: () => onPatch({ action: id }),
       }),
       label,
@@ -213,6 +217,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
       React.createElement('input', {
         type: 'checkbox',
         checked: draft.excludedWorkspaces.includes(workspace.id),
+        disabled: !draft.enabled,
         onChange: (event: { target: { checked: boolean } }) => {
           const set = new Set(draft.excludedWorkspaces);
           if (event.target.checked) set.add(workspace.id);
@@ -262,7 +267,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
     React.createElement('div', { className: 'ss-ac-divider', 'aria-hidden': true }),
     React.createElement(
       'div',
-      { className: 'ss-ac-rulegrid', inert: draft.enabled ? undefined : '' },
+      { className: 'ss-ac-rulegrid', 'aria-disabled': draft.enabled ? undefined : true },
       ruleCell(
         t('autoCleanIdleLabel'),
         t('autoCleanIdleHint'),
@@ -279,6 +284,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
         React.createElement(Switch, {
           checked: draft.includeBlank,
           label: t('autoCleanBlankLabel'),
+          disabled: !draft.enabled,
           onChange: (value: boolean) => onPatch({ includeBlank: value }),
         }),
       ),
@@ -329,6 +335,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
                   {
                     type: 'button',
                     className: 'ss-ac-linkbtn',
+                    disabled: !draft.enabled,
                     onClick: () => setAllExcluded(excludedCount < workspaces.length),
                   },
                   excludedCount >= workspaces.length && workspaces.length > 0
@@ -338,7 +345,12 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
               : null,
             React.createElement(
               'button',
-              { type: 'button', className: 'ss-btn tiny quiet', onClick: () => setExcludeOpen((value: boolean) => !value) },
+              {
+                type: 'button',
+                className: 'ss-btn tiny quiet',
+                disabled: !draft.enabled,
+                onClick: () => setExcludeOpen((value: boolean) => !value),
+              },
               excludeOpen ? t('autoCleanCollapse') : t('autoCleanExpand'),
             ),
           ),
@@ -511,7 +523,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
         React.createElement(
           'span',
           { className: 'ss-acitemmeta' },
-          React.createElement('span', null, item.workspaceLabel || item.workspaceTitle || ''),
+          React.createElement('span', null, workspaceName(t, item.workspaceLabel, item.workspaceTitle)),
           React.createElement('span', null, fmtBytes(Number(item.sizeBytes) || 0)),
           React.createElement('span', null, fmtWhen(item.updatedAt)),
         ),

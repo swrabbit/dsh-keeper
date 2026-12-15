@@ -4,7 +4,7 @@
  * 原先是 MainPanel 内部的 renderStatsTab，靠闭包拿 state 与筛选动作；搬成组件后由 MainPanel 传 props。
  */
 import { React } from '../../core/react.js';
-import { cx, fmtBytes, fmtWhen } from '../../core/format.js';
+import { cx, fmtBytes, fmtWhen, workspaceName } from '../../core/format.js';
 import { MenuSelect } from '../../ui/primitives.js';
 import type { SessionListRow } from '../sessions/sessions-tab.js';
 
@@ -56,7 +56,7 @@ export function StatsTab(props: StatsTabDeps) {
     const id = String(session.workspaceId || '');
     if (!id || seenWorkspaces.has(id)) continue;
     seenWorkspaces.add(id);
-    workspaceOptions.push({ id, title: session.workspaceTitle || id });
+    workspaceOptions.push({ id, title: workspaceName(t, session.workspaceTitle, id) });
   }
   workspaceOptions.sort((a, b) => String(a.title).localeCompare(String(b.title)));
   const metricValue = (session: SessionListRow) =>
@@ -93,7 +93,7 @@ export function StatsTab(props: StatsTabDeps) {
                 React.createElement(
                   'div',
                   { className: 'ss-stats-topmeta' },
-                  `${session.workspaceTitle || session.workspaceId || ''} · ${fmtBytes(Number(session.sizeBytes) || 0)} · ${Number(session.messageCount) || 0} ${t('statsColMessages')}`,
+                  `${workspaceName(t, session.workspaceTitle, session.workspaceId)} · ${fmtBytes(Number(session.sizeBytes) || 0)} · ${Number(session.messageCount) || 0} ${t('statsColMessages')}`,
                 ),
                 React.createElement(
                   'div',
@@ -146,7 +146,7 @@ export function StatsTab(props: StatsTabDeps) {
                   React.createElement(
                     'tr',
                     { key: row.id || row.title },
-                    React.createElement('td', null, row.title || row.id || '—'),
+                    React.createElement('td', null, workspaceName(t, row.title, row.id) || '—'),
                     React.createElement('td', null, String(row.total)),
                     React.createElement('td', null, String(row.running)),
                     React.createElement('td', null, fmtBytes(row.size)),

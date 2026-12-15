@@ -4,6 +4,7 @@
  * 原先是 MainPanel 内的一组闭包函数（依赖分组节点 ref 与三个分组集合），
  * 搬成工厂后由 MainPanel 传入 deps 并解构返回值；动画时长沿用 sessions-tab 的 GROUP_ANIM_MS。
  */
+import { workspaceName } from '../core/format.js';
 
 /** 三个分组集合的 setter 都只接受「上一个集合 → 下一个集合」，与 React 的 dispatch 兼容。 */
 export type GroupSetUpdater = (updater: (previous: Set<string>) => Set<string>) => void;
@@ -49,18 +50,13 @@ export function createGroupCollapse(deps: GroupCollapseDeps) {
 
   const groupKeyOf = (group: CollapseGroupLike) => String(group.id || group.title || '');
 
-  // The built-in default workspace is titled "default-workspace" by the host;
-  // in the Chinese UI show its localized name and keep the raw title on hover.
+  // 内置默认工作区在宿主里叫 "default-workspace"，界面上统一显示成当前语言的名称。
   const isChineseUi = () => {
     const language = String((bridge && bridge.getLocaleId && bridge.getLocaleId()) || '').toLowerCase();
     return language.indexOf('zh') === 0;
   };
 
-  const workspaceDisplayName = (group: CollapseGroupLike) => {
-    const title = String((group && group.title) || '');
-    if (title === 'default-workspace' && isChineseUi()) return t('defaultWorkspace');
-    return title;
-  };
+  const workspaceDisplayName = (group: CollapseGroupLike) => workspaceName(t, group && group.title);
 
   const toggleGroupPath = (key: string) => {
     setVisiblePaths((prev) => {
