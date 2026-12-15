@@ -4,10 +4,50 @@
  *
  * 原先是 MainPanel 内约 110 行闭包；草稿与勾选状态仍由外壳持有，这里只收 deps 返回动作。
  */
+import { asRecord } from '../core/format.js';
 import { buildAutoCleanCandidates, normalizeAutoCleanSettings } from '../views/auto-clean-policy.js';
 import { appendNotifyLog, readNotifyLog } from '../views/notify/notify-policy.js';
+import type { AutoCleanCandidate } from '../views/auto-clean-policy.js';
+import type { Bootstrap } from '../../types/api-types.js';
+import type { SessionInfo } from '../../types/session.js';
+import type { AutoCleanSettings } from '../../types/state.js';
 
-export function createAutoCleanActions(deps) {
+/** 自动整理结果（写进弹窗，只有已处理条数与逐条错误）。 */
+export interface AutoCleanRunResult {
+  done: number;
+  errors: Array<{ sessionId?: unknown; title?: string }>;
+}
+
+export type AutoCleanDraftSetter = (
+  value: AutoCleanSettings | null | ((current: AutoCleanSettings | null) => AutoCleanSettings),
+) => void;
+
+export type AutoCleanSelectionSetter = (value: Set<string> | ((current: Set<string>) => Set<string>)) => void;
+
+export interface AutoCleanActionsDeps {
+  t: (key: string) => string;
+  bridge: { api(method: string, payload?: unknown): Promise<any> };
+  sessions: SessionInfo[];
+  settings: { autoClean?: unknown };
+  activeSessionId: string | null | undefined;
+  autoCleanDraft: AutoCleanSettings | null;
+  autoCleanPreview: AutoCleanCandidate[];
+  autoCleanSelected: Set<string>;
+  autoCleanBusy: boolean;
+  notifySettings: { recordEnabled?: boolean; historyDays?: number };
+  setBoot: (updater: (current: Bootstrap | null) => Bootstrap | null) => void;
+  setAutoCleanDraft: AutoCleanDraftSetter;
+  setAutoCleanSelected: AutoCleanSelectionSetter;
+  setAutoCleanResult: (value: AutoCleanRunResult | null) => void;
+  setAutoCleanOpen: (value: boolean) => void;
+  setAutoCleanBusy: (value: boolean) => void;
+  setNotifyLog: (rows: Array<Record<string, unknown>>) => void;
+  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
+  showActionNote: (target: unknown, text: unknown, danger?: boolean) => void;
+  refresh: () => void;
+}
+
+export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
   const {
     t,
     bridge,
@@ -32,14 +72,14 @@ export function createAutoCleanActions(deps) {
   } = deps;
 
   // 规则修改即时保存到 host 的 state.json（与设置页一致，跨浏览器生效）。
-  const saveAutoClean = async (patch) => {
+  const saveAutoClean = async (patch: Partial<AutoCleanSettings>) => {
     try {
       const value = await bridge.api('saveSettings', { settings: { autoClean: patch } });
       if (value?.state?.settings) {
         setBoot((current) => (current ? { ...current, state: value.state } : current));
       }
     } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
     }
   };
 
@@ -54,7 +94,7 @@ export function createAutoCleanActions(deps) {
     setAutoCleanOpen(true);
   };
 
-  const patchAutoClean = (patch) => {
+  const patchAutoClean = (patch: Partial<AutoCleanSettings>) => {
     setAutoCleanDraft((current) => {
       const base = current || normalizeAutoCleanSettings(settings.autoClean);
       const next = {
@@ -68,7 +108,7 @@ export function createAutoCleanActions(deps) {
     });
   };
 
-  const toggleAutoCleanItem = (id) => {
+  const toggleAutoCleanItem = (id: string) => {
     setAutoCleanSelected((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -96,7 +136,7 @@ export function createAutoCleanActions(deps) {
       const value = await bridge.api('deleteSessions', { sessionIds: rows.map((row) => row.id), mode });
       const doneRows = Array.isArray(value?.done) ? value.done : [];
       const done = doneRows.length;
-      const errors = (Array.isArray(value?.errors) ? value.errors : []).map((error) => {
+      const errors = (Array.isArray(value?.errors) ? value.errors : []).map((error: Record<string, unknown>) => {
         const row = rows.find((item) => item.id === error.sessionId);
         return { ...error, title: row ? row.title : '' };
       });
@@ -132,7 +172,7 @@ export function createAutoCleanActions(deps) {
       }
       refresh();
     } catch (error) {
-      showActionNote(null, error?.message || String(error), true);
+      showActionNote(null, String(asRecord(error).message ?? '') || String(error), true);
     } finally {
       setAutoCleanBusy(false);
     }

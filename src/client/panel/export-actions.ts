@@ -5,9 +5,14 @@
  * exportStatsCsv 等），依赖 state 与动作；搬成工厂后由 MainPanel 传入 deps 并解构返回值。
  */
 import { mergeExportBodies } from '../views/export-merge.js';
-import { fmtStamp } from '../core/format.js';
+import { asRecord, fmtStamp } from '../core/format.js';
+import type { ExportFormatRow } from '../ui/dialogs.js';
+import type { SessionListRow } from '../views/sessions/sessions-tab.js';
+import type { Bootstrap } from '../../types/api-types.js';
+import type { KeeperState } from '../../types/state.js';
+import type { StatsSessionLike } from '../core/stats.js';
 
-export const EXPORT_FORMATS = [
+export const EXPORT_FORMATS: ExportFormatRow[] = [
   { id: 'md', labelKey: 'exportFormatMd', hintKey: 'exportFormatMdHint' },
   { id: 'txt', labelKey: 'exportFormatTxt', hintKey: 'exportFormatTxtHint' },
   { id: 'html', labelKey: 'exportFormatHtml', hintKey: 'exportFormatHtmlHint' },
@@ -15,10 +20,40 @@ export const EXPORT_FORMATS = [
   { id: 'zstd', labelKey: 'exportFormatZstd', hintKey: 'exportFormatZstdHint' },
 ];
 
-export const MERGE_EXPORT_FORMATS = ['md', 'txt', 'jsonl'];
+export const MERGE_EXPORT_FORMATS: string[] = ['md', 'txt', 'jsonl'];
+
+/** 状态摘要只需要三个布尔位。 */
+export interface StatsStatusSessionLike {
+  running?: unknown;
+  archived?: unknown;
+  blank?: unknown;
+}
+
+export interface ExportActionsDeps {
+  t: (key: string) => string;
+  bridge: {
+    api(method: string, payload?: unknown): Promise<any>;
+    download(fileName: string, content: unknown, mime: string): Promise<boolean>;
+  };
+  boot: Bootstrap | null;
+  sessions: SessionListRow[];
+  selected: Set<string>;
+  exportAnchorRef: { current: HTMLElement | null };
+  exportFormat: string;
+  exportTarget: SessionListRow | null;
+  exportMerge: SessionListRow[] | null;
+  setExportTarget: (value: SessionListRow | null) => void;
+  setExportFormat: (value: string) => void;
+  setExportMerge: (value: SessionListRow[] | null) => void;
+  setBusy: (value: boolean) => void;
+  setToast: (value: { text: string }) => void;
+  setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
+  notifyNote: (target: unknown, text: unknown, tone?: unknown) => void;
+  stats: { filtered: StatsSessionLike[] };
+}
 
 /** 会话状态摘要文案（统计表与 CSV 共用）。 */
-export function statsStatusText(t, session) {
+export function statsStatusText(t: (key: string) => string, session: StatsStatusSessionLike) {
   return (
     [
       session.running ? t('running') : '',
@@ -30,7 +65,7 @@ export function statsStatusText(t, session) {
   );
 }
 
-export function createExportActions(deps) {
+export function createExportActions(deps: ExportActionsDeps) {
   const {
     t,
     bridge,
@@ -53,19 +88,18 @@ export function createExportActions(deps) {
 
   const mergeExportFormats = () => EXPORT_FORMATS.filter((item) => MERGE_EXPORT_FORMATS.includes(item.id));
 
-  const defaultExportFormat = () => {
-    const settings = boot && boot.state && boot.state.settings ? boot.state.settings : {};
-    return EXPORT_FORMATS.some((item) => item.id === settings.defaultExportFormat)
-      ? settings.defaultExportFormat
-      : 'md';
+  const defaultExportFormat = (): string => {
+    const settings = boot && boot.state ? boot.state.settings : null;
+    const preferred = settings ? String(settings.defaultExportFormat || '') : '';
+    return EXPORT_FORMATS.some((item) => item.id === preferred) ? preferred : 'md';
   };
 
-  const exportExtension = (format) => (format === 'zstd' ? 'jsonl.zstd' : format);
+  const exportExtension = (format: string) => (format === 'zstd' ? 'jsonl.zstd' : format);
 
-  const exportFileNameFor = (session, format) => {
+  const exportFileNameFor = (session: SessionListRow | null | undefined, format: string) => {
     const ms = session && typeof session.updatedAt === 'number' ? session.updatedAt : Date.now();
     const date = new Date(ms);
-    const pad = (value) => String(value).padStart(2, '0');
+    const pad = (value: number) => String(value).padStart(2, '0');
     const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const safe = String((session && session.title) || '')
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
@@ -79,11 +113,11 @@ export function createExportActions(deps) {
   // The host advertises the formats it can render. A host that predates this
   // menu returns no list, so the client refuses to open the dialog instead of
   // downloading a file whose name and body disagree.
-  const hostExportFormats = () => (boot && Array.isArray(boot.exportFormats) ? boot.exportFormats : []);
+  const hostExportFormats = (): string[] => (boot && Array.isArray(boot.exportFormats) ? boot.exportFormats : []);
   const hostExportReady = () => hostExportFormats().length > 0;
 
-  const openExport = (session, event) => {
-    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
+  const openExport = (session: SessionListRow | null, event: { currentTarget?: unknown } | null) => {
+    exportAnchorRef.current = event && event.currentTarget ? (event.currentTarget as HTMLElement) : null;
     if (!hostExportReady()) {
       notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
       return;
@@ -112,14 +146,14 @@ export function createExportActions(deps) {
               settings: {
                 ...(previous.state && previous.state.settings ? previous.state.settings : {}),
                 defaultExportFormat: exportFormat,
-              },
+              } as KeeperState['settings'],
             },
           }
         : previous));
       const option = EXPORT_FORMATS.find((item) => item.id === exportFormat);
       setToast({ text: t('exportDefaultSaved').replace('{name}', option ? t(option.labelKey) : exportFormat) });
     } catch (error) {
-      setToast({ text: error?.message || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
     } finally {
       setBusy(false);
     }
@@ -153,22 +187,22 @@ export function createExportActions(deps) {
       setExportTarget(null);
       notifyNote(exportAnchorRef.current, t('exportDone'), 'success');
     } catch (error) {
-      notifyNote(exportAnchorRef.current, error?.message || String(error), 'error');
+      notifyNote(exportAnchorRef.current, String(asRecord(error).message ?? '') || String(error), 'error');
     } finally {
       setBusy(false);
     }
   };
 
-  const mergeExportFileName = (format) => {
+  const mergeExportFileName = (format: string) => {
     const now = new Date();
-    const pad = (value) => String(value).padStart(2, '0');
+    const pad = (value: number) => String(value).padStart(2, '0');
     const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const count = exportMerge ? exportMerge.length : 0;
     return `${day}_dsh-keeper_merge_${count}.${exportExtension(format)}`;
   };
 
-  const openMergeExport = (event) => {
-    exportAnchorRef.current = event && event.currentTarget ? event.currentTarget : null;
+  const openMergeExport = (event: { currentTarget?: unknown } | null) => {
+    exportAnchorRef.current = event && event.currentTarget ? (event.currentTarget as HTMLElement) : null;
     if (!hostExportReady()) {
       notifyNote(exportAnchorRef.current, t('exportHostRestart'), 'warning');
       return;
@@ -185,8 +219,8 @@ export function createExportActions(deps) {
     const items = exportMerge;
     if (!items || items.length === 0) return;
     setBusy(true);
-    const bodies = [];
-    const labels = [];
+    const bodies: unknown[] = [];
+    const labels: string[] = [];
     let failed = 0;
     for (const session of items) {
       try {
@@ -230,11 +264,11 @@ export function createExportActions(deps) {
 
   const exportStatsCsv = () => {
     try {
-      const cell = (value) => {
+      const cell = (value: unknown) => {
         const text = String(value ?? '');
         return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
       };
-      const rows = [
+      const rows: unknown[][] = [
         [
           t('statsSessionColumn'),
           t('statsColWorkspace'),

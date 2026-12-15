@@ -6,8 +6,52 @@
  * 因而 useMemo/useEffect 依然留在外壳，调用顺序不变。
  */
 import { DRAWER_DEFAULT_WIDTH, DRAWER_MAX_WIDTH, DRAWER_MIN_WIDTH, clampDrawerWidth, writeUiPrefs } from '../state/prefs.js';
+import type { DrawerRect, DrawerTipState } from './panel-drawers.js';
+import type { SessionListRow } from '../views/sessions/sessions-tab.js';
 
-export function createDrawerActions(deps) {
+export interface DrawerActionsDeps {
+  t: (key: string) => string;
+  bridge: { api(method: string, payload?: unknown): Promise<any> };
+  sessions: SessionListRow[];
+  paneRef: { current: HTMLElement | null };
+  searchRect: DrawerRect | null;
+  statsRect: DrawerRect | null;
+  searchOpen: boolean;
+  statsOpen: boolean;
+  searchClosing: boolean;
+  statsClosing: boolean;
+  setSearchOpen: (value: boolean) => void;
+  setStatsOpen: (value: boolean) => void;
+  setSearchClosing: (value: boolean) => void;
+  setStatsClosing: (value: boolean) => void;
+  setSearchRect: (value: DrawerRect | null) => void;
+  setStatsRect: (value: DrawerRect | null) => void;
+  searchCloseTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  statsCloseTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  searchBtnRef: { current: HTMLElement | null };
+  statsBtnRef: { current: HTMLElement | null };
+  drawerWidth: number;
+  setDrawerWidth: (value: number) => void;
+  drawerTip: DrawerTipState | null;
+  setDrawerTip: (value: DrawerTipState | null) => void;
+  drawerTipTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  drawerTipPosRef: { current: DrawerTipState };
+  searchQuery: string;
+  searchWorkspace: string;
+  searchDays: number;
+  searchRoles: string;
+  searchSigRef: { current: string };
+  searchAbortRef: { current: number };
+  searchBusy: boolean;
+  setSearchTouched: (value: boolean) => void;
+  setSearchMatches: (value: unknown[]) => void;
+  setSearchScanned: (value: number) => void;
+  setSearchTruncated: (value: boolean) => void;
+  setSearchBusy: (value: boolean) => void;
+  setToast: (value: { text: string }) => void;
+}
+
+export function createDrawerActions(deps: DrawerActionsDeps) {
   const {
     t,
     bridge,
@@ -58,7 +102,7 @@ export function createDrawerActions(deps) {
   };
 
   // 关闭后把焦点交回触发按钮，并临时静音该按钮的 Tip，避免刚关就冒出气泡。
-  const focusAfterClose = (node) => {
+  const focusAfterClose = (node: HTMLElement | null | undefined) => {
     if (!node || typeof node.focus !== 'function') return;
     node.dataset.tipSilent = 'true';
     node.focus();
@@ -182,7 +226,7 @@ export function createDrawerActions(deps) {
     setSearchBusy(false);
   };
 
-  const applyDrawerWidth = (width) => {
+  const applyDrawerWidth = (width: number) => {
     const next = Math.max(DRAWER_MIN_WIDTH, Math.round(width));
     if (next === drawerWidth) return;
     setDrawerWidth(next);
@@ -194,19 +238,19 @@ export function createDrawerActions(deps) {
     writeUiPrefs({ drawerWidth: DRAWER_DEFAULT_WIDTH });
   };
 
-  const startDrawerResize = (event, rect) => {
+  const startDrawerResize = (event: PointerEvent, rect: DrawerRect | null) => {
     if (!rect) return;
     event.preventDefault();
     const startX = event.clientX;
     const startWidth = clampDrawerWidth(drawerWidth, rect.width);
-    const aside = event.currentTarget.parentElement;
+    const aside = (event.currentTarget as HTMLElement | null)?.parentElement;
     let live = startWidth;
     try {
-      event.currentTarget.setPointerCapture(event.pointerId);
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
     } catch (error) {
       /* pointer capture is best effort */
     }
-    const move = (moveEvent) => {
+    const move = (moveEvent: PointerEvent) => {
       live = clampDrawerWidth(startWidth - (moveEvent.clientX - startX), rect.width);
       if (aside) {
         aside.style.width = live + 'px';
@@ -228,7 +272,7 @@ export function createDrawerActions(deps) {
     window.addEventListener('pointercancel', finish);
   };
 
-  const onDrawerResizeKeyDown = (event, rect) => {
+  const onDrawerResizeKeyDown = (event: KeyboardEvent, rect: DrawerRect | null) => {
     if (!rect) return;
     const current = clampDrawerWidth(drawerWidth, rect.width);
     if (event.key === 'ArrowLeft') {
@@ -254,7 +298,7 @@ export function createDrawerActions(deps) {
     setDrawerTip(null);
   };
 
-  const showDrawerTip = (event) => {
+  const showDrawerTip = (event: PointerEvent) => {
     drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
     if (drawerTipTimerRef.current) clearTimeout(drawerTipTimerRef.current);
     drawerTipTimerRef.current = setTimeout(() => {
@@ -263,7 +307,7 @@ export function createDrawerActions(deps) {
     }, 320);
   };
 
-  const moveDrawerTip = (event) => {
+  const moveDrawerTip = (event: PointerEvent) => {
     drawerTipPosRef.current = { x: event.clientX, y: event.clientY };
     if (drawerTip) setDrawerTip({ x: event.clientX, y: event.clientY });
   };

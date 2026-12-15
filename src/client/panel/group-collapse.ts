@@ -5,7 +5,34 @@
  * 搬成工厂后由 MainPanel 传入 deps 并解构返回值；动画时长沿用 sessions-tab 的 GROUP_ANIM_MS。
  */
 
-export function createGroupCollapse(deps) {
+/** 三个分组集合的 setter 都只接受「上一个集合 → 下一个集合」，与 React 的 dispatch 兼容。 */
+export type GroupSetUpdater = (updater: (previous: Set<string>) => Set<string>) => void;
+
+/** 分组对象只用到 id 与 title（宿主的工作区 / 会话分组同构）。 */
+export interface CollapseGroupLike {
+  id?: unknown;
+  title?: unknown;
+}
+
+export interface GroupCollapseBridge {
+  getLocaleId?(): string | undefined;
+}
+
+export interface GroupCollapseDeps {
+  t: (key: string) => string;
+  bridge: GroupCollapseBridge;
+  GROUP_ANIM_MS: number;
+  collapsedGroups: Set<string>;
+  closingGroups: Set<string>;
+  setClosingGroups: GroupSetUpdater;
+  setCollapsedGroups: GroupSetUpdater;
+  setVisiblePaths: GroupSetUpdater;
+  groupTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
+  groupNodeRefs: { current: Map<string, HTMLElement> };
+  openingGroupsRef: { current: Set<string> };
+}
+
+export function createGroupCollapse(deps: GroupCollapseDeps) {
   const {
     t,
     bridge,
@@ -20,7 +47,7 @@ export function createGroupCollapse(deps) {
     openingGroupsRef,
   } = deps;
 
-  const groupKeyOf = (group) => String(group.id || group.title || '');
+  const groupKeyOf = (group: CollapseGroupLike) => String(group.id || group.title || '');
 
   // The built-in default workspace is titled "default-workspace" by the host;
   // in the Chinese UI show its localized name and keep the raw title on hover.
@@ -29,13 +56,13 @@ export function createGroupCollapse(deps) {
     return language.indexOf('zh') === 0;
   };
 
-  const workspaceDisplayName = (group) => {
+  const workspaceDisplayName = (group: CollapseGroupLike) => {
     const title = String((group && group.title) || '');
     if (title === 'default-workspace' && isChineseUi()) return t('defaultWorkspace');
     return title;
   };
 
-  const toggleGroupPath = (key) => {
+  const toggleGroupPath = (key: string) => {
     setVisiblePaths((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -44,7 +71,7 @@ export function createGroupCollapse(deps) {
     });
   };
 
-  const clearGroupTimer = (key) => {
+  const clearGroupTimer = (key: string) => {
     const timer = groupTimersRef.current.get(key);
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -52,7 +79,7 @@ export function createGroupCollapse(deps) {
     }
   };
 
-  const finishGroupClose = (key) => {
+  const finishGroupClose = (key: string) => {
     clearGroupTimer(key);
     groupNodeRefs.current.delete(key);
     setClosingGroups((previous) => {
@@ -67,7 +94,7 @@ export function createGroupCollapse(deps) {
     });
   };
 
-  const openGroupBody = (key) => {
+  const openGroupBody = (key: string) => {
     clearGroupTimer(key);
     openingGroupsRef.current.add(key);
     setClosingGroups((previous) => {
@@ -99,7 +126,7 @@ export function createGroupCollapse(deps) {
     }
   };
 
-  const closeGroupBody = (key) => {
+  const closeGroupBody = (key: string) => {
     clearGroupTimer(key);
     openingGroupsRef.current.delete(key);
     const node = groupNodeRefs.current.get(key);
@@ -116,7 +143,7 @@ export function createGroupCollapse(deps) {
     groupTimersRef.current.set(key, timer);
   };
 
-  const toggleGroupCollapsed = (key) => {
+  const toggleGroupCollapsed = (key: string) => {
     if (collapsedGroups.has(key) || closingGroups.has(key)) {
       openGroupBody(key);
       return;

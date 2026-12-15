@@ -10,7 +10,35 @@ import { React } from '../core/react.js';
 /** 详情块展开 / 收起的动画时长，与 CSS 过渡保持一致。 */
 export const DETAIL_ANIM_MS = 280;
 
-export function createPluginPanelHelpers(deps) {
+/** 插件面板条目只读到的字段（宿主面板对象，其余字段不参与文案判断）。 */
+export interface PanelPluginItemLike {
+  fiberPhase?: string;
+  enabled?: boolean;
+  readOnlyReason?: string;
+  entryId?: unknown;
+  key?: unknown;
+  id?: unknown;
+}
+
+/** 设置页里的一行面板 override。 */
+export interface PluginOverrideRow {
+  id?: unknown;
+  conditional?: unknown;
+  disabled?: unknown;
+}
+
+export type DetailSetUpdater = (updater: (previous: Set<string>) => Set<string>) => void;
+
+export interface PluginPanelHelpersDeps {
+  t: (key: string) => string;
+  profileOverrides: PluginOverrideRow[];
+  detailTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
+  detailNodeRefs: { current: Map<string, HTMLElement> };
+  setExpandedPanels: DetailSetUpdater;
+  setClosingDetails: DetailSetUpdater;
+}
+
+export function createPluginPanelHelpers(deps: PluginPanelHelpersDeps) {
   const {
     t,
     profileOverrides,
@@ -20,7 +48,7 @@ export function createPluginPanelHelpers(deps) {
     setClosingDetails,
   } = deps;
 
-  const panelStatus = (item) => {
+  const panelStatus = (item: PanelPluginItemLike | null | undefined) => {
     if (!item) return null;
     if (item.fiberPhase === 'failed') return { key: 'panelStateFailed', tone: 'error' };
     if (item.enabled !== true) return { key: 'panelStateDisabled', tone: 'muted' };
@@ -28,7 +56,7 @@ export function createPluginPanelHelpers(deps) {
     return { key: 'panelStateActive', tone: 'ok' };
   };
 
-  const panelPhaseText = (item) => {
+  const panelPhaseText = (item: PanelPluginItemLike | null | undefined) => {
     if (!item) return t('panelPhaseBuiltin');
 
     const phase = item && item.fiberPhase;
@@ -44,7 +72,7 @@ export function createPluginPanelHelpers(deps) {
     return String(phase);
   };
 
-  const panelReadOnlyText = (item) => {
+  const panelReadOnlyText = (item: PanelPluginItemLike | null | undefined) => {
     const reason = item && item.readOnlyReason;
     if (!reason) return '—';
     if (reason === 'management-required') return t('panelStateReadOnly');
@@ -53,12 +81,12 @@ export function createPluginPanelHelpers(deps) {
     return String(reason);
   };
 
-  const panelPatchOverride = (item) => {
+  const panelPatchOverride = (item: PanelPluginItemLike | null | undefined) => {
     if (!item || !profileOverrides.length) return null;
 
-    const ids = new Set();
+    const ids = new Set<unknown>();
 
-    const add = (value) => {
+    const add = (value: unknown) => {
       if (typeof value === 'string' && value) ids.add(value);
     };
 
@@ -66,7 +94,7 @@ export function createPluginPanelHelpers(deps) {
     add(item.key);
     add(item.id);
 
-    let cursor = item.entryId || item.id || '';
+    let cursor = String(item.entryId || item.id || '');
     while (cursor.includes(':')) {
       cursor = cursor.slice(cursor.indexOf(':') + 1);
       add(cursor);
@@ -75,7 +103,7 @@ export function createPluginPanelHelpers(deps) {
     return profileOverrides.find((row) => row && ids.has(row.id)) || null;
   };
 
-  const panelDisabledReasonText = (item) => {
+  const panelDisabledReasonText = (item: PanelPluginItemLike | null | undefined) => {
     if (!item) return '—';
 
     const reason = item.readOnlyReason;
@@ -91,7 +119,7 @@ export function createPluginPanelHelpers(deps) {
     return t('panelReasonDefaultDisabled');
   };
 
-  const panelPhaseNode = (item) => {
+  const panelPhaseNode = (item: PanelPluginItemLike | null | undefined) => {
     const phase = item && item.fiberPhase;
     const known = ['pending', 'loading', 'active', 'failed', 'unloading'];
     const disabled = !!(item && item.enabled === false && !phase);
@@ -124,7 +152,7 @@ export function createPluginPanelHelpers(deps) {
     );
   };
 
-  const clearDetailTimer = (id) => {
+  const clearDetailTimer = (id: string) => {
     const timer = detailTimersRef.current.get(id);
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -132,7 +160,7 @@ export function createPluginPanelHelpers(deps) {
     }
   };
 
-  const finishDetailClose = (id) => {
+  const finishDetailClose = (id: string) => {
     clearDetailTimer(id);
 
     // 只丢节点引用，行内高度故意留在 `0px` 直到 React 卸载该块：

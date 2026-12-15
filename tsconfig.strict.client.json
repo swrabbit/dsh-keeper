@@ -42,7 +42,12 @@
     "src/client/panel/notify-scroll.ts",
     "src/client/panel/sidebar-launcher.ts",
     "src/client/panel/use-ui-prefs.ts",
-    "src/client/panel/use-notify-effects.ts"
+    "src/client/panel/use-notify-effects.ts",
+    "src/client/panel/drawer-actions.ts",
+    "src/client/panel/group-collapse.ts",
+    "src/client/panel/auto-clean-actions.ts",
+    "src/client/panel/export-actions.ts",
+    "src/client/panel/plugin-helpers.ts"
   ]
 }
 
