@@ -78,6 +78,7 @@ export interface MainPanelProps {
   getSessions?: (() => any) | null;
 }
 
+/** 管家面板外壳：持全部状态，装配头部、标签调度与各子视图；具体逻辑都在 panel/ 与 views/ 里。 */
 export function MainPanel(props: MainPanelProps) {
   const { t, bridge, getSessions } = props;
   // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），

@@ -23,6 +23,7 @@ export interface SessionCatalogHandle {
   subscribe(handler: () => void): () => void;
 }
 
+/** 实时同步入参：bridge 与各 setter 由外壳注入。 */
 export interface LiveSyncDeps {
   bridge: { api(method: string, payload?: unknown): Promise<any> };
   getSessions?: () => { list?: SessionCatalogHandle | null } | null;
@@ -33,6 +34,7 @@ export interface LiveSyncDeps {
   reloadKey: number;
 }
 
+/** 订阅宿主会话目录并按变化打补丁，只对被改动的行取会话详情；没有目录能力时退回可见轮询。 */
 export function useLiveSync(deps: LiveSyncDeps) {
   const { bridge, getSessions, bootJsonRef, setBoot, setHidden, setLoadError, reloadKey } = deps;
 

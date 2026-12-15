@@ -15,10 +15,12 @@ export interface CollapseGroupLike {
   title?: unknown;
 }
 
+/** 折叠层用到的 bridge 片段：只需要读语言标识。 */
 export interface GroupCollapseBridge {
   getLocaleId?(): string | undefined;
 }
 
+/** 折叠层入参：三个分组集合、动画时长与分组节点 ref 由外壳注入。 */
 export interface GroupCollapseDeps {
   t: (key: string) => string;
   bridge: GroupCollapseBridge;
@@ -33,6 +35,7 @@ export interface GroupCollapseDeps {
   openingGroupsRef: { current: Set<string> };
 }
 
+/** 造分组折叠：算分组键与工作区显示名、切路径展开、跑分组的展开收起动画。 */
 export function createGroupCollapse(deps: GroupCollapseDeps) {
   const {
     t,

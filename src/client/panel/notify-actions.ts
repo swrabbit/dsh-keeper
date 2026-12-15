@@ -25,6 +25,7 @@ export interface NotifyActionEventLike {
   currentTarget?: unknown;
 }
 
+/** 通知动作层入参：设置、日志与 bridge 由外壳注入。 */
 export interface NotifyActionsDeps {
   t: (key: string) => string;
   bridge: NotifyActionsBridge;
@@ -54,6 +55,7 @@ function readFileAsBase64(file: Blob) {
   });
 }
 
+/** 造通知动作：设置补丁与防抖保存、恢复默认、顶部提示、权限申请与复查、测试通知，以及提示音的试听/更换/清除。 */
 export function createNotifyActions(deps: NotifyActionsDeps) {
   const {
     t,

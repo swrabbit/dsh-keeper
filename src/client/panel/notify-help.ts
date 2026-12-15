@@ -5,6 +5,7 @@
  * 逃出面板的 overflow 裁剪，靠 position: fixed 挂在 body 上。
  */
 
+/** 帮助卡片区分的平台：mac、win 与网页端。 */
 export type NotifyHelpPlatform = 'mac' | 'win' | 'web';
 
 /** 帮助卡片上的一行动作：标签 + 是否主按钮 + 点击回调。 */
@@ -14,6 +15,7 @@ export interface NotifyHelpAction {
   onClick: () => void;
 }
 
+/** 帮助卡片入参：锚点、标题、步骤、动作行与关闭回调。 */
 export interface NotifyHelpOptions {
   anchor: HTMLElement;
   title: string;
@@ -23,6 +25,7 @@ export interface NotifyHelpOptions {
   onClose?: () => void;
 }
 
+/** 卡片句柄：关闭（可顺带记下「不再提示」）与重新定位。 */
 export interface NotifyHelpHandle {
   close(notify?: boolean): void;
   reposition(): void;

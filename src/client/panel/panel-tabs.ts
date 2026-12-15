@@ -5,11 +5,13 @@
  * 所以这里只做纯计算，不持有任何状态，由 panel 外壳每次渲染时调用。
  */
 
+/** 一个面板标签：id、文案与可选角标。 */
 export interface PanelTab {
   id: string;
   label: string;
 }
 
+/** 造标签的计数输入：会话数、未读通知数与回收站数。 */
 export interface BuildTabsInput {
   /** 取词函数（宿主注入的 locale 绑定）。 */
   t: (key: string) => string;

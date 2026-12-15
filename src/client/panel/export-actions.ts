@@ -13,6 +13,7 @@ import type { KeeperState } from '../../types/state.js';
 import type { StatsSessionLike } from '../core/stats.js';
 import type { ActionNoteTone } from '../ui/action-notes.js';
 
+/** 单会话可选的导出格式。 */
 export const EXPORT_FORMATS: ExportFormatRow[] = [
   { id: 'md', labelKey: 'exportFormatMd', hintKey: 'exportFormatMdHint' },
   { id: 'txt', labelKey: 'exportFormatTxt', hintKey: 'exportFormatTxtHint' },
@@ -21,6 +22,7 @@ export const EXPORT_FORMATS: ExportFormatRow[] = [
   { id: 'zstd', labelKey: 'exportFormatZstd', hintKey: 'exportFormatZstdHint' },
 ];
 
+/** 合并导出支持的格式：只有纯文本类能拼接。 */
 export const MERGE_EXPORT_FORMATS: string[] = ['md', 'txt', 'jsonl'];
 
 /** 状态摘要只需要三个布尔位。 */
@@ -30,6 +32,7 @@ export interface StatsStatusSessionLike {
   blank?: unknown;
 }
 
+/** 导出动作层入参：选中会话、bridge 与轻提示由外壳注入。 */
 export interface ExportActionsDeps {
   t: (key: string) => string;
   bridge: {
@@ -66,6 +69,7 @@ export function statsStatusText(t: (key: string) => string, session: StatsStatus
   );
 }
 
+/** 造导出动作：单会话导出、合并导出与统计 CSV，统一处理格式校验、文件名与失败提示。 */
 export function createExportActions(deps: ExportActionsDeps) {
   const {
     t,

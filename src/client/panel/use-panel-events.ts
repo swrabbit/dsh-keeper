@@ -15,6 +15,7 @@ export interface PanelWindowEventsBridge {
   takePendingTab?(): { tab?: unknown; query?: unknown; panelQuery?: unknown } | null;
 }
 
+/** 窗口事件订阅入参：bridge 与各回调由外壳注入。 */
 export interface PanelWindowEventsDeps {
   bridge: PanelWindowEventsBridge;
   setQjKeys: (keys: unknown[]) => void;
@@ -24,15 +25,18 @@ export interface PanelWindowEventsDeps {
   setReloadKey: (updater: (key: number) => number) => void;
 }
 
+/** 设置补丁广播的订阅入参。 */
 export interface SettingsPatchDeps {
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
 }
 
+/** 面板列表变更计数的订阅入参。 */
 export interface PanelsTickDeps {
   bridge: { subscribePanels(handler: () => void): unknown };
   setTick: (updater: (value: number) => number) => void;
 }
 
+/** 轻提示自动消失的入参。 */
 export interface ToastAutoHideDeps {
   toast: { undoValue?: unknown } | null;
   toastHovered: boolean;

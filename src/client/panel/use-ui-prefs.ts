@@ -6,6 +6,7 @@
 import { React } from '../core/react.js';
 import { writeUiPrefs } from '../state/prefs.js';
 
+/** 四项偏好：排序方式、展开路径、折叠分组与会话状态筛选。 */
 export interface UiPrefsSyncProps {
   sort: string;
   visiblePaths: Set<string>;
@@ -13,6 +14,7 @@ export interface UiPrefsSyncProps {
   sessionStatusFilter: string | number;
 }
 
+/** 四项偏好各挂一个 effect，只写本地存储，不动宿主状态。 */
 export function useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter }: UiPrefsSyncProps) {
   React.useEffect(() => {
     writeUiPrefs({ sort });

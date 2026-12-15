@@ -9,6 +9,7 @@ import { DRAWER_DEFAULT_WIDTH, DRAWER_MAX_WIDTH, DRAWER_MIN_WIDTH, clampDrawerWi
 import type { DrawerRect, DrawerTipState } from './panel-drawers.js';
 import type { SessionListRow } from '../views/sessions/sessions-tab.js';
 
+/** 抽屉动作层入参：开合、宽度与拖拽相关的状态和 ref 由外壳注入。 */
 export interface DrawerActionsDeps {
   t: (key: string) => string;
   bridge: { api(method: string, payload?: unknown): Promise<any> };
@@ -51,6 +52,7 @@ export interface DrawerActionsDeps {
   setToast: (value: { text: string }) => void;
 }
 
+/** 造抽屉动作：开合与退场淡出、指针和键盘拖宽、宽度提示、定位样式，以及正文搜索的防抖执行。 */
 export function createDrawerActions(deps: DrawerActionsDeps) {
   const {
     t,

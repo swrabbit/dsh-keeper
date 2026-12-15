@@ -13,6 +13,7 @@ export interface StatusFilterSessionLike {
   blank?: unknown;
 }
 
+/** 可见会话的筛选入参：状态筛选、搜索词与排序方式。 */
 export interface FilterVisibleOptions {
   query?: unknown;
   sort?: string;
@@ -81,6 +82,7 @@ export function pickBlankSessions(sessions: SessionListRow[]) {
   return sessions.filter((session) => session.blank && !session.archived && !session.running);
 }
 
+/** 切换单条选中，返回新集合。 */
 export function toggleSelectedId(prev: Set<string>, id: string) {
   const next = new Set(prev);
   if (next.has(id)) next.delete(id);
@@ -88,12 +90,14 @@ export function toggleSelectedId(prev: Set<string>, id: string) {
   return next;
 }
 
+/** 批量加入选中，返回新集合。 */
 export function addSelectedIds(prev: Set<string>, ids: Iterable<string>) {
   const next = new Set(prev);
   for (const id of ids) next.add(id);
   return next;
 }
 
+/** 批量取消选中，返回新集合。 */
 export function removeSelectedIds(prev: Set<string>, ids: Iterable<string>) {
   const next = new Set(prev);
   for (const id of ids) next.delete(id);

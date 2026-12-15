@@ -46,6 +46,7 @@ export interface PanelUpdatePhaseLike {
   startedAt?: number;
 }
 
+/** 对话框层入参：确认框、结果框、导出框与自动整理框的状态由外壳注入。 */
 export interface PanelDialogsProps {
   t: (key: string) => string;
   confirm: PanelConfirmState | null;
@@ -87,6 +88,7 @@ export interface PanelDialogsProps {
   askCleanBlank: () => void;
 }
 
+/** 对话框层：按状态依次挂确认框、结果框（含更新进度）、导出框与自动整理框，层叠顺序与原实现一致。 */
 export function PanelDialogs(props: PanelDialogsProps) {
   const {
     t,

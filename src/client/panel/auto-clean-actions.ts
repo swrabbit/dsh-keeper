@@ -19,12 +19,15 @@ export interface AutoCleanRunResult {
   errors: Array<{ sessionId?: unknown; title?: string }>;
 }
 
+/** 草稿 setter：收新值或「上一份草稿 → 下一份」，与 React dispatch 同形。 */
 export type AutoCleanDraftSetter = (
   value: AutoCleanSettings | null | ((current: AutoCleanSettings | null) => AutoCleanSettings),
 ) => void;
 
+/** 勾选集合的 setter，形式同 React dispatch。 */
 export type AutoCleanSelectionSetter = (value: Set<string> | ((current: Set<string>) => Set<string>)) => void;
 
+/** 动作层入参：草稿、勾选、清单、bridge 与轻提示由外壳注入。 */
 export interface AutoCleanActionsDeps {
   t: (key: string) => string;
   bridge: { api(method: string, payload?: unknown): Promise<any> };
@@ -48,6 +51,7 @@ export interface AutoCleanActionsDeps {
   refresh: () => void;
 }
 
+/** 造自动整理动作：规则即时落盘、开预览时重建候选与勾选、执行时按动作归档或进回收站并写通知日志。 */
 export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
   const {
     t,

@@ -20,11 +20,13 @@ export interface ToastUndoValue {
   settings?: unknown;
 }
 
+/** 动作层用到的 bridge 面：调宿主 api 与应用侧栏隐藏。 */
 export interface PanelActionsBridge {
   api(method: string, payload?: unknown): Promise<any>;
   applyHide(hiddenPanels: string[], panels: unknown[]): void;
 }
 
+/** 动作层入参：会话、bridge 与各 setter 由外壳注入。 */
 export interface PanelActionsDeps {
   t: (key: string) => string;
   bridge: PanelActionsBridge;
@@ -59,6 +61,7 @@ function describeSessionErrors(errors: unknown, nameById: Record<string, string>
   });
 }
 
+/** 造面板动作：统一执行器、会话删除与归档、撤销、回收站三操作、空会话清理与确认框、侧栏入口保存。 */
 export function createPanelActions(deps: PanelActionsDeps) {
   const {
     t,

@@ -44,17 +44,20 @@ export interface DrawerShellProps {
   onDrawerResizeKeyDown: (event: KeyboardEvent, rect: DrawerRect) => void;
 }
 
+/** 搜索抽屉入参：抽屉几何加内容搜索的状态与回调。 */
 export interface SearchDrawerProps extends DrawerShellProps {
   closeSearch: () => void;
   body: SearchBodyDeps;
 }
 
+/** 统计抽屉入参：抽屉几何加统计筛选状态。 */
 export interface StatsDrawerProps extends DrawerShellProps {
   closeStats: () => void;
   exportStatsCsv: () => void;
   body: StatsTabDeps;
 }
 
+/** 拖宽提示气泡入参：当前宽度与坐标。 */
 export interface DrawerTipProps {
   tip?: DrawerTipState | null;
   text?: unknown;

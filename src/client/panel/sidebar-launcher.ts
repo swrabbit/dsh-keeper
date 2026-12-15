@@ -13,6 +13,7 @@ export interface SidebarLauncherProps {
   active?: boolean;
 }
 
+/** 侧栏启动器：面板标识加未读小圆点（宿主的 panellist 没有角标通道，所以画在自己的图标里）。 */
 export function SidebarLauncher(props: SidebarLauncherProps) {
   const size = Number(props?.size) || 16;
   const t = props?.t;
@@ -54,6 +55,7 @@ export interface PanelGlyphProps {
   component?: unknown;
 }
 
+/** 渲染另一个侧栏入口的图标；组件不可用或渲染出错时退回面板图标。 */
 export function PanelGlyph(props: PanelGlyphProps) {
   const size = Number(props?.size) || 16;
   const component = props?.component;

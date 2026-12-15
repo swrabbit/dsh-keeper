@@ -8,11 +8,13 @@ import { cx } from '../core/format.js';
 import { GearIcon } from '../ui/icons.js';
 import { Logo } from '../ui/skeleton.js';
 
+/** 头部标签：id、文案与角标。 */
 export interface PanelHeadTab {
   id: string;
   label?: unknown;
 }
 
+/** 头部入参：标题、状态徽标、设置入口与标签栏数据。 */
 export interface PanelHeadProps {
   t: (key: string) => string;
   runningCount: number;
@@ -28,6 +30,7 @@ export interface PanelHeadProps {
   resetBackTop: () => void;
 }
 
+/** 面板头部：标题区、右侧徽标与设置入口、隐藏入口提示条、标签栏。 */
 export function PanelHead(props: PanelHeadProps) {
   const {
     t,

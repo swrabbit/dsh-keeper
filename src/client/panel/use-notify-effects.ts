@@ -34,6 +34,7 @@ export interface NotifyEffectsDeps {
   notifyHintTimerRef: { current: ReturnType<typeof setTimeout> | null };
 }
 
+/** 通知域副作用：订阅日志、刷新权限、维护帮助卡片、保持列表布局、清理滚动提示计时器。 */
 export function useNotifyEffects(deps: NotifyEffectsDeps) {
   const {
     t,

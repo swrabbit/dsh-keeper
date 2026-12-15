@@ -24,8 +24,10 @@ export interface PluginOverrideRow {
   disabled?: unknown;
 }
 
+/** 详情集合的 setter，形式同 React dispatch。 */
 export type DetailSetUpdater = (updater: (previous: Set<string>) => Set<string>) => void;
 
+/** 插件辅助层入参：清单、更新结果与各类 setter 由外壳注入。 */
 export interface PluginPanelHelpersDeps {
   t: (key: string) => string;
   profileOverrides: PluginOverrideRow[];
@@ -35,6 +37,7 @@ export interface PluginPanelHelpersDeps {
   setClosingDetails: DetailSetUpdater;
 }
 
+/** 造插件面板辅助：状态徽标、阶段文案与节点、只读与禁用原因、override 查找、详情展开动画与关闭收尾。 */
 export function createPluginPanelHelpers(deps: PluginPanelHelpersDeps) {
   const {
     t,

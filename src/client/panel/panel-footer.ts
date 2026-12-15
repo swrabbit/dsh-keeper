@@ -53,6 +53,7 @@ export interface PanelFooterProps
   undo: () => void;
 }
 
+/** 底部区：回顶、搜索与统计抽屉入口、拖宽提示和全局轻提示；只装配、不持状态。 */
 export function PanelFooter(props: PanelFooterProps) {
   const {
     t,

@@ -6,6 +6,7 @@
  */
 import { asRecord } from '../core/format.js';
 
+/** 文案取值函数，只用到「键 → 文本」这一层。 */
 export type PanelNavTranslate = (key: string) => string;
 
 /** 本层只用 api / openSession / openSettings 三个入口，其余 SPI 由外壳负责。 */
@@ -15,6 +16,7 @@ export interface PanelNavBridge {
   openSettings?(): boolean;
 }
 
+/** 跳转层入参：bridge 与 panels 清单由外壳注入。 */
 export interface PanelNavDeps {
   t: PanelNavTranslate;
   bridge: PanelNavBridge;
@@ -23,6 +25,7 @@ export interface PanelNavDeps {
   hideRowPreview: () => void;
 }
 
+/** 造跳转动作：打开工作区路径与会话、打开宿主设置页、通知点开会话，以及查侧栏入口是否已注册。 */
 export function createPanelNav(deps: PanelNavDeps) {
   const { t, bridge, panels, setToast, hideRowPreview } = deps;
 
