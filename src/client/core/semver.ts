@@ -1,7 +1,42 @@
 /**
  * semver 解析比较与 DSH 版本兼容判定。
  */
-export function parseSemverText(value) {
+
+/** 解析后的版本：`pre` 为预发布段（无预发布时为空数组）。 */
+export interface SemverText {
+  major: number;
+  minor: number;
+  patch: number;
+  pre: string[];
+}
+
+/** 兼容判定不可解释的原因；`unknown` 只在两条输入都缺时出现。 */
+export type CompatibilityReason =
+  | 'unknown'
+  | 'ok'
+  | 'mismatch'
+  | 'missing-version'
+  | 'missing-range'
+  | 'unparsable';
+
+/** 兼容判定结果：`satisfied` 为 null 表示「说不清」（缺版本或缺范围或无法解析）。 */
+export interface CompatibilityState {
+  version: string;
+  range: string;
+  satisfied: boolean | null;
+  reason: CompatibilityReason;
+}
+
+/** 宿主版本探测用的全局 wire 与 boot 形状，两者都只取一个版本字段。 */
+interface BootLike {
+  dshVersion?: unknown;
+  engineRange?: unknown;
+}
+
+/** 文案函数：只按 key 取字符串（调用方传进来的 t 通常还带参数，这里取最窄形状）。 */
+export type LabelTranslator = (key: string) => string;
+
+export function parseSemverText(value: unknown): SemverText | null {
   const match = String(value ?? '')
     .trim()
     .match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
@@ -13,8 +48,8 @@ export function parseSemverText(value) {
     pre: match[4] ? match[4].split('.') : [],
   };
 }
-export function compareSemverText(left, right) {
-  for (const key of ['major', 'minor', 'patch']) {
+export function compareSemverText(left: SemverText, right: SemverText): number {
+  for (const key of ['major', 'minor', 'patch'] as const) {
     if (left[key] !== right[key]) return left[key] < right[key] ? -1 : 1;
   }
   if (left.pre.length === 0 && right.pre.length === 0) return 0;
@@ -39,7 +74,7 @@ export function compareSemverText(left, right) {
   }
   return 0;
 }
-export function semverSatisfiesText(version, range) {
+export function semverSatisfiesText(version: unknown, range: unknown): boolean | null {
   const current = parseSemverText(version);
   if (!current || !range) return null;
   for (const alternative of String(range).split('||')) {
@@ -93,7 +128,7 @@ export function semverSatisfiesText(version, range) {
   }
   return false;
 }
-export function detectClientDshVersion(boot) {
+export function detectClientDshVersion(boot: unknown): string {
   try {
     const wire = globalThis.__DSH_BOOT__;
     const releaseVersion = wire && wire.release && wire.release.version;
@@ -101,14 +136,16 @@ export function detectClientDshVersion(boot) {
   } catch {
     /* ignore */
   }
-  if (boot && typeof boot.dshVersion === 'string' && boot.dshVersion) return boot.dshVersion;
+  const payload = boot && typeof boot === 'object' ? (boot as BootLike) : null;
+  if (payload && typeof payload.dshVersion === 'string' && payload.dshVersion) return payload.dshVersion;
   return '';
 }
-export function compatibilityState(boot) {
+export function compatibilityState(boot: unknown): CompatibilityState {
+  const payload = boot && typeof boot === 'object' ? (boot as BootLike) : null;
   const version = detectClientDshVersion(boot);
-  const range = boot && typeof boot.engineRange === 'string' ? boot.engineRange : '';
-  let satisfied = null;
-  let reason = 'unknown';
+  const range = payload && typeof payload.engineRange === 'string' ? payload.engineRange : '';
+  let satisfied: boolean | null = null;
+  let reason: CompatibilityReason = 'unknown';
   if (!version) {
     reason = 'missing-version';
   } else if (!range) {
@@ -127,14 +164,14 @@ export function compatibilityState(boot) {
   }
   return { version, range, satisfied, reason };
 }
-export function compatibilityLabel(boot, t) {
+export function compatibilityLabel(boot: unknown, t: LabelTranslator): string {
   const { satisfied, reason } = compatibilityState(boot);
   if (satisfied === true) return t('compatOk');
   if (satisfied === false) return t('compatBad');
   if (reason === 'missing-version') return t('compatOk');
   return t('compatUnknown');
 }
-export function compatibilityReasonLabel(boot, t) {
+export function compatibilityReasonLabel(boot: unknown, t: LabelTranslator): string {
   const state = compatibilityState(boot);
   if (state.reason === 'ok') {
     return t('compatReasonOk').replace('{range}', state.range).replace('{version}', state.version);

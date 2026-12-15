@@ -103,7 +103,10 @@ export function loadClientAutoClean() {
 }
 
 export function loadSessionStats() {
-  const code = extractFunction(clientSrc, 'computeSessionStats');
+  const code = [
+    extractFunction(clientSrc, 'asRecord'),
+    extractFunction(clientSrc, 'computeSessionStats'),
+  ].join('\n');
   return new Function(`${code}\nreturn { computeSessionStats };`)();
 }
 

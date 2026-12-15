@@ -35,6 +35,17 @@ interface Window {
 }
 
 /**
+ * 宿主在客户端注入的全局 wire：目前只用 `release.version` 判断宿主版本。
+ * @unknown 其余字段（插件清单、路径等）宿主另有 bridge 提供，这里不声明。
+ */
+interface DshBootWire {
+  release?: { version?: unknown };
+}
+
+/** 宿主版本探测的第二个来源：全局 wire 缺失时才看 `boot.dshVersion`。 */
+declare var __DSH_BOOT__: DshBootWire | undefined;
+
+/**
  * Safari / 旧 WebKit 前缀的 AudioContext：提示音合成按 `AudioContext ?? webkitAudioContext` 取构造器，
  * 两边都不存在时静默跳过播放。
  */

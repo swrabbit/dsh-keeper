@@ -1,45 +1,55 @@
 /**
  * 格式化与文案小工具：类名拼接、字节/时间显示、label 解析。
  */
-export function cx(...parts) {
+
+/** 非对象一律回落空对象；客户端各处在拿不准宿主/桥接返回形状时统一用它收口。 */
+export function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+export function cx(...parts: unknown[]): string {
   return parts.filter(Boolean).join(' ');
 }
-export function resolveLabel(option, t, locale) {
-  const label = option?.label;
+export function resolveLabel(option: unknown, t: unknown, locale: unknown): string {
+  const row = asRecord(option);
+  const label = row.label;
   if (typeof label === 'function') {
     try {
-      const value = label();
-      return String(value ?? option.id);
+      const value = (label as () => unknown)();
+      return String(value ?? row.id);
     } catch {
-      return String(option.id);
+      return String(row.id);
     }
   }
   if (typeof label === 'string') return label;
   if (label && typeof label === 'object') {
+    const map = asRecord(label);
+    // 键取值保持原写法：`label[locale]` 走的是属性键强制转换，undefined / null 也要照旧转成字面量键。
+    const key = String(locale);
     const short = String(locale || '').split('-')[0];
-    return String(label[locale] ?? label[short] ?? label.en ?? option.id);
+    return String(map[key] ?? map[short] ?? map.en ?? row.id);
   }
-  return String(option?.id ?? '');
+  return String(row.id ?? '');
 }
-export function cssAttr(value) {
+export function cssAttr(value: unknown): string {
   return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
-export function fmtBytes(bytes) {
+export function fmtBytes(bytes: unknown): string {
   const n = Number(bytes) || 0;
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
-export function fmtStamp(value) {
+export function fmtStamp(value: unknown): string {
   const time = Number(value) || 0;
   if (!time) return '';
   const date = new Date(time);
   if (Number.isNaN(date.getTime())) return '';
-  const pad = (part) => String(part).padStart(2, '0');
+  const pad = (part: number): string => String(part).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-export function fmtWhen(value) {
+export function fmtWhen(value: unknown): string {
   const time = Number(value) || 0;
   if (!time) return '';
   const diff = Date.now() - time;
