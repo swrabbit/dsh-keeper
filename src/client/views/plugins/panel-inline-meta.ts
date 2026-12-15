@@ -4,11 +4,27 @@
  * 原先是 MainPanel 内的 renderPanelInlineMeta；因为徽标要用行视图工厂的 updateRowOf / planUpdatePlugin，
  * 而行视图又反过来依赖面板辅助的 panelPhaseNode，直接互相 import 会成环，
  * 所以这里通过 getRowView() 延迟取值，由外壳传入。
+ *
+ * P7-11：入参与行数据统一到 `PluginInventoryItem` / `PluginRowView`。
  */
 import { React } from '../../core/react.js';
 import { Tip } from '../../ui/tip.js';
+import type { PluginInventoryItem } from '../../../types/plugin.js';
+import type { PluginCatalog, PluginTranslate } from './catalog.js';
+import type { PluginClickEventLike, PluginRowView, PluginUpdatePhase } from './row-view.js';
 
-export function createPanelInlineMeta(deps) {
+export interface PanelInlineMetaDeps {
+  t: PluginTranslate;
+  panelOrigin: PluginCatalog['panelOrigin'];
+  updateTagKeyOf: PluginCatalog['updateTagKeyOf'];
+  updatePhaseLabelKey: PluginCatalog['updatePhaseLabelKey'];
+  updatePhase: PluginUpdatePhase | null;
+  updatingKey: string | null;
+  setUpdateTagHoverKey: (value: string | ((previous: string) => string)) => void;
+  getRowView: () => PluginRowView | null;
+}
+
+export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
   const {
     t,
     panelOrigin,
@@ -20,7 +36,10 @@ export function createPanelInlineMeta(deps) {
     getRowView,
   } = deps;
 
-  const renderPanelInlineMeta = (panelId, item) => {
+  const renderPanelInlineMeta = (
+    panelId: string | null | undefined,
+    item: PluginInventoryItem | null | undefined,
+  ): unknown => {
     const version = item && item.version ? 'v' + item.version : '';
     const origin = panelOrigin(item);
     // A panel can outlive its inventory row for a moment: while a plugin update
@@ -33,7 +52,7 @@ export function createPanelInlineMeta(deps) {
     const tagKey = updateTagKeyOf(panelId, item);
     const busy = Boolean(updatePhase) && itemKey !== '' && updatingKey === itemKey;
     const phaseKey = updatePhaseLabelKey(updatePhase && updatePhase.step);
-    const elapsed = busy ? Math.max(1, Math.round((Date.now() - (updatePhase.startedAt || Date.now())) / 1000)) : 0;
+    const elapsed = busy ? Math.max(1, Math.round((Date.now() - ((updatePhase && updatePhase.startedAt) || Date.now())) / 1000)) : 0;
     return React.createElement(
       'span',
       { className: 'ss-meta ss-panelinline' },
@@ -64,8 +83,9 @@ export function createPanelInlineMeta(deps) {
                     type: 'button',
                     className: 'ss-updatetag ss-updatetagbtn' + (updatingKey === itemKey ? ' busy' : ''),
                     disabled: Boolean(updatingKey),
-                    onClick: (event) => {
+                    onClick: (event: PluginClickEventLike | null) => {
                       if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                      if (!rowView) return;
                       rowView.planUpdatePlugin(item, event);
                     },
                   },
@@ -79,3 +99,6 @@ export function createPanelInlineMeta(deps) {
 
   return { renderPanelInlineMeta };
 }
+
+/** 行内元信息工厂的返回值。 */
+export type PanelInlineMeta = ReturnType<typeof createPanelInlineMeta>;

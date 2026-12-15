@@ -41,10 +41,17 @@ export function writeLastUpdateCheck(at: number): void {
   }
 }
 
-/** 检查更新结果在浏览器里的副本：只保证带 `items` 数组，条目形状归插件视图解释。 */
+/**
+ * 检查更新结果在浏览器里的副本：只保证带 `items` 数组，条目形状归插件视图解释。
+ *
+ * P7-11 去掉了原来的 `[key: string]: unknown` 索引签名：带上它之后
+ * `PluginUpdateResult`（interface，无索引签名）就赋不进 `writeUpdateCache`。
+ * 现有读侧只取 `items`，去掉索引签名不影响任何调用点。
+ */
 export interface UpdateCacheValue {
   items: unknown[];
-  [key: string]: unknown;
+  supported?: boolean;
+  checkedAt?: number;
 }
 
 export function readUpdateCache(): UpdateCacheValue | null {

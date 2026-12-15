@@ -2,6 +2,9 @@
  * createPluginRowViews：从 client.js 的 MainPanel 里整体搬出的工厂，保持原来的闭包语义。
  *
  * 由 script 生成后手工整理过；调用方在每次渲染时传入当前状态，函数体内逻辑与原实现一致。
+ *
+ * P7-11：行数据统一收 `PluginInventoryItem`（`types/plugin.ts`），更新结果统一收
+ * `PluginUpdateItem` / `PluginUpdateResult`，不再各自解释 `any`。
  */
 
 import { React } from '../../core/react.js';
@@ -9,8 +12,167 @@ import { showActionNote } from '../../ui/action-notes.js';
 import { writeLastUpdateCheck, writeUpdateCache } from '../../state/prefs.js';
 import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, PackageMinusIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
 import { Tip } from '../../ui/tip.js';
+import type {
+  PluginInventory,
+  PluginInventoryItem,
+  PluginUpdateItem,
+  PluginUpdatePlanView,
+  PluginUpdateResult,
+} from '../../../types/plugin.js';
+import type { PluginCatalog, PluginMembershipSet, PluginPanelRow, PluginTranslate } from './catalog.js';
 
-export function createPluginRowViews(deps) {
+/** 行详情里的翻译条目。 */
+export interface PluginTranslationEntry {
+  status: 'loading' | 'done' | 'error';
+  text: string;
+  showOriginal: boolean;
+}
+
+/** 更新阶段：`step` 来自宿主进度，`startedAt` 用于计算已跑秒数。 */
+export interface PluginUpdatePhase {
+  requestId: string;
+  step: string;
+  startedAt: number;
+  updatedAt?: number;
+}
+
+/** 进入「只看可更新」之前的筛选现场，退出时原样恢复。 */
+export interface PluginUpdatesSnapshot {
+  panelQuery: string;
+  scopeFilter: string;
+  statusFilter: string;
+  originFilter: string;
+  othersOpen: boolean;
+}
+
+/** 确认框请求（`setConfirm` 的入参）。 */
+export interface PluginConfirmRequest {
+  title: unknown;
+  body: unknown;
+  confirmLabel?: unknown;
+  cancelLabel?: unknown;
+  icon?: unknown;
+  iconDanger?: boolean;
+  danger?: boolean;
+  focusConfirm?: boolean;
+  onConfirm: () => void;
+  onCancel?: () => void;
+}
+
+/** 结果对话框（`setOutcome` 的入参）。 */
+export interface PluginOutcome {
+  title: unknown;
+  body?: unknown;
+  icon?: unknown;
+  iconDanger?: boolean;
+  busy?: boolean;
+  live?: boolean;
+  busyLabel?: unknown;
+  confirmLabel?: unknown;
+  cancelLabel?: unknown;
+  focusConfirm?: boolean;
+  onCancel?: () => void;
+  onConfirm?: () => void;
+}
+
+/** 顶部轻提示。 */
+export interface PluginToast {
+  text: unknown;
+}
+
+/** 行内按钮事件只用到「阻止冒泡」与「拿按钮自身当锚点」两件事。 */
+export interface PluginClickEventLike {
+  stopPropagation?: () => void;
+  currentTarget?: Element | null;
+}
+
+/** 高度过渡结束事件。 */
+interface PluginTransitionEventLike {
+  target?: unknown;
+  currentTarget?: { style?: { height?: string } } | null;
+  propertyName?: string;
+}
+
+/** 行视图用到的 bridge 面（宿主动作 + 复制 + 打开面板）。 */
+export interface PluginRowViewBridge {
+  /**
+   * 宿主动作的返回体随 `method` 变化（检查更新、更新计划、更新结果各不同），
+   * 这里保留显式 `any`：逐动作收窄放到 panel 层统一做，本笔只消灭隐式 any。
+   */
+  api(method: string, payload?: unknown): Promise<any>;
+  copyText(text: string): Promise<unknown>;
+  openPanel(id: string): void;
+}
+
+export interface PluginRowViewDeps {
+  BanIcon: unknown;
+  DETAIL_ANIM_MS: number;
+  LEGACY_BUNDLE: string;
+  SELF_BUNDLES: PluginMembershipSet;
+  bridge: PluginRowViewBridge;
+  busy: boolean;
+  clearDetailTimer: (id: string) => void;
+  closingDetails: Set<string>;
+  compatDetailNode: PluginCatalog['compatDetailNode'];
+  compatInfo: PluginCatalog['compatInfo'];
+  copiedId: string | null;
+  detailNodeRefs: { current: Map<string, HTMLElement> };
+  detailTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
+  expandedPanels: Set<string>;
+  finishDetailClose: (id: string) => void;
+  isSessionOnly: PluginCatalog['isSessionOnly'];
+  localizeText: PluginCatalog['localizeText'];
+  originFilter: string;
+  othersOpen: boolean;
+  panelOrigin: PluginCatalog['panelOrigin'];
+  panelPhaseNode: (item: PluginInventoryItem | null | undefined) => unknown;
+  panelQuery: string;
+  panelReadOnlyText: (item: PluginInventoryItem | null | undefined) => string;
+  pendingEffect: { key: string; at: number } | null;
+  pendingEffectTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  pluginHasSidebarPanel: (item: PluginInventoryItem) => boolean;
+  pluginUpdates: PluginUpdateResult | null;
+  presetsDetail: PluginCatalog['presetsDetail'];
+  runNote: (work: () => Promise<string | void>) => void;
+  scopeDetail: PluginCatalog['scopeDetail'];
+  scopeFilter: string;
+  scopeTag: PluginCatalog['scopeTag'];
+  setClosingDetails: (value: Set<string> | ((previous: Set<string>) => Set<string>)) => void;
+  setConfirm: (value: PluginConfirmRequest | null) => void;
+  setCopiedId: (value: string | null | ((current: string | null) => string | null)) => void;
+  setExpandedPanels: (value: Set<string> | ((previous: Set<string>) => Set<string>)) => void;
+  setInventory: (value: PluginInventory | null) => void;
+  setOriginFilter: (value: string) => void;
+  setOthersOpen: (value: boolean | ((open: boolean) => boolean)) => void;
+  setOutcome: (value: PluginOutcome | null) => void;
+  setPanelQuery: (value: string) => void;
+  setPendingEffect: (value: { key: string; at: number } | null) => void;
+  setPluginUpdates: (value: PluginUpdateResult | null) => void;
+  setScopeFilter: (value: string) => void;
+  setStatusFilter: (value: string | ((current: string) => string)) => void;
+  setToast: (value: PluginToast) => void;
+  setTranslations: (
+    updater: (previous: Record<string, PluginTranslationEntry>) => Record<string, PluginTranslationEntry>,
+  ) => void;
+  setUpdateElapsed: (value: number) => void;
+  setUpdatePhase: (value: PluginUpdatePhase | null) => void;
+  setUpdatesBannerClosed: (value: boolean) => void;
+  setUpdatesBusy: (value: boolean) => void;
+  setUpdatesError: (value: string) => void;
+  setUpdatesOnly: (value: boolean) => void;
+  setUpdatingKey: (value: string) => void;
+  shortSource: PluginCatalog['shortSource'];
+  statusFilter: string;
+  t: PluginTranslate;
+  tab: string;
+  translations: Record<string, PluginTranslationEntry>;
+  updatesBusy: boolean;
+  updatesOnly: boolean;
+  updatesOnlySnapshotRef: { current: PluginUpdatesSnapshot | null };
+  updatingKey: string | null;
+}
+
+export function createPluginRowViews(deps: PluginRowViewDeps) {
   const {
     BanIcon,
     DETAIL_ANIM_MS,
@@ -78,11 +240,11 @@ export function createPluginRowViews(deps) {
   } = deps;
 
   // 插件行也用顶部轻提示：与通知页同一实现，避免把通知页的小工具提到公共层。
-  const notifyNote = (target, text, tone?: any) => {
+  const notifyNote = (target: Element | null | undefined, text: string, tone?: boolean | string | null) => {
     if (typeof showActionNote === 'function') showActionNote(target || null, text, tone);
     else setToast({ text });
   };
-  const expandDetail = (id) => {
+  const expandDetail = (id: string) => {
     clearDetailTimer(id);
     setClosingDetails((previous) => {
       if (!previous.has(id)) return previous;
@@ -105,7 +267,7 @@ export function createPluginRowViews(deps) {
       }, DETAIL_ANIM_MS + 400));
     }
   };
-  const collapseDetail = (id) => {
+  const collapseDetail = (id: string) => {
     clearDetailTimer(id);
     const node = detailNodeRefs.current.get(id);
     if (node && node.style && typeof node.getBoundingClientRect === 'function') {
@@ -124,7 +286,7 @@ export function createPluginRowViews(deps) {
     const timer = setTimeout(() => finishDetailClose(id), node ? DETAIL_ANIM_MS + 900 : DETAIL_ANIM_MS);
     detailTimersRef.current.set(id, timer);
   };
-  const togglePanelDetails = (id) => {
+  const togglePanelDetails = (id: string) => {
     if (closingDetails.has(id)) {
       expandDetail(id);
       return;
@@ -132,7 +294,7 @@ export function createPluginRowViews(deps) {
     if (expandedPanels.has(id)) collapseDetail(id);
     else expandDetail(id);
   };
-  const renderDetailBlock = (id, factory) => {
+  const renderDetailBlock = (id: string, factory: () => unknown): unknown => {
     const open = expandedPanels.has(id);
     const closing = closingDetails.has(id);
     if (!open && !closing) return null;
@@ -143,11 +305,11 @@ export function createPluginRowViews(deps) {
         // removed the finished expand animation in the same frame the inline
         // height starts moving, which made Chromium repaint the rows below.
         className: 'ss-detail-anim open',
-        ref: (node) => {
+        ref: (node: HTMLElement | null) => {
           if (node) detailNodeRefs.current.set(id, node);
           else detailNodeRefs.current.delete(id);
         },
-        onTransitionEnd: (event) => {
+        onTransitionEnd: (event: PluginTransitionEventLike | null) => {
           if (!event || event.target !== event.currentTarget) return;
           if (event.propertyName !== 'height') return;
           if (closing) {
@@ -161,7 +323,7 @@ export function createPluginRowViews(deps) {
     );
   };
 
-  const safeDetails = (factory) => {
+  const safeDetails = (factory: () => unknown): unknown => {
     try {
       return factory();
     } catch (error) {
@@ -171,10 +333,10 @@ export function createPluginRowViews(deps) {
 
   const CJK_TEXT = /[\u3400-\u9fff\u3000-\u303f]/;
 
-  const descriptionKeyOf = (item, fallback) =>
+  const descriptionKeyOf = (item: PluginInventoryItem | null | undefined, fallback?: string | null): string =>
     `desc:${(item && (item.key || item.moduleName || item.entryId)) || fallback || ''}`;
 
-  const translateDescription = async (key, text) => {
+  const translateDescription = async (key: string, text: string): Promise<void> => {
     setTranslations((previous) => ({
       ...previous,
       [key]: { status: 'loading', text: (previous[key] && previous[key].text) || '', showOriginal: false },
@@ -188,12 +350,12 @@ export function createPluginRowViews(deps) {
       }));
     } catch (error) {
       setTranslations((previous) => ({ ...previous, [key]: { status: 'error', text: '', showOriginal: false } }));
-      const message = (error && error.message) || '';
+      const message = String((error && (error as { message?: unknown }).message) || '');
       setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('translateRestart') : message || t('translateFailed') });
     }
   };
 
-  const descriptionNode = (item, fallbackKey) => {
+  const descriptionNode = (item: PluginInventoryItem | null | undefined, fallbackKey?: string | null): unknown => {
     const raw = localizeText(item && item.description);
     if (!raw) return React.createElement('div', { className: 'ss-detaildesc' }, t('panelNoDescription'));
     const english = !CJK_TEXT.test(raw);
@@ -237,9 +399,9 @@ export function createPluginRowViews(deps) {
     );
   };
 
-  const copiedTimer = React.useRef(null);
+  const copiedTimer: { current: ReturnType<typeof setTimeout> | null } = React.useRef(null);
 
-  const copyIdNode = (value) => {
+  const copyIdNode = (value: unknown): unknown => {
     const id = value === undefined || value === null || value === '' ? '—' : String(value);
     const parts = [React.createElement('span', { key: 'text', className: 'ss-idtext' }, id)];
     if (id !== '—') {
@@ -254,7 +416,7 @@ export function createPluginRowViews(deps) {
               type: 'button',
               className: 'ss-copyid',
               'aria-label': t('panelCopyId'),
-              onClick: async (event) => {
+              onClick: async (event: PluginClickEventLike | null) => {
                 if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                 await bridge.copyText(id);
                 setToast({ text: t('panelCopied') });
@@ -275,23 +437,24 @@ export function createPluginRowViews(deps) {
     return React.createElement('span', { className: 'ss-idline' }, parts);
   };
 
-  const updateMap = React.useMemo(() => {
-    const map = new Map();
+  const updateMap: Map<string, PluginUpdateItem> = React.useMemo(() => {
+    const map = new Map<string, PluginUpdateItem>();
     for (const row of (pluginUpdates && pluginUpdates.items) || []) {
       if (row && row.entryId) map.set(row.entryId, row);
     }
     return map;
   }, [pluginUpdates]);
 
-  const updateRowOf = (item) => (item && item.entryId ? updateMap.get(item.entryId) : null) || null;
-  const effectTagOf = (item) =>
+  const updateRowOf = (item: PluginInventoryItem | null | undefined): PluginUpdateItem | null =>
+    (item && item.entryId ? updateMap.get(item.entryId) : null) || null;
+  const effectTagOf = (item: PluginInventoryItem | null | undefined): unknown =>
     item &&
     pendingEffect &&
     (pendingEffect.key === item.entryId || pendingEffect.key === item.moduleName)
       ? React.createElement('span', { className: 'ss-effecttag' }, t('panelUpdateWait'))
       : null;
 
-  const exitUpdatesOnly = (restore) => {
+  const exitUpdatesOnly = (restore?: boolean): void => {
     setUpdatesOnly(false);
     const snapshot = updatesOnlySnapshotRef.current;
     updatesOnlySnapshotRef.current = null;
@@ -311,7 +474,7 @@ export function createPluginRowViews(deps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  const runUpdateCheck = (event) => {
+  const runUpdateCheck = (event?: PluginClickEventLike | null): void => {
     if (updatesBusy) return;
     setUpdatesBusy(true);
     setUpdatesError('');
@@ -322,7 +485,7 @@ export function createPluginRowViews(deps) {
         writeUpdateCache(result || null);
         setPluginUpdates(result || null);
         setUpdatesBannerClosed(false);
-        const pending = ((result && result.items) || []).filter((row) => row && row.updateAvailable);
+        const pending = ((result && result.items) || []).filter((row: PluginUpdateItem | null | undefined) => row && row.updateAvailable);
         const count = pending.length;
         if (count > 0) {
           if (!updatesOnly) {
@@ -340,23 +503,26 @@ export function createPluginRowViews(deps) {
         }
         if (count > 0) {
           notifyNote(
-            event && event.currentTarget,
+            (event && event.currentTarget) || null,
             count === 1
               ? t('panelUpdatesToastFoundOne')
               : t('panelUpdatesToastFound').replace('{n}', String(count)),
           );
         } else {
-          notifyNote(event && event.currentTarget, t('panelUpdatesUpToDate'));
+          notifyNote((event && event.currentTarget) || null, t('panelUpdatesUpToDate'));
         }
       })
       .catch((error) => {
         setUpdatesError(error && error.message ? String(error.message) : String(error));
-        notifyNote(event && event.currentTarget, t('panelUpdatesFailed'), 'error');
+        notifyNote((event && event.currentTarget) || null, t('panelUpdatesFailed'), 'error');
       })
       .finally(() => setUpdatesBusy(false));
   };
 
-  const planUpdatePlugin = (item, event?: any) => {
+  const planUpdatePlugin = (
+    item: PluginInventoryItem | null | undefined,
+    event?: PluginClickEventLike | null,
+  ): void => {
     if (!item || !item.moduleName || updatingKey) return;
     const key = item.entryId || item.moduleName;
     setUpdatingKey(key);
@@ -372,7 +538,7 @@ export function createPluginRowViews(deps) {
           item.shortName ||
           localizeText(item.title) ||
           item.moduleName;
-        const base = zhName || enName || item.moduleName;
+        const base = zhName || enName || item.moduleName || '';
         const displayName = base && item.moduleName && !base.includes(item.moduleName) ? base + ' (' + item.moduleName + ')' : base;
         setConfirm({
           title: t('panelUpdateTitle'),
@@ -389,12 +555,12 @@ export function createPluginRowViews(deps) {
       })
       .catch((error) => {
         setUpdatingKey('');
-        notifyNote(event && event.currentTarget, (error && error.message) || t('panelUpdateFailed'), 'error');
+        notifyNote((event && event.currentTarget) || null, (error && error.message) || t('panelUpdateFailed'), 'error');
       });
   };
 
-  const runUpdatePlugin = (item, plan) => {
-    const key = item.entryId || item.moduleName;
+  const runUpdatePlugin = (item: PluginInventoryItem, plan: PluginUpdatePlanView): void => {
+    const key = item.entryId || item.moduleName || '';
     const requestId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const startedAt = Date.now();
     setUpdatingKey(key);
@@ -502,10 +668,10 @@ export function createPluginRowViews(deps) {
       });
   };
 
-  const panelDetails = (panel, item) => {
+  const panelDetails = (panel: PluginPanelRow, item: PluginInventoryItem | null | undefined): unknown => {
     const compat = compatInfo(panel.id, item);
     const compatDetail = compatDetailNode(compat);
-    const rows = [
+    const rows: Array<[string, unknown]> = [
       [t('panelPkgFull'), (item && item.moduleName) || panel.registrant || '—'],
       [t('panelEntryId'), copyIdNode(panel.id)],
       [t('panelVersion'), (item && item.version) || '—'],
@@ -555,7 +721,7 @@ export function createPluginRowViews(deps) {
     );
   };
 
-  const pluginDisplayName = (item) => {
+  const pluginDisplayName = (item: PluginInventoryItem | null | undefined): string => {
     if (!item) return '—';
     // Display strategy (user decision): chinese title, with the short technical
     // name in parentheses. Chinese names come from the host inventory; when the
@@ -568,17 +734,17 @@ export function createPluginRowViews(deps) {
     // name or the module name, e.g. 费用计量 (dsh-cost-meter). Appending it
     // again produced 费用计量 (dsh-cost-meter)（cost-meter）.
     const aliases = [technical, item.moduleName, item.shortName, localizeText(item.title)]
-      .filter((alias) => typeof alias === 'string' && alias)
+      .filter((alias): alias is string => typeof alias === 'string' && alias !== '')
       .map((alias) => alias.toLowerCase());
     const lowerZh = zh.toLowerCase();
     if (aliases.some((alias) => lowerZh.includes(alias))) return zh;
     return zh + '（' + technical + '）';
   };
 
-  const pluginDetails = (item) => {
+  const pluginDetails = (item: PluginInventoryItem | null | undefined): unknown => {
     const compat = compatInfo(null, item);
     const compatDetail = compatDetailNode(compat);
-    const rows = [
+    const rows: Array<[string, unknown]> = [
       [t('panelPkgFull'), (item && item.moduleName) || '—'],
       [t('panelEntryId'), copyIdNode(item && item.entryId)],
       [t('panelVersion'), (item && item.version) || '—'],
@@ -619,7 +785,7 @@ export function createPluginRowViews(deps) {
     );
   };
 
-  const pluginTag = (item) => {
+  const pluginTag = (item: PluginInventoryItem | null | undefined): { key: string; tone: string; title?: string } => {
     if (!item) return { key: 'tagBuiltin', tone: 'off', title: t('builtinTagHint') };
     if (item.fiberPhase === 'failed') return { key: 'tagFailed', tone: 'failed', title: t('tagFailedHint') };
     if (item.enabled !== true) return { key: 'tagDisabled', tone: 'disabled', title: t('tagDisabledHint') };
@@ -627,19 +793,20 @@ export function createPluginRowViews(deps) {
     return { key: 'tagLoading', tone: 'loading', title: t('tagLoadingHint') };
   };
 
-  const isSelfEntry = (item) => Boolean(
+  const isSelfEntry = (item: PluginInventoryItem | null | undefined): boolean => Boolean(
     item
     && typeof item.entryId === 'string'
     && (item.entryId.indexOf('dsh-keeper') !== -1 || item.entryId.indexOf(LEGACY_BUNDLE) !== -1),
   );
 
-  const canTogglePlugin = (item) => Boolean(item && item.entryId && !item.readOnlyReason && !isSelfEntry(item));
+  const canTogglePlugin = (item: PluginInventoryItem | null | undefined): boolean =>
+    Boolean(item && item.entryId && !item.readOnlyReason && !isSelfEntry(item));
 
-  const canUninstallPlugin = (item) => Boolean(
+  const canUninstallPlugin = (item: PluginInventoryItem | null | undefined): boolean => Boolean(
     item && item.bundle && item.removable === true && !isSelfEntry(item) && !SELF_BUNDLES.has(item.bundle),
   );
 
-  const uninstallReason = (item) => {
+  const uninstallReason = (item: PluginInventoryItem | null | undefined): string => {
     if (!item) return t('uninstallLockedBuiltin');
     if (isSelfEntry(item) || SELF_BUNDLES.has(item.bundle)) return t('uninstallLockedSelf');
     if (!item.bundle) return t('uninstallLockedNoBundle');
@@ -647,7 +814,7 @@ export function createPluginRowViews(deps) {
   };
 
   /** 详情里的「是否可卸载」与列表行的「卸载/不可卸载」使用同一个判断，避免两处不一致。 */
-  const removableDetail = (item) => {
+  const removableDetail = (item: PluginInventoryItem | null | undefined): unknown => {
     if (canUninstallPlugin(item)) return t('panelYes');
     const short = !item
       ? t('uninstallLockedBuiltinShort')
@@ -659,7 +826,7 @@ export function createPluginRowViews(deps) {
     return React.createElement('span', { key: 'removable', title: uninstallReason(item) }, `${t('panelNo')}（${short}）`);
   };
 
-  const togglePluginEnabled = (item) => {
+  const togglePluginEnabled = (item: PluginInventoryItem): void => {
     if (!canTogglePlugin(item)) return;
     const nextEnabled = item.enabled !== true;
     void runNote(async () => {
@@ -673,7 +840,7 @@ export function createPluginRowViews(deps) {
     });
   };
 
-  const askUninstallPlugin = (item) => {
+  const askUninstallPlugin = (item: PluginInventoryItem): void => {
     if (!canUninstallPlugin(item)) return;
     const displayName = (item && (item.bundle || item.moduleName)) || '';
     setConfirm({
@@ -693,9 +860,9 @@ export function createPluginRowViews(deps) {
     });
   };
 
-  const managementControls = (item, panelId) => {
+  const managementControls = (item: PluginInventoryItem | null | undefined, panelId: string | null | undefined): unknown[] => {
     const scope = scopeTag(item);
-    const nodes = [
+    const nodes: unknown[] = [
       React.createElement('span', { key: 'scope', className: `ss-tag ${scope.tone}`, title: scope.title }, t(scope.key)),
     ];
     const compat = compatInfo(panelId, item);
@@ -763,3 +930,6 @@ export function createPluginRowViews(deps) {
 
   return { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls };
 }
+
+/** 行视图工厂的返回值。 */
+export type PluginRowView = ReturnType<typeof createPluginRowViews>;

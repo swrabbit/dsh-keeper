@@ -2,6 +2,8 @@
  * createPluginsTab：从 client.js 的 MainPanel 里整体搬出的工厂，保持原来的闭包语义。
  *
  * 由 script 生成后手工整理过；调用方在每次渲染时传入当前状态，函数体内逻辑与原实现一致。
+ *
+ * P7-11：清单行统一用 `PluginInventoryItem`，更新结果统一用 `PluginUpdateItem`。
  */
 
 import { React } from '../../core/react.js';
@@ -10,8 +12,106 @@ import { ChevronDownIcon, MoreAppsIcon, PinwheelIcon, PlusIcon, RefreshIcon } fr
 import { Switch } from '../../ui/primitives.js';
 import { UpdateBanner } from '../../ui/skeleton.js';
 import { Tip } from '../../ui/tip.js';
+import type { PluginInventory, PluginInventoryItem, PluginUpdateResult } from '../../../types/plugin.js';
+import type { PanelInlineMeta } from './panel-inline-meta.js';
+import type { PluginCatalog, PluginPanelMemory, PluginPanelRow, PluginTranslate } from './catalog.js';
+import type { PluginClickEventLike, PluginRowView } from './row-view.js';
 
-export function createPluginsTab(deps) {
+/** 行内固定行的徽标（内置 / 菜单 / 自动隐藏 / 快捷键）。 */
+export interface PluginInlineTag {
+  text: string;
+  title?: string;
+}
+
+/** 固定行开关的可选覆盖（「更多」菜单自动隐藏时禁用并置灰）。 */
+export interface PluginFixedRowOptions {
+  checked?: boolean;
+  title?: string;
+  disabled?: boolean;
+}
+
+/** 搜索框输入事件只取 `target.value`。 */
+interface PluginInputEventLike {
+  target: { value: string };
+}
+
+/** 键盘事件只取 `key` 与 `preventDefault`。 */
+interface PluginKeyEventLike {
+  key: string;
+  preventDefault(): void;
+}
+
+/** 清单页用到的 bridge 面。 */
+export interface PluginsTabBridge {
+  openPanel(id: string): void;
+  rememberPanels?(memory: Record<string, { panelId: string; label: string }>): void;
+  hasForeignMoreRows?(): boolean;
+}
+
+export interface PluginsTabDeps {
+  DETAIL_ANIM_MS: number;
+  MORE_PANEL_ID: string;
+  MORE_ROW_BROWSE: string;
+  MORE_ROW_CREATE: string;
+  PANEL_ID: string;
+  PLUGINS_PANEL_ID: string;
+  PanelGlyph: unknown;
+  bridge: PluginsTabBridge;
+  busy: boolean;
+  clearDetailTimer: (id: string) => void;
+  collapseDetail: PluginRowView['collapseDetail'];
+  detailNodeRefs: { current: Map<string, HTMLElement> };
+  detailTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
+  effectTagOf: PluginRowView['effectTagOf'];
+  exitUpdatesOnly: PluginRowView['exitUpdatesOnly'];
+  expandedPanels: Set<string>;
+  findInventory: PluginCatalog['findInventory'];
+  handleRootScroll: (event: unknown) => void;
+  hidden: Set<string>;
+  inventory: PluginInventory | null | undefined;
+  inventoryItems: PluginInventoryItem[];
+  localizeText: PluginCatalog['localizeText'];
+  managementControls: PluginRowView['managementControls'];
+  normalizeName: PluginCatalog['normalizeName'];
+  originFilter: string;
+  originMatches: PluginCatalog['originMatches'];
+  othersOpen: boolean;
+  panelDetails: PluginRowView['panelDetails'];
+  panelMemoryJsonRef: { current: string };
+  panelMemoryRef: { current: Map<string, PluginPanelMemory> };
+  panelQuery: string;
+  panels: PluginPanelRow[];
+  panelsListRef: { current: HTMLElement | null };
+  pluginDetails: PluginRowView['pluginDetails'];
+  pluginDisplayName: PluginRowView['pluginDisplayName'];
+  pluginUpdates: PluginUpdateResult | null;
+  renderDetailBlock: PluginRowView['renderDetailBlock'];
+  renderPanelInlineMeta: PanelInlineMeta['renderPanelInlineMeta'];
+  runUpdateCheck: PluginRowView['runUpdateCheck'];
+  saveHidden: (next: Set<string>) => void;
+  scopeFilter: string;
+  scopeMatches: PluginCatalog['scopeMatches'];
+  setClosingDetails: (value: Set<string> | ((previous: Set<string>) => Set<string>)) => void;
+  setExpandedPanels: (value: Set<string> | ((previous: Set<string>) => Set<string>)) => void;
+  setOriginFilter: (value: string) => void;
+  setOthersOpen: (value: boolean | ((open: boolean) => boolean)) => void;
+  setPanelQuery: (value: string) => void;
+  setScopeFilter: (value: string) => void;
+  setStatusFilter: (value: string | ((current: string) => string)) => void;
+  setUpdatesBannerClosed: (value: boolean) => void;
+  statusFilter: string;
+  statusMatches: PluginCatalog['statusMatches'];
+  t: PluginTranslate;
+  togglePanelDetails: PluginRowView['togglePanelDetails'];
+  updateTagHoverKey: string;
+  updateTagKeyOf: PluginCatalog['updateTagKeyOf'];
+  updatesBannerClosed: boolean;
+  updatesBusy: boolean;
+  updatesError: string;
+  updatesOnly: boolean;
+}
+
+export function createPluginsTab(deps: PluginsTabDeps) {
   const {
     DETAIL_ANIM_MS,
     MORE_PANEL_ID,
@@ -74,13 +174,13 @@ export function createPluginsTab(deps) {
     updatesError,
     updatesOnly,
   } = deps;
-  const renderPanelsTab = () => {
+  const renderPanelsTab = (): unknown => {
     const hiddenIds = hidden;
     const needle = panelQuery.trim().toLowerCase();
     const filtering = Boolean(needle) || scopeFilter !== 'all' || statusFilter !== 'all' || originFilter !== 'all' || updatesOnly;
     // 默认收起；搜索/筛选时临时展开，方便直接看到命中的条目。
     const othersExpanded = othersOpen || filtering;
-    const updateMatches = (item) => {
+    const updateMatches = (item: PluginInventoryItem | null | undefined): boolean => {
       if (!updatesOnly) return true;
       if (!item) return false;
       const rows = (pluginUpdates && pluginUpdates.items) || [];
@@ -91,12 +191,12 @@ export function createPluginsTab(deps) {
           ((row.entryId && row.entryId === item.entryId) || (row.moduleName && row.moduleName === item.moduleName)),
       );
     };
-    const searchText = (...values) =>
+    const searchText = (...values: unknown[]): string =>
       values
         .filter((value) => typeof value === 'string' && value)
         .join(' ')
         .toLowerCase();
-    const panelMatches = (panel) => {
+    const panelMatches = (panel: PluginPanelRow): boolean => {
       if (!needle) return true;
       const item = findInventory(panel);
       return (
@@ -118,7 +218,7 @@ export function createPluginsTab(deps) {
         ).indexOf(needle) !== -1
       );
     };
-    const pluginMatches = (item) => {
+    const pluginMatches = (item: PluginInventoryItem): boolean => {
       if (!needle) return true;
       return (
         searchText(
@@ -140,22 +240,21 @@ export function createPluginsTab(deps) {
       const item = findInventory(panel);
       return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item) && updateMatches(item);
     });
-    const matchedPluginKeys = new Set();
-    const registerKey = (value) => {
+    const matchedPluginKeys = new Set<string>();
+    const registerKey = (value: unknown): void => {
       const key = normalizeName(value);
       if (key) matchedPluginKeys.add(key);
     };
     const panelMemory = panelMemoryRef.current;
-    const livePanelKeys = new Set();
-    const itemIdentities = (item) => {
-      if (!item) return [];
+    const livePanelKeys = new Set<string>();
+    const itemIdentities = (item: PluginInventoryItem): string[] => {
       const values = [item.entryId, item.key, item.moduleName].map((value) => normalizeName(value));
       return values.filter((value, index) => value && values.indexOf(value) === index);
     };
     for (const panel of panels) {
       const item = findInventory(panel);
       if (!item) continue;
-      const memory = {
+      const memory: PluginPanelMemory = {
         panelId: panel.id,
         label: panel.label || panel.id,
         component: panel.component,
@@ -169,7 +268,7 @@ export function createPluginsTab(deps) {
       registerKey(item.entryId);
     }
     if (bridge && typeof bridge.rememberPanels === 'function') {
-      const plain = {};
+      const plain: Record<string, { panelId: string; label: string }> = {};
       panelMemory.forEach((value, key) => {
         if (!value) return;
         plain[key] = { panelId: value.panelId, label: value.label };
@@ -180,8 +279,8 @@ export function createPluginsTab(deps) {
         bridge.rememberPanels(plain);
       }
     }
-    const orphanPanels = [];
-    const seenOrphans = new Set();
+    const orphanPanels: Array<{ item: PluginInventoryItem; memory: PluginPanelMemory }> = [];
+    const seenOrphans = new Set<string>();
     for (const item of inventoryItems) {
       if (item.enabled !== false) continue;
       const identities = itemIdentities(item);
@@ -197,7 +296,7 @@ export function createPluginsTab(deps) {
       registerKey(item.moduleName);
       registerKey(item.entryId);
     }
-    const seenOtherKeys = new Set();
+    const seenOtherKeys = new Set<string>();
     const otherPlugins = inventoryItems.filter((item) => {
       if (
         matchedPluginKeys.has(normalizeName(item.key)) ||
@@ -232,32 +331,40 @@ export function createPluginsTab(deps) {
     });
     const noMatches =
       filtering && visiblePanels.length === 0 && otherPlugins.length === 0 && orphanPanels.length === 0;
-    const inventoryBroken = inventory && inventory.supported === false;
-    const duplicates = new Map();
+    const inventoryBroken = Boolean(inventory && inventory.supported === false);
+    const duplicates = new Map<string, number>();
     for (const panel of panels) {
       const label = panel.label || panel.id;
       duplicates.set(label, (duplicates.get(label) ?? 0) + 1);
     }
     const conflicts = [...duplicates.entries()].filter(([, count]) => count > 1).map(([label]) => label);
-    const togglePanel = (id) => {
+    const togglePanel = (id: string): void => {
       const next = new Set(hiddenIds);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       saveHidden(next);
     };
-    const presetLean = () => {
+    const presetLean = (): void => {
       const next = new Set([MORE_PANEL_ID, MORE_ROW_BROWSE, MORE_ROW_CREATE]);
       for (const panel of panels) {
         if (panel.id !== PANEL_ID) next.add(panel.id);
       }
       saveHidden(next);
     };
-    const presetAll = () => saveHidden(new Set());
+    const presetAll = (): void => saveHidden(new Set<string>());
     // Fixed sidebar items the host renders outside the panellist: the pinned
     // [plugins] entry and the More menu with its two shortcut rows. They are
     // hidden with injected CSS (the host exposes no visibility switch).
-    const fixedRow = (id, label, meta, glyph, sub, tags?: any, options?: any) => {
-      const override = options && typeof options === 'object' ? options : {};
+    const fixedRow = (
+      id: string,
+      label: string,
+      meta: unknown,
+      glyph: unknown,
+      sub: boolean,
+      tags?: PluginInlineTag[] | null,
+      options?: PluginFixedRowOptions | null,
+    ): unknown => {
+      const override: PluginFixedRowOptions = options && typeof options === 'object' ? options : {};
       const tagNodes = (Array.isArray(tags) ? tags : []).map((tag, index) =>
         React.createElement(
           'span',
@@ -295,7 +402,7 @@ export function createPluginsTab(deps) {
         ),
       );
     };
-    const builtinTag = () => ({ text: t('tagBuiltin'), title: t('builtinTagHint') });
+    const builtinTag = (): PluginInlineTag => ({ text: t('tagBuiltin'), title: t('builtinTagHint') });
     // Option A: when every More shortcut is hidden and no other plugin
     // contributes rows to that menu, the launcher has nothing to show and is
     // hidden automatically. Turning any shortcut back on brings it back.
@@ -307,8 +414,8 @@ export function createPluginsTab(deps) {
         : false;
     const moreAutoHidden =
       !hiddenIds.has(MORE_PANEL_ID) && !moreChildrenVisible && !foreignMoreRows;
-    const fixedEntryRows = () => {
-      const rows = [
+    const fixedEntryRows = (): unknown[] => {
+      const rows: unknown[] = [
         fixedRow(
           MORE_PANEL_ID,
           t('moreMenu'),
@@ -362,8 +469,8 @@ export function createPluginsTab(deps) {
       }
       return rows;
     };
-    const otherRows = [];
-    const usedOtherKeys = new Set();
+    const otherRows: Array<{ item: PluginInventoryItem; stateKey: string }> = [];
+    const usedOtherKeys = new Set<string>();
     for (const item of otherPlugins) {
       const identity = item.entryId || item.key || item.moduleName || '';
       const baseKey = 'other:' + (identity || 'row' + otherRows.length);
@@ -378,11 +485,16 @@ export function createPluginsTab(deps) {
       const entry = panels.find((panel) => panel.id === 'plugins');
       return entry && entry.component ? entry.component : null;
     })();
+    // Remembered rows whose panel is gone ("orphans") are keyed by identity.
+    // Both the detail-key list and the render path must use this one helper,
+    // otherwise "expand all" cannot reach these rows.
+    const orphanRowKey = (item: PluginInventoryItem): string =>
+      'orphan:' + normalizeName(item.entryId || item.key || item.moduleName);
     // One switch for every detail block this page can render: sidebar panel
     // rows, remembered/disabled rows and the "other loaded plugins" rows.
     const detailKeys = [
       ...visiblePanels.map((panel) => panel.id),
-      ...orphanPanels.map((item) => 'orphan:' + normalizeName(item.entryId || item.key || item.moduleName)),
+      ...orphanPanels.map(({ item }) => orphanRowKey(item)),
       ...otherRows.map(({ stateKey }) => stateKey),
     ];
     // The control collapses first whenever anything is open, so a single
@@ -391,7 +503,7 @@ export function createPluginsTab(deps) {
     // reveals rows that the same control governs.
     const otherSectionOpen = othersOpen && otherRows.length > 0;
     const anyDetailsExpanded = otherSectionOpen || detailKeys.some((key) => expandedPanels.has(key));
-    const toggleAllDetails = () => {
+    const toggleAllDetails = (): void => {
       const opening = !anyDetailsExpanded;
       // The "other loaded plugins" section is collapsed by default; the
       // expand-all control drives that section's own state too so every
@@ -402,7 +514,7 @@ export function createPluginsTab(deps) {
         detailNodeRefs.current.forEach((node) => {
           if (node && node.style) node.style.height = '';
         });
-        setClosingDetails(new Set());
+        setClosingDetails(new Set<string>());
         setOthersOpen(true);
         setExpandedPanels(new Set(detailKeys));
         return;
@@ -481,7 +593,7 @@ export function createPluginsTab(deps) {
               value: panelQuery,
               placeholder: t('panelsSearchPlaceholder'),
               'aria-label': t('panelsSearchPlaceholder'),
-              onChange: (event) => {
+              onChange: (event: PluginInputEventLike) => {
                 if (updatesOnly) exitUpdatesOnly(false);
                 setPanelQuery(event.target.value);
               },
@@ -635,7 +747,7 @@ export function createPluginsTab(deps) {
                       role: 'button',
                       tabIndex: 0,
                       onClick: () => togglePanelDetails(panel.id),
-                      onKeyDown: (event) => {
+                      onKeyDown: (event: PluginKeyEventLike) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
                           togglePanelDetails(panel.id);
@@ -664,7 +776,7 @@ export function createPluginsTab(deps) {
                       type: 'button',
                       className: 'ss-expand',
                       'aria-expanded': expanded ? 'true' : 'false',
-                      onClick: (event) => {
+                      onClick: (event: PluginClickEventLike | null) => {
                         if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                         togglePanelDetails(panel.id);
                       },
@@ -681,7 +793,7 @@ export function createPluginsTab(deps) {
               );
             }),
         orphanPanels.map(({ item, memory }) => {
-          const rowKey = 'orphan:' + normalizeName(item.entryId || item.key || item.moduleName);
+          const rowKey = orphanRowKey(item);
           const expanded = expandedPanels.has(rowKey);
           const tagHovered = Boolean(updateTagKeyOf(null, item)) && updateTagHoverKey === updateTagKeyOf(null, item);
           const row = React.createElement(
@@ -702,7 +814,7 @@ export function createPluginsTab(deps) {
                   role: 'button',
                   tabIndex: 0,
                   onClick: () => togglePanelDetails(rowKey),
-                  onKeyDown: (event) => {
+                  onKeyDown: (event: PluginKeyEventLike) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       togglePanelDetails(rowKey);
@@ -724,7 +836,7 @@ export function createPluginsTab(deps) {
                   type: 'button',
                   className: 'ss-expand',
                   'aria-expanded': expanded ? 'true' : 'false',
-                  onClick: (event) => {
+                  onClick: (event: PluginClickEventLike | null) => {
                     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                     togglePanelDetails(rowKey);
                   },
@@ -777,7 +889,7 @@ export function createPluginsTab(deps) {
                         role: 'button',
                         tabIndex: 0,
                         onClick: () => togglePanelDetails(rowKey),
-                        onKeyDown: (event) => {
+                        onKeyDown: (event: PluginKeyEventLike) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
                             togglePanelDetails(rowKey);
@@ -799,7 +911,7 @@ export function createPluginsTab(deps) {
                         type: 'button',
                         className: 'ss-expand',
                         'aria-expanded': expanded ? 'true' : 'false',
-                        onClick: (event) => {
+                        onClick: (event: PluginClickEventLike | null) => {
                           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                           togglePanelDetails(rowKey);
                         },
@@ -824,3 +936,6 @@ export function createPluginsTab(deps) {
 
   return { renderPanelsTab };
 }
+
+/** 清单页工厂的返回值。 */
+export type PluginsTab = ReturnType<typeof createPluginsTab>;

@@ -75,12 +75,33 @@ export interface PluginInventory {
   reason?: string;
 }
 
-/** 单个包的更新检查结果。 */
-export interface PluginUpdateEntry {
-  name: string;
+/**
+ * 单个包的更新检查结果，与宿主 `host/plugins-update.ts` 的 `UpdateCheckItem` 同形。
+ * 键是 `entryId` / `moduleName`（不是 `name`）——客户端靠它跟清单行对齐。
+ */
+export interface PluginUpdateItem {
+  entryId: string | null;
+  moduleName: string;
   current: string | null;
   latest: string | null;
   updateAvailable: boolean;
+  error?: string;
+}
+
+/** 一次「检查更新」的聚合结果（宿主返回值，同时也是本地缓存的形状）。 */
+export interface PluginUpdateResult {
+  supported?: boolean;
+  checkedAt?: number;
+  items: PluginUpdateItem[];
+}
+
+/** 「更新这个包」的计划：从哪个版本到哪个版本（`planPluginUpdate` 的返回值）。 */
+export interface PluginUpdatePlanView {
+  name?: string;
+  from: string;
+  to: string;
+  hmr?: boolean;
+  versions?: string[];
 }
 
 /** 更新进度阶段，客户端据此显示「检查中 / 移除中 / 安装中 / 恢复中」。 */
