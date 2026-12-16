@@ -56,6 +56,7 @@ import { showActionNote } from '../ui/action-notes.js';
 
 import { computeSessionStats } from '../core/stats.js';
 import { asRecord, workspaceName } from '../core/format.js';
+import { SEARCH_DEBOUNCE_MS } from '../core/timing.js';
 import type { BootstrapWorkspace } from '../../types/api-types.js';
 import type { TrashEntry } from '../../types/session.js';
 import type { UpdateCacheValue } from '../state/prefs.js';
@@ -578,7 +579,7 @@ export function MainPanel(props: MainPanelProps) {
     if (searchBusy) return undefined;
     const timer = setTimeout(() => {
       void runSearch();
-    }, 450);
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchOpen, searchQuery, searchWorkspace, searchDays, searchRoles, searchBusy]);
 

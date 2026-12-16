@@ -6,6 +6,9 @@
  */
 import { formatShortcutKeys } from '../../core/shortcut.js';
 import { workspaceName } from '../../core/format.js';
+import { SEARCH_DEBOUNCE_MS } from '../../core/timing.js';
+import { showGlobalToast } from '../../ui/global-toast.js';
+import type { ToastTone } from '../../ui/primitives.js';
 import { clearNotifyLog } from '../notify/notify-policy.js';
 import { loadBootstrap } from '../../state/bridge.js';
 import type { KeeperBridge } from '../../state/bridge.js';
@@ -196,26 +199,8 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     }
   }
 
-  function notify(text: unknown) {
-    const value = String(text ?? '').trim();
-    if (!value) return;
-    try {
-      if (typeof document === 'undefined' || !document.body) return;
-      let node = document.getElementById('ss-global-toast');
-      if (!node) {
-        node = document.createElement('div');
-        node.id = 'ss-global-toast';
-        node.className = 'ss-global-toast';
-        node.setAttribute('role', 'status');
-        document.body.appendChild(node);
-      }
-      node.textContent = value;
-      node.classList.add('ss-global-toast-open');
-      clearTimeout(node.__ssTimer);
-      node.__ssTimer = setTimeout(() => node.classList.remove('ss-global-toast-open'), 4600);
-    } catch {
-      /* best effort */
-    }
+  function notify(text: unknown, tone?: ToastTone | null) {
+    showGlobalToast(text, tone);
   }
 
   function bellIconNode(size: number) {
@@ -321,7 +306,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       notify(t('quickJumpRestored').replace('{name}', row.title));
     } catch (error) {
       const reason = (error as { message?: unknown } | null)?.message;
-      notify(t('quickJumpRestoreFailed').replace('{message}', String(reason ?? error)));
+      notify(t('quickJumpRestoreFailed').replace('{message}', String(reason ?? error)), 'error');
     }
   }
 
@@ -331,7 +316,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       const value = await bridge.api('openWorkspacePath', { path: dataDir });
       if (!value || value.opened !== true) throw new Error(t('quickJumpOpenDataDirFailed'));
     } catch {
-      notify(t('quickJumpOpenDataDirFailed'));
+      notify(t('quickJumpOpenDataDirFailed'), 'error');
     }
   }
 
@@ -351,11 +336,15 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       return;
     }
     contentQuery = query;
+    // 键入阶段只丢弃旧结果、不亮「正在搜索」：停手满防抖才置 busy 并发请求，避免每按一键都像在搜。
     contentRows = [];
-    contentBusy = true;
+    contentBusy = false;
     contentScanned = 0;
     contentTimer = setTimeout(() => {
       contentTimer = null;
+      contentBusy = true;
+      rows = filterRows(input ? input.value : '', filterContext());
+      paint();
       const sessionIds = sessions.map((row) => row.id).slice(0, 500);
       let request: Promise<any>;
       try {
@@ -405,7 +394,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
           active = Math.max(0, Math.min(active, rows.length - 1));
           paint();
         });
-    }, 350);
+    }, SEARCH_DEBOUNCE_MS);
   }
 
   function appendHighlighted(container: HTMLElement, text: unknown, query: unknown) {
@@ -546,7 +535,8 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     if (!list) return;
     const scrollTop = list.scrollTop;
     list.textContent = '';
-    if (rows.length === 0 && !contentBusy) {
+    // 防抖等待期（contentTimer 未到点）先不报空，避免每按一键就闪「没有匹配结果」。
+    if (rows.length === 0 && !contentBusy && !contentTimer) {
       const empty = document.createElement('div');
       empty.className = 'ss-qj-empty';
       empty.textContent = t('quickJumpEmpty');

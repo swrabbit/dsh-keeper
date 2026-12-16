@@ -9,6 +9,7 @@ import type { KeeperBridge } from '../../state/bridge.js';
 import { readNotifyLog, markNotifyLogRead, readNotifyCursor, writeNotifyCursor, readNotifyEpoch, writeNotifyEpoch, notificationPermission, notifyDebug, normalizeNotifySettings, sweepNotifyLog, notifyItemMuted, truncateNotifyText, appendNotifyLog } from './notify-policy.js';
 import { playNotificationSound } from './notify-audio.js';
 import { showActionNote } from '../../ui/action-notes.js';
+import { showGlobalToast } from '../../ui/global-toast.js';
 
 /** 文案取值函数（由视图注入，只用到「键 → 文本」这一层）。 */
 type NotifyTranslate = (key: string) => string;
@@ -202,23 +203,7 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
   };
 
   const showInApp = (text: string) => {
-    try {
-      if (typeof document === 'undefined' || !document.body) return;
-      let node = document.getElementById('ss-global-toast');
-      if (!node) {
-        node = document.createElement('div');
-        node.id = 'ss-global-toast';
-        node.className = 'ss-global-toast';
-        node.setAttribute('role', 'status');
-        document.body.appendChild(node);
-      }
-      node.textContent = text;
-      node.classList.add('ss-global-toast-open');
-      clearTimeout(node.__ssTimer);
-      node.__ssTimer = setTimeout(() => node.classList.remove('ss-global-toast-open'), 4600);
-    } catch (error) {
-      /* ignore */
-    }
+    showGlobalToast(text);
   };
 
   const poll = async () => {

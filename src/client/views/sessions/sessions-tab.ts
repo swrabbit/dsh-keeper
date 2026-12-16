@@ -270,7 +270,7 @@ export function SessionsTab(props: SessionsTabDeps) {
                   onClick: () =>
                     run(async () => {
                       await bridge.api('unarchiveSessions', { sessionIds: [session.id] });
-                      return t('restoredMsg').replace('{n}', '1');
+                      return t('unarchivedMsg').replace('{n}', '1');
                     }),
                 },
                 t('unarchive'),
@@ -331,7 +331,7 @@ export function SessionsTab(props: SessionsTabDeps) {
       React.createElement('input', {
         className: 'ss-input',
         type: 'search',
-        placeholder: t('quickJumpPlaceholder'),
+        placeholder: t('sessionsSearchPlaceholder'),
         value: query,
         onChange: (event: SessionsInputEventLike) => setQuery(event.target.value),
       }),

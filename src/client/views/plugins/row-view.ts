@@ -21,6 +21,7 @@ import type {
   PluginUpdateResult,
 } from '../../../types/plugin.js';
 import type { PluginCatalog, PluginMembershipSet, PluginPanelRow, PluginTranslate } from './catalog.js';
+import type { ToastTone } from '../../ui/primitives.js';
 
 /** 行详情里的翻译条目。 */
 export interface PluginTranslationEntry {
@@ -76,9 +77,10 @@ export interface PluginOutcome {
   onConfirm?: () => void;
 }
 
-/** 顶部轻提示。 */
+/** 顶部轻提示：与 `ToastState` 同构，外加一个色调。 */
 export interface PluginToast {
   text: unknown;
+  tone?: ToastTone | null;
 }
 
 /** 行内按钮事件只用到「阻止冒泡」与「拿按钮自身当锚点」两件事。 */
@@ -353,7 +355,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     } catch (error) {
       setTranslations((previous) => ({ ...previous, [key]: { status: 'error', text: '', showOriginal: false } }));
       const message = String((error && (error as { message?: unknown }).message) || '');
-      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('translateRestart') : message || t('translateFailed') });
+      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('translateRestart') : message || t('translateFailed'), tone: 'error' });
     }
   };
 

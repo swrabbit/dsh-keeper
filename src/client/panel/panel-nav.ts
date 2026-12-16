@@ -5,6 +5,7 @@
  * 原先是 MainPanel 内的几只闭包；panels 清单由外壳 useMemo 后传入。
  */
 import { asRecord } from '../core/format.js';
+import type { ToastState } from '../ui/primitives.js';
 
 /** 文案取值函数，只用到「键 → 文本」这一层。 */
 export type PanelNavTranslate = (key: string) => string;
@@ -21,7 +22,7 @@ export interface PanelNavDeps {
   t: PanelNavTranslate;
   bridge: PanelNavBridge;
   panels: unknown[];
-  setToast: (value: { text: string }) => void;
+  setToast: (value: ToastState | null) => void;
   hideRowPreview: () => void;
 }
 
@@ -36,14 +37,14 @@ export function createPanelNav(deps: PanelNavDeps) {
       const boxed = asRecord(error);
       const reason = typeof boxed.message === 'string' ? boxed.message : '';
       const message = reason || String(error);
-      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('openPathRestart') : message });
+      setToast({ text: /Unknown method|NOT_FOUND/i.test(message) ? t('openPathRestart') : message, tone: 'error' });
     }
   };
 
   const openSessionSafe = async (sessionId: string) => {
     hideRowPreview();
     const opened = await bridge.openSession(sessionId);
-    if (!opened) setToast({ text: t('openSessionFailed') });
+    if (!opened) setToast({ text: t('openSessionFailed'), tone: 'error' });
   };
 
   const openSettings = () => {

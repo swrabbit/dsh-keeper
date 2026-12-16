@@ -12,6 +12,7 @@ import type { Bootstrap } from '../../types/api-types.js';
 import type { KeeperState } from '../../types/state.js';
 import type { StatsSessionLike } from '../core/stats.js';
 import type { ActionNoteTone } from '../ui/action-notes.js';
+import type { ToastState } from '../ui/primitives.js';
 
 /** 单会话可选的导出格式。 */
 export const EXPORT_FORMATS: ExportFormatRow[] = [
@@ -50,7 +51,7 @@ export interface ExportActionsDeps {
   setExportFormat: (value: string) => void;
   setExportMerge: (value: SessionListRow[] | null) => void;
   setBusy: (value: boolean) => void;
-  setToast: (value: { text: string }) => void;
+  setToast: (value: ToastState | null) => void;
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
   notifyNote: (target: unknown, text: unknown, tone?: ActionNoteTone | null) => void;
   stats: { filtered: StatsSessionLike[] };
@@ -158,7 +159,7 @@ export function createExportActions(deps: ExportActionsDeps) {
       const option = EXPORT_FORMATS.find((item) => item.id === exportFormat);
       setToast({ text: t('exportDefaultSaved').replace('{name}', option ? t(option.labelKey) : exportFormat) });
     } catch (error) {
-      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
     } finally {
       setBusy(false);
     }
@@ -301,7 +302,7 @@ export function createExportActions(deps: ExportActionsDeps) {
       );
       setToast({ text: t('statsExported') });
     } catch {
-      setToast({ text: t('statsExportFailed') });
+      setToast({ text: t('statsExportFailed'), tone: 'error' });
     }
   };
 

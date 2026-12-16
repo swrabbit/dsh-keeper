@@ -90,8 +90,23 @@ export function actionNoteBottomLimit() {
   return Math.max(16, window.innerHeight - ACTION_NOTE_HEIGHT - 16);
 }
 
+/** 写 `--ss-toast-left`：顶部轻提示横向对齐到当前面板正中，与锚点气泡共用一套锚点。 */
+export function syncToastAnchor(): void {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const { left } = actionNoteAnchor(null);
+  document.documentElement.style.setProperty('--ss-toast-left', `${Math.round(left)}px`);
+}
+
+/** 写 `--ss-note-offset`：在屏气泡占掉几行，顶部轻提示据此整体下移让位。 */
+function syncNoteOffset(): void {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const px = actionNotes.length ? `${actionNotes.length * (ACTION_NOTE_HEIGHT + ACTION_NOTE_GAP)}px` : '0px';
+  document.documentElement.style.setProperty('--ss-note-offset', px);
+}
+
 /** 按锚点从高到低排开，越过下边界的压在边界上。 */
 export function layoutActionNotes() {
+  syncNoteOffset();
   if (!actionNotes.length) return;
   const baseTop = Math.min(...actionNotes.map((item) => item.anchorTop));
   const bottomLimit = actionNoteBottomLimit();

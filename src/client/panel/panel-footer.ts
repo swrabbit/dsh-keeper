@@ -8,6 +8,7 @@ import { React } from '../core/react.js';
 import { ArrowUpIcon } from '../ui/icons.js';
 import { Tip } from '../ui/tip.js';
 import { Toast } from '../ui/primitives.js';
+import type { ToastState } from '../ui/primitives.js';
 import { DRAWER_DEFAULT_WIDTH } from '../state/prefs.js';
 import { SearchDrawer, StatsDrawer, DrawerTip } from './panel-drawers.js';
 import type { DrawerRect, DrawerShellProps, DrawerTipState } from './panel-drawers.js';
@@ -48,7 +49,7 @@ export interface PanelFooterProps
   closeStats: () => void;
   exportStatsCsv: () => void;
   drawerTip: DrawerTipState | null;
-  toast: { text?: unknown; undoValue?: unknown } | null;
+  toast: ToastState | null;
   setToastHovered: (value: boolean) => void;
   undo: () => void;
 }
@@ -200,14 +201,12 @@ export function PanelFooter(props: PanelFooterProps) {
       },
     }),
     React.createElement(DrawerTip, { tip: drawerTip, text: t('drawerResizeHint') }),
-    toast
-      ? React.createElement(Toast, {
-          text: toast.text,
-          actionLabel: toast.undoValue ? t('undo') : null,
-          onAction: undo,
-          onMouseEnter: () => setToastHovered(true),
-          onMouseLeave: () => setToastHovered(false),
-        })
-      : null,
+    React.createElement(Toast, {
+      toast,
+      undoLabel: t('undo'),
+      onAction: undo,
+      onMouseEnter: () => setToastHovered(true),
+      onMouseLeave: () => setToastHovered(false),
+    }),
   );
 }

@@ -12,6 +12,7 @@ import type { TrashEntry } from '../../types/session.js';
 import type { KeeperSettings } from '../../types/state.js';
 import type { ActionNoteTone } from '../ui/action-notes.js';
 import type { PanelConfirmState, PanelOutcomeState } from './panel-overlays.js';
+import type { ToastState } from '../ui/primitives.js';
 
 /** 撤销条里携带的三种回滚数据。 */
 export interface ToastUndoValue {
@@ -42,7 +43,7 @@ export interface PanelActionsDeps {
   setSelected: (value: Set<string>) => void;
   setConfirm: (value: PanelConfirmState | null) => void;
   setOutcome: (value: PanelOutcomeState | null) => void;
-  setToast: (value: { text?: unknown; undoValue?: unknown } | null) => void;
+  setToast: (value: ToastState | null) => void;
   setBusy: (value: boolean) => void;
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
   refresh: () => void;
@@ -106,7 +107,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
       if (text) setToast({ text });
       refresh();
     } catch (error) {
-      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
     } finally {
       setBusy(false);
     }
@@ -281,7 +282,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
         );
         setToast({ text: t('notifyUndone') });
       } catch (error) {
-        setToast({ text: String(asRecord(error).message ?? '') || String(error) });
+        setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
       } finally {
         setBusy(false);
       }
@@ -292,10 +293,12 @@ export function createPanelActions(deps: PanelActionsDeps) {
       const method = value.kind === 'unarchive' ? 'unarchiveSessions' : 'restoreSessions';
       const result = await bridge.api(method, { sessionIds: value.ids });
       const done = (result?.done ?? []).length;
-      setToast({ text: t('restoredMsg').replace('{n}', String(done)) });
+      // 撤销归档与回收站恢复是两回事，提示文案各用各的，避免都显示成「已恢复」。
+      const doneKey = value.kind === 'unarchive' ? 'unarchivedMsg' : 'restoredMsg';
+      setToast({ text: t(doneKey).replace('{n}', String(done)) });
       refresh();
     } catch (error) {
-      setToast({ text: String(asRecord(error).message ?? '') || String(error) });
+      setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
     } finally {
       setBusy(false);
     }

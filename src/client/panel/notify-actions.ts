@@ -14,6 +14,7 @@ import { asRecord } from '../core/format.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { KeeperSettings } from '../../types/state.js';
 import type { NotifySettings } from '../../types/state.js';
+import type { ToastState } from '../ui/primitives.js';
 
 /** 本层只用到宿主 API 与提示音播放所需的音频入口。 */
 export interface NotifyActionsBridge {
@@ -32,7 +33,7 @@ export interface NotifyActionsDeps {
   boot: Bootstrap | null;
   notifySettings: NotifySettings;
   setBoot: (updater: (previous: Bootstrap | null) => Bootstrap | null) => void;
-  setToast: (value: { text?: unknown; undoValue?: unknown } | null) => void;
+  setToast: (value: ToastState | null) => void;
   setNotifyBusy: (value: boolean) => void;
   setNotifyPermission: (value: string) => void;
   notifyOpenSession: (sessionId: string) => void;
@@ -97,7 +98,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     notifySaveTimerRef.current = setTimeout(() => {
       notifySaveTimerRef.current = null;
       bridge.api('saveSettings', { settings: { notifications: next } }).catch((error) => {
-        setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)) });
+        setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)), tone: 'error' });
       });
     }, 220);
   };
@@ -128,7 +129,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
       await bridge.api('saveSettings', { settings: { notifications: defaults } });
       setToast({ text: t('notifyResetDone'), undoValue: { kind: 'notify', settings: previous } });
     } catch (error) {
-      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)) });
+      setToast({ text: (t('notifySaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)), tone: 'error' });
     }
   };
 
@@ -209,6 +210,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     } catch (error) {
       setToast({
         text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)),
+        tone: 'error',
       });
     } finally {
       setNotifyBusy(false);
@@ -226,6 +228,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
     } catch (error) {
       setToast({
         text: (t('notifySoundSaveFailed') || 'save failed') + ': ' + (String(asRecord(error).message ?? '') || String(error)),
+        tone: 'error',
       });
     } finally {
       setNotifyBusy(false);

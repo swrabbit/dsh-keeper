@@ -4,6 +4,7 @@
 import { React } from '../core/react.js';
 import { ChevronDownIcon, MenuCheckIcon } from './icons.js';
 import { Tip } from './tip.js';
+import { ACTION_NOTE_CHECK, ACTION_NOTE_ERROR, ACTION_NOTE_WARNING, syncToastAnchor } from './action-notes.js';
 
 /** 开关入参：`title` 有值时外面套一层 Tip。 */
 export interface SwitchProps {
@@ -35,36 +36,91 @@ export function Switch(props: SwitchProps) {
   return React.createElement(Tip, { text: props.title }, button);
 }
 
-/** 轻提示入参：`actionLabel` 有值时右侧带一个操作按钮。 */
-export interface ToastProps {
+/** 轻提示色调：成功绿勾、警告叹号、错误叉，与锚点气泡共用一套图标。 */
+export type ToastTone = 'success' | 'warning' | 'error';
+
+/** 一条轻提示的内容：文本、色调与可选撤销数据。 */
+export interface ToastState {
   text?: unknown;
-  actionLabel?: unknown;
+  tone?: ToastTone | null;
+  undoValue?: unknown;
+}
+
+/** 退场淡出时长，与 `.ss-toast.is-hiding` 的过渡保持一致，播完再卸载。 */
+const TOAST_HIDE_MS = 420;
+
+/** 轻提示入参：`toast` 为 null 时播放退场动画，`undoLabel` 非空时右侧带撤销按钮。 */
+export interface ToastProps {
+  toast?: ToastState | null;
+  undoLabel?: unknown;
   onAction?: () => void;
   onMouseEnter?: (event: unknown) => void;
   onMouseLeave?: (event: unknown) => void;
 }
 
-/** 底部轻提示：悬停与聚焦都会把进出事件透给调用方，用来暂停计时。 */
+/** 顶部轻提示：入场与退场沿用锚点气泡的曲线，悬停与聚焦暂停计时。 */
 export function Toast(props: ToastProps) {
+  const [shown, setShown] = React.useState(null as ToastState | null);
+  const hideTimer = React.useRef(0);
+  const hasShown = React.useRef(false);
+  React.useEffect(() => {
+    const next = props.toast || null;
+    if (next) {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = 0;
+      hasShown.current = true;
+      setShown(next);
+      return undefined;
+    }
+    if (!hasShown.current) return undefined;
+    hideTimer.current = setTimeout(() => {
+      hasShown.current = false;
+      hideTimer.current = 0;
+      setShown(null);
+    }, TOAST_HIDE_MS) as unknown as number;
+    return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = 0;
+    };
+  }, [props.toast]);
+  // 横向锚点跟着面板中心走：出现前先算一次，窗口缩放时跟着刷新。
+  React.useLayoutEffect(() => {
+    if (!shown) return undefined;
+    syncToastAnchor();
+    const onResize = () => syncToastAnchor();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [shown]);
+  if (!shown) return null;
+  const tone: ToastTone = shown.tone === 'warning' || shown.tone === 'error' ? shown.tone : 'success';
+  const hiding = !props.toast;
   return React.createElement(
     'div',
     {
-      className: 'ss-toast',
-      role: 'status',
+      className: 'ss-toast' + (hiding ? ' is-hiding' : ''),
+      'data-tone': tone,
+      role: tone === 'error' ? 'alert' : 'status',
       onMouseEnter: props.onMouseEnter,
       onMouseLeave: props.onMouseLeave,
       onFocus: props.onMouseEnter,
       onBlur: props.onMouseLeave,
     },
-    React.createElement('span', null, props.text),
-    props.actionLabel
+    React.createElement('span', {
+      className: 'ss-toast-icon',
+      'aria-hidden': 'true',
+      dangerouslySetInnerHTML: {
+        __html: tone === 'error' ? ACTION_NOTE_ERROR : tone === 'warning' ? ACTION_NOTE_WARNING : ACTION_NOTE_CHECK,
+      },
+    }),
+    React.createElement('span', { className: 'ss-toast-text' }, shown.text),
+    shown.undoValue
       ? React.createElement(
           'span',
           { className: 'ss-undoaction' },
           React.createElement(
             'button',
             { type: 'button', className: 'ss-undobtn', onClick: props.onAction },
-            props.actionLabel,
+            props.undoLabel,
           ),
         )
       : null,

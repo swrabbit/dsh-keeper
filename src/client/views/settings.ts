@@ -136,7 +136,7 @@ export function SettingsPage(props: SettingsPageProps) {
     } catch (callError) {
       const text = errorText(callError);
       if (target) showActionNote(target as Element | null, text, 'error');
-      else setToast({ text });
+      else setToast({ text, tone: 'error' });
       return null;
     }
   };
@@ -161,7 +161,7 @@ export function SettingsPage(props: SettingsPageProps) {
       publishSettingsPatch(patch);
     } catch (callError) {
       setSettingsDraft(previous);
-      setToast({ text: errorText(callError) });
+      setToast({ text: errorText(callError), tone: 'error' });
     }
   };
 
@@ -236,20 +236,20 @@ export function SettingsPage(props: SettingsPageProps) {
         typeof bridge?.shortcutPlatform === 'function' ? bridge.shortcutPlatform() : 'windows',
       );
       if (!binding) {
-        setToast({ text: t('shortcutRecordModifier') });
+        setToast({ text: t('shortcutRecordModifier'), tone: 'warning' });
         return;
       }
       const info = typeof bridge?.describeShortcut === 'function' ? bridge.describeShortcut(binding) : null;
       if (!info || info.issue) {
-        setToast({ text: t('shortcutRecordInvalid').replace('{reason}', String(info?.issue ?? 'invalid')) });
+        setToast({ text: t('shortcutRecordInvalid').replace('{reason}', String(info?.issue ?? 'invalid')), tone: 'error' });
         return;
       }
       if (Array.isArray(info.conflicts) && info.conflicts.length > 0) {
-        setToast({ text: t('shortcutRecordConflict').replace('{names}', info.conflicts.join('、')) });
+        setToast({ text: t('shortcutRecordConflict').replace('{names}', info.conflicts.join('、')), tone: 'warning' });
         return;
       }
       if (typeof bridge?.saveShortcut !== 'function') {
-        setToast({ text: t('shortcutSaveFailed').replace('{message}', 'unsupported') });
+        setToast({ text: t('shortcutSaveFailed').replace('{message}', 'unsupported'), tone: 'error' });
         stopShortcutRecording();
         return;
       }

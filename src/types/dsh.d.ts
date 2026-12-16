@@ -55,7 +55,7 @@ interface Window {
 
 /**
  * 全局轻提示节点（`#ss-global-toast`）上挂的自动关闭定时器句柄，
- * 由快速跳转的 `notify` 自行设置与清理；DOM 类型里没有这个私有字段。
+ * 由 `client/ui/global-toast.ts` 统一设置与清理；DOM 类型里没有这个私有字段。
  */
 interface HTMLElement {
   __ssTimer?: ReturnType<typeof setTimeout>;
