@@ -1,7 +1,7 @@
 /**
  * 宿主侧跨会话内容搜索：按会话并发扫事件，返回命中片段。
  */
-import { messageText, readEventsViaPersistence } from './sessions-read.js';
+import { readSessionTextIndex, type SessionTextIndex } from './session-text-cache.js';
 import { SEARCH_BUDGET_MS, SEARCH_CONCURRENCY, SEARCH_MAX_RESULTS, SEARCH_PER_SESSION } from './constants.js';
 import { asRecord, assertSessionId } from './state.js';
 
@@ -64,24 +64,16 @@ export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise
       const id = queue.shift();
       if (id === undefined) return;
       scanned += 1;
-      let events: unknown[];
+      let index: SessionTextIndex;
       try {
-        events = await readEventsViaPersistence(ctx, id);
+        index = await readSessionTextIndex(ctx, id);
       } catch {
         continue;
       }
       /* 标题也参与匹配：取改名后的最后一次标题，命中就排在正文结果之前，且不占正文配额。 */
       if (roles === 'all') {
-        let title = '';
-        let titleAt = 0;
-        for (const event of events) {
-          const row = asRecord(event);
-          if (row.type !== 'session/title') continue;
-          const value = String(asRecord(row.data).title ?? '').trim();
-          if (!value) continue;
-          title = value;
-          titleAt = Number(row.time) || 0;
-        }
+        const title = index.title;
+        const titleAt = index.titleAt;
         if (title && title.toLowerCase().includes(needle)) {
           matches.push({ sessionId: id, role: 'title', snippet: title, at: titleAt });
           if (matches.length >= SEARCH_MAX_RESULTS) {
@@ -91,24 +83,20 @@ export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise
         }
       }
       let found = 0;
-      for (const event of events) {
+      for (const entry of index.entries) {
         if (found >= SEARCH_PER_SESSION) break;
-        const row = asRecord(event);
-        const type = row.type;
-        if (type !== 'user/message' && type !== 'assistant/message') continue;
-        if (roles === 'user' && type !== 'user/message') continue;
-        const text = messageText(row.data);
-        if (!text) continue;
-        const at = text.toLowerCase().indexOf(needle);
+        if (roles === 'user' && entry.role !== 'user') continue;
+        const at = entry.lower.indexOf(needle);
         if (at < 0) continue;
+        const text = entry.text;
         const start = Math.max(0, at - 32);
         const end = Math.min(text.length, at + needle.length + 56);
         const snippet = `${start > 0 ? '…' : ''}${text.slice(start, end).replace(/\s+/g, ' ').trim()}${end < text.length ? '…' : ''}`;
         matches.push({
           sessionId: id,
-          role: type === 'user/message' ? 'user' : 'assistant',
+          role: entry.role,
           snippet,
-          at: Number(row.time) || 0,
+          at: entry.at,
         });
         found += 1;
         if (matches.length >= SEARCH_MAX_RESULTS) {

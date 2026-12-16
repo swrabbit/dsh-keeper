@@ -28,6 +28,7 @@ const hostParts = [
   'host/state.js',
   'host/workspace.js',
   'host/sessions-read.js',
+  'host/session-text-cache.js',
   'host/sessions-write.js',
   'host/export.js',
   'host/search.js',
@@ -134,6 +135,16 @@ export function loadSearchSessions() {
     extractFunction(hostSrc, 'contentTextOf'),
     extractFunction(hostSrc, 'messageText'),
     extractFunction(hostSrc, 'readEventsViaPersistence'),
+    /* P9 起搜索改走会话正文索引缓存，抠函数时要把缓存模块的状态与实现一并带上。 */
+    extractConst(hostSrc, 'MAX_CACHED_SESSIONS'),
+    extractConst(hostSrc, 'MAX_CACHED_CHARS'),
+    extractConst(hostSrc, 'textIndexCache'),
+    extractConst(hostSrc, 'textIndexPending'),
+    extractConst(hostSrc, 'textIndexChars'),
+    extractFunction(hostSrc, 'buildSessionTextIndex'),
+    extractFunction(hostSrc, 'snapshotKey'),
+    extractFunction(hostSrc, 'storeTextIndex'),
+    extractFunction(hostSrc, 'readSessionTextIndex'),
     extractFunction(hostSrc, 'searchSessions'),
   ].join('\n');
   return new Function(`${code}\nreturn { searchSessions };`)();

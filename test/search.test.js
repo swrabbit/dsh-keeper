@@ -4,11 +4,16 @@ import { loadSearchSessions } from './helpers.js';
 
 const { searchSessions } = loadSearchSessions();
 
-function ctxWith(eventsById) {
+let snapshotSeq = 0;
+
+function ctxWith(eventsById, options = {}) {
   const opened = [];
+  const revision = options.revision ?? `r${(snapshotSeq += 1)}`;
+  const sizeOf = options.sizeOf ?? (() => 1);
   return {
     opened,
     sessionPersistence: {
+      stat: async (id) => (id in eventsById ? { sizeBytes: sizeOf(id), revision } : null),
       open: async (id) => {
         opened.push(id);
         if (!(id in eventsById)) throw new Error('missing session');
@@ -127,4 +132,25 @@ test('skips invalid and duplicate session ids', async () => {
   });
   assert.equal(result.scanned, 1);
   assert.deepEqual(ctx.opened, ['session-aaaa']);
+});
+
+test('reuses the decoded index while the snapshot is unchanged', async () => {
+  const ctx = ctxWith({ 'session-aaaa': [userMessage('自动整理 阈值', 1)] });
+  const first = await searchSessions(ctx, { query: '自动整理', sessionIds: ['session-aaaa'] });
+  const second = await searchSessions(ctx, { query: '自动整理', sessionIds: ['session-aaaa'] });
+  assert.deepEqual(second.matches, first.matches);
+  assert.equal(ctx.opened.length, 1);
+});
+
+test('rebuilds the index after the log grows', async () => {
+  let size = 1;
+  const ctx = ctxWith(
+    { 'session-aaaa': [userMessage('自动整理 阈值', 1)] },
+    { sizeOf: () => size },
+  );
+  await searchSessions(ctx, { query: '自动整理', sessionIds: ['session-aaaa'] });
+  size = 2;
+  const result = await searchSessions(ctx, { query: '自动整理', sessionIds: ['session-aaaa'] });
+  assert.equal(result.matches.length, 1);
+  assert.equal(ctx.opened.length, 2);
 });
