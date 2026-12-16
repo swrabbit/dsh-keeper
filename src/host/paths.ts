@@ -171,8 +171,8 @@ export function translationsFile(): string {
   return path.join(dataDir(), TRANSLATIONS_FILE);
 }
 
-/** 通知链路诊断日志的路径，供 `notify-queue` 追写。 */
-export const NOTIFY_DEBUG_PATH = (): string => path.join(dataDir(), 'notify-debug.log');
+/** 运行诊断日志的路径，供 `notify-queue` 追写。 */
+export const DIAGNOSTICS_PATH = (): string => path.join(dataDir(), 'diagnostics.log');
 
 /** 备份目录，每份备份一个子目录。 */
 export function backupDir(): string {

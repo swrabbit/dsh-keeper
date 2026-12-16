@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { notificationMeta, type NotificationMetaInfo } from './notify-watchers.js';
-import { NOTIFY_DEBUG_CAP, NOTIFY_LIMIT } from './constants.js';
-import { NOTIFY_DEBUG_PATH } from './paths.js';
+import { DIAGNOSTICS_CAP, DIAGNOSTICS_KEEP, NOTIFY_LIMIT } from './constants.js';
+import { DIAGNOSTICS_PATH } from './paths.js';
 import { stripMarkdown, truncate } from './sessions-read.js';
 import { asRecord, readState } from './state.js';
 import { workspaceContaining } from './workspace.js';
@@ -66,17 +66,28 @@ export const notificationEpoch = `${Date.now().toString(36)}-${Math.random().toS
  * hides the host console, so both host events and client-side steps are
  * written to a small capped file the user can hand back when a reminder does
  * not appear.
+ *
+ * Past the cap the head is dropped rather than the whole file: the last
+ * `DIAGNOSTICS_KEEP` bytes survive, cut at a line break so no half line is
+ * left behind. Rewriting the file from scratch would have thrown away the
+ * very trace the user was about to report.
  */
 export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
   try {
-    const file = NOTIFY_DEBUG_PATH();
+    const file = DIAGNOSTICS_PATH();
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const stamp = new Date().toISOString();
     const payload = data === undefined ? '' : ` ${JSON.stringify(data)}`;
     fs.appendFileSync(file, `${stamp} [${tag}]${payload}\n`, 'utf8');
     const stat = fs.statSync(file);
-    if (stat.size > NOTIFY_DEBUG_CAP) {
-      fs.writeFileSync(file, `${stamp} [debug] log rotated\n`, 'utf8');
+    if (stat.size > DIAGNOSTICS_CAP) {
+      const buffer = fs.readFileSync(file);
+      let start = Math.max(0, buffer.length - DIAGNOSTICS_KEEP);
+      if (start > 0) {
+        const nextLine = buffer.indexOf(0x0a, start);
+        if (nextLine !== -1) start = nextLine + 1;
+      }
+      fs.writeFileSync(file, buffer.subarray(start));
     }
   } catch (error) {
     try {

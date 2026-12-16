@@ -228,7 +228,7 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 | 回收站条目元数据 | `~/.dsh/storages/dsh-keeper/trash/<trashId>/.dsh-keeper-trash.json` |
 | 自定义提示音 | `~/.dsh/storages/dsh-keeper/sounds/<normal 或 interrupt>.<mp3 / wav / ogg>`（单个文件最大 2 MB） |
 | 插件描述翻译缓存 | `~/.dsh/storages/dsh-keeper/translations.json`（最多 400 条，保留 90 天） |
-| 通知诊断日志 | `~/.dsh/storages/dsh-keeper/notify-debug.log`（最大 512 KB） |
+| 运行诊断日志 | `~/.dsh/storages/dsh-keeper/diagnostics.log`（最大 512 KB，超限只留末尾 128 KB） |
 | 备份文件 | `~/.dsh/storages/dsh-keeper/backups/*.tar.gz`（含插件设置、回收站、通知历史与第三方插件清单；不含会话日志和插件安装包） |
 | 通知历史与已读状态 | 本机 `localStorage`（键 `dsh-keeper:notify-log`，默认保留 30 天、最多 500 条，可在通知管理页调整或关闭），以及同前缀的界面偏好、最近使用等记录 |
 | 会话日志 | `~/.dsh/sessions/<workspace>/session-<uuid>/session.v4.jsonl.zstd`（由 DSH 管理；插件只读取内容，删除或恢复时移动 / 删除目录） |

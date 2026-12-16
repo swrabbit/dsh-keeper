@@ -56,8 +56,11 @@ export const BUILTIN_TITLES_ZH: Record<string, string> = {
 /** 通知历史保留条数上限。 */
 export const NOTIFY_LIMIT = 100;
 
-/** `notify-debug.log` 的体积上限 512 KB，超过时截断重写。 */
-export const NOTIFY_DEBUG_CAP = 512 * 1024;
+/** `diagnostics.log` 的体积上限 512 KB，超过后裁掉前面、只留末尾。 */
+export const DIAGNOSTICS_CAP = 512 * 1024;
+
+/** 超限裁剪时保留的末尾字节数：128 KB，约 1100 行，够看清最近几小时。 */
+export const DIAGNOSTICS_KEEP = 128 * 1024;
 
 /** 一次内容搜索最多返回的结果条数。 */
 export const SEARCH_MAX_RESULTS = 100;
