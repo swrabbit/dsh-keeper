@@ -548,7 +548,7 @@ export async function sessionInfo(
   let sizeBytes = typeof snapshot?.sizeBytes === 'number' ? snapshot.sizeBytes : -1;
   if (sizeBytes < 0) {
     try {
-      sizeBytes = logFile ? fs.statSync(logFile).size : dirSize(dir ?? '');
+      sizeBytes = logFile ? (await fs.promises.stat(logFile)).size : dirSize(dir ?? '');
     } catch {
       sizeBytes = 0;
     }
@@ -576,8 +576,8 @@ export async function sessionInfo(
       : deriveFromEvents(events, '');
     const eventCount = summary ? summary.eventCount : events.length;
     const createdAt = snapshot?.header?.createdAt;
-    /* 同一个会话的 mtime 只取一次，createAt 与 updatedAt 共用，省掉一次 statSync。 */
-    const fallbackMtime = safeMtime(logFile);
+    /* 同一个会话的 mtime 只取一次，createAt 与 updatedAt 共用，省掉一次 stat。 */
+    const fallbackMtime = await safeMtimeAsync(logFile);
     base = {
       id,
       title: derived.title || snapshot?.header?.id || id,
@@ -607,6 +607,15 @@ export async function sessionInfo(
 export function safeMtime(file: string | null): number {
   try {
     return file ? Math.round(fs.statSync(file).mtimeMs) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** `safeMtime` 的异步版本：组装会话信息时用，避免同步阻塞事件循环。 */
+async function safeMtimeAsync(file: string | null): Promise<number> {
+  try {
+    return file ? Math.round((await fs.promises.stat(file)).mtimeMs) : 0;
   } catch {
     return 0;
   }
