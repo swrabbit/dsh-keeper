@@ -611,6 +611,35 @@ export function MenuCheckIcon(props?: IconProps) {
   );
 }
 
+/** 关闭叉的两条线段：viewBox 16 内 3.75→12.25，几何对称，跨 8.5 单位。 */
+const CLOSE_PATHS = ['M3.75 3.75L12.25 12.25', 'M12.25 3.75L3.75 12.25'];
+
+/** 关闭叉。用几何线条而不是字体里的 `×`，避免不同字体下字形偏出正中。 */
+export function CloseIcon(props?: IconProps) {
+  const size = Number(props?.size) || 14;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.4,
+      strokeLinecap: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    ...CLOSE_PATHS.map((d) => React.createElement('path', { key: d, d })),
+  );
+}
+
+/** 原生 DOM 场景用的同款关闭叉（快速跳转面板等非 React 节点）。 */
+export function closeIconMarkup(size = 12): string {
+  const paths = CLOSE_PATHS.map((d) => `<path d="${d}"/>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${paths}</svg>`;
+}
+
 /** 复制。 */
 export function CopyIcon(props?: IconProps) {
   const size = Number(props?.size) || 13;

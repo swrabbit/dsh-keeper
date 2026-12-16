@@ -3,7 +3,7 @@
  */
 import { fmtBytes, fmtWhen, workspaceName } from '../core/format.js';
 import { React } from '../core/react.js';
-import { AlertIcon, CheckCircleIcon } from '../ui/icons.js';
+import { AlertIcon, CheckCircleIcon, CloseIcon } from '../ui/icons.js';
 import { Switch } from '../ui/primitives.js';
 import type { AutoCleanAction, AutoCleanSettings } from '../../types/state.js';
 import type { AutoCleanCandidate, AutoCleanReason, AutoCleanScopeStats } from './auto-clean-policy.js';
@@ -723,7 +723,7 @@ export function AutoCleanDialog(props: AutoCleanDialogProps) {
           disabled: busy,
           'aria-label': t('close'),
         },
-        '×',
+        React.createElement(CloseIcon),
       ),
       React.createElement('h3', null, t('autoCleanTitle')),
       summaryTipNode,

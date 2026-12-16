@@ -7,7 +7,7 @@ import { loadBootstrap, publishSettingsPatch, readBootstrapCache } from '../stat
 import type { KeeperBridge } from '../state/bridge.js';
 import { showActionNote } from '../ui/action-notes.js';
 import { ConfirmDialog } from '../ui/dialogs.js';
-import { EraserIcon, ExportFileIcon, EyeIcon, FolderIcon, KeyboardIcon, ShieldIcon, SidebarIcon, TrashIcon, iconLabel } from '../ui/icons.js';
+import { CloseIcon, EraserIcon, ExportFileIcon, EyeIcon, FolderIcon, KeyboardIcon, ShieldIcon, SidebarIcon, TrashIcon, iconLabel } from '../ui/icons.js';
 import { Switch, Toast } from '../ui/primitives.js';
 import { PANEL_ID } from '../../shared/constants.js';
 import { formatShortcutKeys, shortcutBindingFromEvent } from '../core/shortcut.js';
@@ -535,7 +535,7 @@ export function SettingsPage(props: SettingsPageProps) {
                             clearShortcut();
                           },
                         },
-                        '×',
+                        React.createElement(CloseIcon, { size: 10 }),
                       )
                     : null,
                 ),

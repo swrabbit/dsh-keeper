@@ -3,7 +3,7 @@
  */
 import { cx } from '../core/format.js';
 import { React } from '../core/react.js';
-import { MenuCheckIcon } from './icons.js';
+import { CloseIcon, MenuCheckIcon } from './icons.js';
 
 /** 确认框里的一行条目：标题 + 右侧元信息。 */
 export interface ConfirmDialogItem {
@@ -254,7 +254,7 @@ export function ExportDialog(props: ExportDialogProps) {
           'aria-label': t('close'),
           onClick: onCancel,
         },
-        '×',
+        React.createElement(CloseIcon),
       ),
       React.createElement('p', { className: 'ss-dialoghint' }, dialogHint),
       React.createElement(

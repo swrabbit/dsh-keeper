@@ -2,7 +2,7 @@
  * 骨架屏、Logo、图标错误边界与更新提示条。
  */
 import { React } from '../core/react.js';
-import { PanelIcon, type IconProps } from './icons.js';
+import { CloseIcon, PanelIcon, type IconProps } from './icons.js';
 import { Tip } from './tip.js';
 
 /** 提示条里的一行：插件显示名 + 当前/最新版本。 */
@@ -63,7 +63,18 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
     React.createElement(
       'div',
       { className: 'ss-updatebanner' },
-      React.createElement('span', { className: 'ss-updatebannertext' }, line),
+      React.createElement(
+        'span',
+        { className: 'ss-updatebannerbody' },
+        React.createElement('span', { className: 'ss-updatebannertext' }, line),
+        filtered
+          ? null
+          : React.createElement(
+              'span',
+              { className: 'ss-updatebannertail' },
+              t('panelUpdatesBannerTail'),
+            ),
+      ),
       filtered && onShowAll
         ? React.createElement(
             'button',
@@ -90,7 +101,7 @@ export function UpdateBanner(props: UpdateBannerProps = { t: (key: string) => ke
             if (onClose) onClose();
           },
         },
-        '×',
+        React.createElement(CloseIcon, { size: 12 }),
       ),
     ),
   );

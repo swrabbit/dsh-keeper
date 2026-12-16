@@ -5,6 +5,7 @@
  * 搬成组件后由外壳按开合状态挂载，内部只负责画结构。
  */
 import { React } from '../core/react.js';
+import { CloseIcon } from '../ui/icons.js';
 import { DRAWER_MAX_WIDTH, DRAWER_MIN_WIDTH } from '../state/prefs.js';
 import { SearchBody } from '../views/sessions/sessions-search.js';
 import { StatsTab } from '../views/stats/stats-tab.js';
@@ -142,7 +143,7 @@ export function SearchDrawer(props: SearchDrawerProps) {
           React.createElement(
             'button',
             { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeSearch },
-            React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
+            React.createElement(CloseIcon),
           ),
         ),
       ),
@@ -236,7 +237,7 @@ export function StatsDrawer(props: StatsDrawerProps) {
           React.createElement(
             'button',
             { type: 'button', className: 'ss-btn quiet ss-iconbtn', 'aria-label': t('close'), onClick: closeStats },
-            React.createElement('span', { className: 'ss-drawerclose', 'aria-hidden': 'true' }, '×'),
+            React.createElement(CloseIcon),
           ),
         ),
       ),

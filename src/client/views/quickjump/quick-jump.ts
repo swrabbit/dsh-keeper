@@ -8,6 +8,7 @@ import { formatShortcutKeys } from '../../core/shortcut.js';
 import { workspaceName } from '../../core/format.js';
 import { SEARCH_DEBOUNCE_MS } from '../../core/timing.js';
 import { showGlobalToast } from '../../ui/global-toast.js';
+import { closeIconMarkup } from '../../ui/icons.js';
 import type { ToastTone } from '../../ui/primitives.js';
 import { clearNotifyLog } from '../notify/notify-policy.js';
 import { loadBootstrap } from '../../state/bridge.js';
@@ -746,7 +747,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     closeBtn.className = 'ss-qj-close';
     closeBtn.title = t('close');
     closeBtn.setAttribute('aria-label', t('close'));
-    closeBtn.textContent = '×';
+    closeBtn.innerHTML = closeIconMarkup(12);
     closeBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
