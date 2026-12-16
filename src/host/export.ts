@@ -2,7 +2,7 @@
  * 宿主侧导出：把事件流转成 Markdown / 纯文本 / HTML。
  */
 import fs from 'node:fs';
-import { contentReasoningOf, contentTextOf, decodeZstdLog, hasZstd, listSessionDirs, readEventsViaPersistence, sessionLogFile } from './sessions-read.js';
+import { contentReasoningOf, contentTextOf, hasZstd, listSessionDirs, readEventsViaPersistence, readZstdText, sessionLogFile } from './sessions-read.js';
 import { asRecord, assertSessionId, fail } from './state.js';
 import { EXPORT_MIME } from '../shared/constants.js';
 import { normalizeExportFormat } from '../shared/defaults.js';
@@ -225,7 +225,7 @@ export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<
   let text = '';
   if (logFile && hasZstd()) {
     try {
-      text = decodeZstdLog(logFile).text;
+      text = readZstdText(logFile);
     } catch {
       text = '';
     }

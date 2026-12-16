@@ -167,29 +167,198 @@ function* zstdFrames(buffer: Buffer): Generator<Buffer> {
   }
 }
 
-/** 解整个 zstd 日志：按帧拼接文本，再逐行解析成事件，跨帧截断的坏行跳过。 */
-export function decodeZstdLog(file: string): { text: string; events: Record<string, unknown>[] } {
+/** 解整个 zstd 日志的文本：按帧拼接，跨帧截断的坏行原样保留。导出用。 */
+export function readZstdText(file: string): string {
   const buffer = fs.readFileSync(file);
   const chunks: Buffer[] = [];
   for (const frame of zstdFrames(buffer)) chunks.push(frame);
-  const text = Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/**
+ * 解整个 zstd 日志的事件：在拼接后的字节上逐行扫描，边扫边解析，不额外留一份整份文本。
+ * 逐行规则与 `text.split('\n')` 完全一致（按行 trim、空行跳过、非对象丢弃）。
+ */
+export function readZstdEvents(file: string): Record<string, unknown>[] {
+  const buffer = fs.readFileSync(file);
+  const chunks: Buffer[] = [];
+  for (const frame of zstdFrames(buffer)) chunks.push(frame);
+  const joined = Buffer.concat(chunks);
   const events: Record<string, unknown>[] = [];
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      const parsed = JSON.parse(trimmed) as unknown;
-      if (parsed && typeof parsed === 'object') events.push(parsed as Record<string, unknown>);
-    } catch {
-      /* partial line in a frame boundary; ignore */
+  let start = 0;
+  for (;;) {
+    const newline = joined.indexOf(NEWLINE_BYTE, start);
+    const end = newline === -1 ? joined.length : newline;
+    if (end > start) {
+      const trimmed = joined.subarray(start, end).toString('utf8').trim();
+      if (trimmed) {
+        try {
+          const parsed = JSON.parse(trimmed) as unknown;
+          if (parsed && typeof parsed === 'object') events.push(parsed as Record<string, unknown>);
+        } catch {
+          /* partial line in a frame boundary; ignore */
+        }
+      }
     }
+    if (newline === -1) break;
+    start = newline + 1;
   }
-  return { text, events };
+  return events;
 }
 
 /** 判断 Buffer 是否以指定字节序列开头，避免为此先把整段转成字符串。 */
 export function bufferStartsWith(buffer: Buffer, prefix: Buffer): boolean {
   return buffer.length >= prefix.length && buffer.compare(prefix, 0, prefix.length, 0, prefix.length) === 0;
+}
+
+/** 摘要扫描状态：解过一次就留在内存里，下次只补文件末尾新增的字节。 */
+interface LogTailState {
+  /** 已消费到的压缩字节偏移，永远落在帧边界上。 */
+  size: number;
+  /** 跨帧还没写完的那半行。 */
+  pending: Buffer;
+  title: string;
+  firstUser: string;
+  messageCount: number;
+  eventCount: number;
+  /** 最后一个完整事件行的原始字节，用来取最后活动时间。 */
+  lastLine: Buffer | null;
+}
+
+/** 摘要缓存上限；会话再多也只留最近的这么多个，避免长期占内存。 */
+const SUMMARY_CACHE_LIMIT = 300;
+
+const summaryCache = new Map<string, LogTailState>();
+
+/** 按事件行规则推进计数：只有以 `{` 开头的行才算一条事件。 */
+function feedLogLine(state: LogTailState, line: Buffer): void {
+  if (line.length === 0 || line[0] !== LINE_START_BYTE) return;
+  state.eventCount += 1;
+  if (bufferStartsWith(line, SESSION_TITLE_PREFIX)) {
+    try {
+      const data = asRecord(asRecord(JSON.parse(line.toString('utf8'))).data);
+      if (typeof data.title === 'string' && data.title.trim()) state.title = data.title.trim();
+    } catch {
+      /* ignore a torn line */
+    }
+    return;
+  }
+  if (bufferStartsWith(line, USER_MESSAGE_PREFIX)) {
+    state.messageCount += 1;
+    if (!state.firstUser) {
+      try {
+        state.firstUser = messageText(asRecord(JSON.parse(line.toString('utf8'))).data);
+      } catch {
+        /* ignore a torn line */
+      }
+    }
+    return;
+  }
+  if (bufferStartsWith(line, ASSISTANT_MESSAGE_PREFIX)) state.messageCount += 1;
+}
+
+/** 把一段解压结果接到 pending 后面逐行推进，末尾没写完的半行留到下一段。 */
+function feedLogBytes(state: LogTailState, decoded: Buffer): void {
+  if (decoded.length === 0) return;
+  const joined = state.pending.length > 0 ? Buffer.concat([state.pending, decoded]) : decoded;
+  let start = 0;
+  let lastLine: Buffer | null = null;
+  for (;;) {
+    const newline = joined.indexOf(NEWLINE_BYTE, start);
+    if (newline === -1) break;
+    const line = joined.subarray(start, newline);
+    if (line.length > 0 && line[0] === LINE_START_BYTE) lastLine = line;
+    feedLogLine(state, line);
+    start = newline + 1;
+  }
+  if (lastLine) state.lastLine = Buffer.from(lastLine);
+  // 复制一份尾巴，缓存才不会长期持有整块解压结果。
+  state.pending = Buffer.from(joined.subarray(start));
+  if (state.pending.length > MAX_PENDING_BYTES) {
+    feedLogLine(state, state.pending);
+    state.pending = Buffer.alloc(0);
+  }
+}
+
+/**
+ * 消费一段压缩字节，返回真正吃掉的字节数——停在最后一个完整帧之后。
+ * 尾部还没写完的帧不消费，所以偏移永远落在帧边界上，下次从这里接着解。
+ */
+function consumeLogBytes(state: LogTailState, buffer: Buffer): number {
+  const first = buffer.indexOf(ZSTD_MAGIC);
+  if (first === -1) return buffer.length;
+  if (zstdDecodesAllFrames()) {
+    let decoded: Buffer;
+    try {
+      decoded = zlib.zstdDecompressSync(buffer.subarray(first));
+    } catch {
+      // 末尾半帧会让一次性解压整体失败，这一批先不消费，等文件写完整再试。
+      return 0;
+    }
+    // 有的运行时遇到不完整帧不抛错，而是解出空内容；同样按「还没写完」处理。
+    if (decoded.length === 0) return 0;
+    feedLogBytes(state, decoded);
+    return buffer.length;
+  }
+  const starts: number[] = [];
+  for (let at = first; at !== -1; at = buffer.indexOf(ZSTD_MAGIC, at + 4)) starts.push(at);
+  let consumed = 0;
+  for (let index = 0; index < starts.length; index += 1) {
+    const start = starts[index] as number;
+    const nextStart = starts[index + 1];
+    const isLast = nextStart === undefined;
+    let decoded: Buffer | null = null;
+    try {
+      decoded = zlib.zstdDecompressSync(buffer.subarray(start));
+    } catch {
+      decoded = null;
+    }
+    if (!decoded || decoded.length === 0) {
+      // 最后一帧可能正在写入：不消费，留给下次；中间的坏帧跳过，保持原行为。
+      if (isLast) break;
+      consumed = nextStart;
+      continue;
+    }
+    feedLogBytes(state, decoded);
+    consumed = isLast ? buffer.length : nextStart;
+  }
+  return consumed;
+}
+
+/** 把扫描状态转成对外摘要；末尾没写完的半行按原规则临时算一行，不改动状态本身。 */
+function summaryOf(state: LogTailState): LogSummary {
+  const tail = state.pending;
+  const view: LogTailState =
+    tail.length === 0
+      ? state
+      : {
+          size: state.size,
+          pending: Buffer.alloc(0),
+          title: state.title,
+          firstUser: state.firstUser,
+          messageCount: state.messageCount,
+          eventCount: state.eventCount,
+          lastLine: state.lastLine,
+        };
+  if (tail.length > 0) {
+    if (tail[0] === LINE_START_BYTE) view.lastLine = tail;
+    feedLogLine(view, tail);
+  }
+  let lastTime = 0;
+  if (view.lastLine) {
+    try {
+      const parsed = asRecord(JSON.parse(view.lastLine.toString('utf8')));
+      if (typeof parsed.time === 'number') lastTime = parsed.time;
+    } catch {
+      /* ignore a torn last line */
+    }
+  }
+  return {
+    title: view.title || truncate(view.firstUser, 80) || '',
+    messageCount: view.messageCount,
+    eventCount: view.eventCount,
+    lastTime,
+  };
 }
 
 /**
@@ -200,83 +369,63 @@ export function bufferStartsWith(buffer: Buffer, prefix: Buffer): boolean {
  * is a byte-prefix test on a Buffer; only title events and the first user
  * message are parsed at all, and the text is scanned in place instead of being
  * split into hundreds of thousands of strings.
+ *
+ * 会话日志只追加、不改写，所以这里按「已消费字节偏移 + 未完结的半行」缓存扫描状态：
+ * 文件长度没变直接返回缓存，变长只读新增的那一段；文件变短（被替换）才整份重来。
  */
 export function summarizeZstdLog(file: string): LogSummary {
-  const buffer = fs.readFileSync(file);
-  let title = '';
-  let firstUser = '';
-  let messages = 0;
-  let eventCount = 0;
-  // 放在对象里，避免 TS 对「闭包内赋值、外部读取」的变量把类型窄化成初始值 null。
-  const scan: { lastLine: Buffer | null } = { lastLine: null };
-  let pending: Buffer = Buffer.alloc(0);
-
-  const handleLine = (line: Buffer): void => {
-    if (line.length === 0 || line[0] !== LINE_START_BYTE) return;
-    eventCount += 1;
-    scan.lastLine = line;
-    if (bufferStartsWith(line, SESSION_TITLE_PREFIX)) {
-      try {
-        const parsed = asRecord(JSON.parse(line.toString('utf8')));
-        const data = asRecord(parsed.data);
-        if (typeof data.title === 'string' && data.title.trim()) {
-          title = data.title.trim();
-        }
-      } catch {
-        /* ignore a torn line */
-      }
-      return;
-    }
-    if (bufferStartsWith(line, USER_MESSAGE_PREFIX)) {
-      messages += 1;
-      if (!firstUser) {
-        try {
-          firstUser = messageText(asRecord(JSON.parse(line.toString('utf8'))).data);
-        } catch {
-          /* ignore a torn line */
-        }
-      }
-      return;
-    }
-    if (bufferStartsWith(line, ASSISTANT_MESSAGE_PREFIX)) messages += 1;
-  };
-
-  for (const frame of zstdFrames(buffer)) {
-    if (!frame || frame.length === 0) continue;
-    const joined = pending.length > 0 ? Buffer.concat([pending, frame]) : frame;
-    let start = 0;
-    for (;;) {
-      const newline = joined.indexOf(NEWLINE_BYTE, start);
-      if (newline === -1) break;
-      handleLine(joined.subarray(start, newline));
-      start = newline + 1;
-    }
-    // Keep only the unfinished tail line; a frame that never breaks a line must
-    // not grow the pending buffer without bound.
-    pending = start === 0 ? joined : Buffer.from(joined.subarray(start));
-    if (pending.length > MAX_PENDING_BYTES) {
-      handleLine(pending);
-      pending = Buffer.alloc(0);
-    }
+  let size = 0;
+  try {
+    size = fs.statSync(file).size;
+  } catch {
+    size = 0;
   }
-  if (pending.length > 0) handleLine(pending);
-
-  let lastTime = 0;
-  const lastLine = scan.lastLine;
-  if (lastLine) {
+  const cached = summaryCache.get(file);
+  if (cached && cached.size === size) {
+    summaryCache.delete(file);
+    summaryCache.set(file, cached);
+    return summaryOf(cached);
+  }
+  let state: LogTailState;
+  if (cached && size > cached.size) {
+    state = cached;
+    const length = size - cached.size;
+    let read = 0;
+    const chunk = Buffer.allocUnsafe(length);
     try {
-      const parsed = asRecord(JSON.parse(lastLine.toString('utf8')));
-      if (typeof parsed.time === 'number') lastTime = parsed.time;
+      const fd = fs.openSync(file, 'r');
+      try {
+        read = fs.readSync(fd, chunk, 0, length, cached.size);
+      } finally {
+        fs.closeSync(fd);
+      }
     } catch {
-      /* ignore a torn last line */
+      read = 0;
     }
+    if (read > 0) {
+      state.size = cached.size + consumeLogBytes(state, chunk.subarray(0, read));
+    }
+  } else {
+    const buffer = fs.readFileSync(file);
+    state = {
+      size: 0,
+      pending: Buffer.alloc(0),
+      title: '',
+      firstUser: '',
+      messageCount: 0,
+      eventCount: 0,
+      lastLine: null,
+    };
+    state.size = consumeLogBytes(state, buffer);
   }
-  return {
-    title: title || truncate(firstUser, 80) || '',
-    messageCount: messages,
-    eventCount,
-    lastTime,
-  };
+  summaryCache.delete(file);
+  summaryCache.set(file, state);
+  while (summaryCache.size > SUMMARY_CACHE_LIMIT) {
+    const oldest = summaryCache.keys().next();
+    if (oldest.done) break;
+    summaryCache.delete(oldest.value);
+  }
+  return summaryOf(state);
 }
 
 /** 走宿主的 sessionPersistence 打开会话读事件，打不开或读失败都返回空数组；句柄必定关闭。 */
@@ -427,6 +576,8 @@ export async function sessionInfo(
       : deriveFromEvents(events, '');
     const eventCount = summary ? summary.eventCount : events.length;
     const createdAt = snapshot?.header?.createdAt;
+    /* 同一个会话的 mtime 只取一次，createAt 与 updatedAt 共用，省掉一次 statSync。 */
+    const fallbackMtime = safeMtime(logFile);
     base = {
       id,
       title: derived.title || snapshot?.header?.id || id,
@@ -434,8 +585,8 @@ export async function sessionInfo(
       eventCount: eventCount > 0 ? eventCount : snapshot?.eventCount ?? 0,
       messageCount: derived.messageCount,
       blank: derived.messageCount === 0,
-      createdAt: typeof createdAt === 'number' ? createdAt : (dir ? safeMtime(logFile) : Date.now()),
-      updatedAt: derived.lastTime || safeMtime(logFile) || Date.now(),
+      createdAt: typeof createdAt === 'number' ? createdAt : (dir ? fallbackMtime : Date.now()),
+      updatedAt: derived.lastTime || fallbackMtime || Date.now(),
       formatStatus: (snapshot?.formatStatus ?? 'current') as SessionFormatStatus,
       missingLog: !logFile,
       hasTitle: Boolean(derived.title),
@@ -573,6 +724,29 @@ export async function bootstrapCached(ctx: DshHostCtx): Promise<Bootstrap> {
   return bootstrapMemo.pending;
 }
 
+/** 详情刷新的并发上限：宿主 stat 走 IPC，串行往返会随会话数线性变慢。 */
+const STATUS_CONCURRENCY = 8;
+
+/** 按下标并发跑一批任务，结果落回原下标；单个任务抛错记 undefined，不影响其他任务。 */
+async function runByIndex<T>(total: number, limit: number, task: (index: number) => Promise<T>): Promise<(T | undefined)[]> {
+  const results: (T | undefined)[] = new Array(total);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= total) return;
+      try {
+        results[index] = await task(index);
+      } catch {
+        results[index] = undefined;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, total) }, worker));
+  return results;
+}
+
 /**
  * Refresh display metadata for a small set of sessions. The client already
  * owns the session catalog (membership, running, title), so only the fields
@@ -610,13 +784,17 @@ export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise
   const snapshots = new Map<string, DshSessionSnapshot>();
   const dirMap = new Map<string, SessionDirEntry>();
   const missing: string[] = [];
-  for (const id of ids) {
-    let snapshot: DshSessionSnapshot | null = null;
+  const statResults = await runByIndex(ids.length, STATUS_CONCURRENCY, async (index) => {
+    const id = ids[index] as string;
     try {
-      snapshot = await ctx.sessionPersistence.stat(id);
+      return await ctx.sessionPersistence.stat(id);
     } catch {
-      snapshot = null;
+      return null;
     }
+  });
+  for (let index = 0; index < ids.length; index += 1) {
+    const id = ids[index] as string;
+    const snapshot = statResults[index] ?? null;
     if (!snapshot) {
       missing.push(id);
       continue;
@@ -637,14 +815,13 @@ export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise
     }
   }
 
+  const infos = await runByIndex(ids.length, STATUS_CONCURRENCY, (index) => {
+    const id = ids[index] as string;
+    return sessionInfo(ctx, id, snapshots.get(id), dirMap, new Set<string>(), registry);
+  });
   const sessions: SessionInfo[] = [];
-  for (const id of ids) {
-    try {
-      const info = await sessionInfo(ctx, id, snapshots.get(id), dirMap, new Set<string>(), registry);
-      sessions.push(info);
-    } catch {
-      /* unreadable sessions keep their last known row on the client */
-    }
+  for (const info of infos) {
+    if (info) sessions.push(info);
   }
   return { sessions };
 }

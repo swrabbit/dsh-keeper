@@ -2,7 +2,7 @@
  * 宿主侧通知监听：跟踪会话事件，产出完成/求助/审批摘要。
  */
 import { debugLine, pushNotification } from './notify-queue.js';
-import { decodeZstdLog, hasZstd, listSessionDirs, messageText, sessionLogFile, stripMarkdown, truncate } from './sessions-read.js';
+import { hasZstd, listSessionDirs, messageText, readZstdEvents, sessionLogFile, stripMarkdown, truncate } from './sessions-read.js';
 import { workspaceLabelFor } from './workspace.js';
 import { asRecord } from './state.js';
 
@@ -108,7 +108,7 @@ export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: s
     try {
       const found = listSessionDirs().find((entry) => entry.id === sessionId);
       const logFile = found ? sessionLogFile(found.dir) : null;
-      if (logFile && hasZstd()) events = decodeZstdLog(logFile).events;
+      if (logFile && hasZstd()) events = readZstdEvents(logFile);
     } catch {
       events = [];
     }
