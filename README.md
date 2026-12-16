@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.4.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.4.2) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.5.0) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.5.0) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.4.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.4.2) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.5.0) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.5.0) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.4.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.4.2) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.5.0) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.5.0) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.4.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.4.2) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.5.0) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.5.0) |
 
 </details>
 
@@ -263,7 +263,7 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 ## 更新日志
 
-### 未发布
+### 0.5.0 - 2026-12-16
 **新增**
 
 - 内容搜索支持会话标题，标题命中的结果排在前面。
@@ -291,19 +291,6 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 - 内部代码结构重构，功能与使用方式不变。
 - 主要验证版本更新为 DSH Desktop 0.3.0-rc.3，兼容下限保持不变。
-
-### 0.4.2 - 2026-12-13
-**优化**
-
-- 优化插件更新弹窗文案，去除重复提示并保留关键进度，改善使用体验。
-- 更新进行中可关闭弹窗，更新在后台继续，结束后照常提示结果。
-- 更新状态行显示已用时长，长时间无进展时给出说明，避免用户误以为卡住。
-- 优化插件名称显示，避免中文名与包名重复出现。
-
-**修复**
-
-- 修复插件更新完成后管家页面白屏，优化更新弹窗交互。
-- 修复插件行效果标签在缺少插件信息时报错的问题。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-keeper/releases)。
 
