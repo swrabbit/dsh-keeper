@@ -94,22 +94,34 @@ export function transcriptBlocks(events: unknown[]): TranscriptBlock[] {
   return blocks;
 }
 
-/** 导出文件头部的四行元信息：会话 id、工作区、最后活动、消息数。 */
-export function exportMetaLines(meta: ExportMeta, count: number): string[] {
+/** 与面板一致的消息条数：用户消息与助手消息事件之和。 */
+export function countMessages(events: unknown[]): number {
+  let total = 0;
+  for (const event of events) {
+    if (!event || typeof event !== 'object') continue;
+    const type = asRecord(event).type;
+    if (type === 'user/message' || type === 'assistant/message') total += 1;
+  }
+  return total;
+}
+
+/** 导出文件头部的五行元信息：会话 id、工作区、最后活动、对话轮次与消息总数。 */
+export function exportMetaLines(meta: ExportMeta, rounds: number, messages: number): string[] {
   return [
     `会话 ID：${meta.sessionId}`,
     `工作区：${meta.cwd || '—'}`,
     `最后活动：${formatExportTime(meta.updatedAt)}`,
-    `消息数：${count}`,
+    `对话轮次：${rounds}`,
+    `消息总数：${messages}`,
   ];
 }
 
 /** 生成 Markdown：思考与工具调用收进 `<details>` 折叠，块之间用分隔线。 */
-export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
+export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[], messages: number): string {
   const lines = [
     `# ${meta.title}`,
     '',
-    ...exportMetaLines(meta, blocks.length).map((line) => `> ${line}`),
+    ...exportMetaLines(meta, blocks.length, messages).map((line) => `> ${line}`),
     '',
     '---',
     '',
@@ -132,8 +144,8 @@ export function buildMarkdownExport(meta: ExportMeta, blocks: TranscriptBlock[])
 }
 
 /** 生成纯文本：思考缩进两格、工具调用压成一行，最后压缩连续空行。 */
-export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
-  const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length), '', '----------', ''];
+export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[], messages: number): string {
+  const lines = [meta.title, '', ...exportMetaLines(meta, blocks.length, messages), '', '----------', ''];
   for (const block of blocks) {
     lines.push(`[${block.kind === 'user' ? '用户' : '助手'}]`, '');
     if (block.text) lines.push(block.text, '');
@@ -148,7 +160,7 @@ export function buildTextExport(meta: ExportMeta, blocks: TranscriptBlock[]): st
 }
 
 /** 生成自带样式、无外部依赖的单文件 HTML，跟随系统深浅色。 */
-export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[]): string {
+export function buildHtmlExport(meta: ExportMeta, blocks: TranscriptBlock[], messages: number): string {
   const sections = blocks.map((block) => {
     const reasoning = block.reasoning
       ? `\n      <details class="reasoning"><summary>思考过程</summary><pre>${escapeHtml(block.reasoning)}</pre></details>`
@@ -189,7 +201,7 @@ details ul{margin:8px 0 0;padding-left:20px}
 <body>
 <main>
   <h1>${escapeHtml(meta.title)}</h1>
-  <p class="meta">${escapeHtml(exportMetaLines(meta, blocks.length).join('\n'))}</p>
+  <p class="meta">${escapeHtml(exportMetaLines(meta, blocks.length, messages).join('\n'))}</p>
 ${sections}
 </main>
 </body>
@@ -267,6 +279,7 @@ export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<
     }
   }
   const blocks = transcriptBlocks(events);
+  const messages = countMessages(events);
   const title = String(body.title ?? '').trim();
   const updatedAt = typeof body.updatedAt === 'number' ? body.updatedAt : Date.now();
   const meta: ExportMeta = {
@@ -276,10 +289,10 @@ export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<
     updatedAt,
   };
   const bodyText = format === 'md'
-    ? buildMarkdownExport(meta, blocks)
+    ? buildMarkdownExport(meta, blocks, messages)
     : format === 'txt'
-      ? buildTextExport(meta, blocks)
-      : buildHtmlExport(meta, blocks);
+      ? buildTextExport(meta, blocks, messages)
+      : buildHtmlExport(meta, blocks, messages);
   return {
     sessionId: id,
     format,
