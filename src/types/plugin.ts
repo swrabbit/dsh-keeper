@@ -9,7 +9,7 @@
 export type PluginScope = 'global' | 'session';
 
 /** 行内「来源」徽标的分组键，与 `views/plugins/catalog.ts` 的 `originKeyOf()` 对应。 */
-export type PluginOriginKey = 'builtin' | 'official' | 'local' | 'preset' | 'thirdparty';
+export type PluginOriginKey = 'builtin' | 'official' | 'local' | 'preset' | 'thirdparty' | 'unknown';
 
 /** 兼容性徽标色调。 */
 export type CompatTone = 'on' | 'off' | 'warn' | 'failed';

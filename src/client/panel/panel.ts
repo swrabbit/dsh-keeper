@@ -746,6 +746,7 @@ export function MainPanel(props: MainPanelProps) {
     boot,
     bridge,
     inventory,
+    panels,
     originFilter,
     scopeFilter,
     statusFilter,

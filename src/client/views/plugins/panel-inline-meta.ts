@@ -43,11 +43,10 @@ export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
     item: PluginInventoryItem | null | undefined,
   ): unknown => {
     const version = item && item.version ? 'v' + item.version : '';
-    const origin = panelOrigin(item);
-    // A panel can outlive its inventory row for a moment: while a plugin update
-    // is installing, the entry disappears from the inventory before the panel
-    // list refreshes. Reading `item.entryId` unguarded crashed the whole panel
-    // slot (blank page) in exactly that window.
+    const origin = panelOrigin(item, panelId);
+    // 面板可能短暂比清单行活得更久：插件更新安装期间，条目先从清单里消失，
+    // 面板列表随后才刷新。在那个窗口里直接读 `item.entryId` 会让整个面板
+    // slot 崩溃（整页空白）。
     const itemKey = item ? item.entryId || item.moduleName || '' : '';
     const rowView = itemKey ? getRowView() : null;
     const update = rowView ? rowView.updateRowOf(item) : null;

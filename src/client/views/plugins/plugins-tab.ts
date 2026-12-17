@@ -240,7 +240,7 @@ export function createPluginsTab(deps: PluginsTabDeps) {
     };
     const visiblePanels = panels.filter((panel) => {
       const item = findInventory(panel);
-      return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item) && updateMatches(item);
+      return panelMatches(panel) && scopeMatches(item) && statusMatches(item) && originMatches(item, panel.id) && updateMatches(item);
     });
     const matchedPluginKeys = new Set<string>();
     const registerKey = (value: unknown): void => {

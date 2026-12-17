@@ -24,6 +24,8 @@ export type PluginTranslate = (key: string) => string;
 export interface PluginPanelRow {
   id: string;
   registrant?: string | null;
+  /** 提供该面板的真实包名；内置 bundle 的 registrant 只是压缩变量名，靠它反查。 */
+  module?: string | null;
   label?: string | null;
   component?: unknown;
 }
@@ -61,6 +63,8 @@ export interface PluginCatalogDeps {
   boot: unknown;
   bridge: { getLocaleId(): unknown };
   inventory: PluginInventory | null | undefined;
+  /** 当前侧栏面板，用来按面板 id 取提供模块名。 */
+  panels?: PluginPanelRow[];
   originFilter: string;
   scopeFilter: string;
   statusFilter: string;
@@ -74,6 +78,7 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     boot,
     bridge,
     inventory,
+    panels,
     originFilter,
     scopeFilter,
     statusFilter,
@@ -109,18 +114,47 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     if (key && !inventoryByKey.has(key)) inventoryByKey.set(key, item);
   }
 
+  /** 面板 id → 提供该面板的真实包名（`entry.module`）。 */
+  const moduleByPanelId = new Map<string, string>();
+  for (const panel of Array.isArray(panels) ? panels : []) {
+    const id = typeof panel?.id === 'string' ? panel.id : '';
+    const mod = typeof panel?.module === 'string' ? panel.module : '';
+    if (id && mod) moduleByPanelId.set(id, mod);
+  }
+  const panelModuleOf = (panelId: string | null | undefined): string =>
+    (panelId && moduleByPanelId.get(panelId)) || '';
+
+  /**
+   * 侧栏面板反查清单行。三级，都要求可判定：
+   * 1. `module` 全等：它就是提供面板的包名，最可靠。
+   * 2. `registrant` 全等。
+   * 3. `registrant` 唯一前缀，例如 `dsh-keeper` → `dsh-keeper-plugin`；
+   *    出现多个候选就放弃，不挑一个。
+   *
+   * 历史上的双向 `includes` 会让任意短名字命中无关包（`Nv` 能匹配
+   * `…package-i**nv**entory…`，`plugin` 能匹配 `dsh-plugin-market`），
+   * 是标签串味的来源，已移除。
+   */
   const findInventory = (panel: PluginPanelRow | null | undefined): PluginInventoryItem | null => {
+    const moduleKey = normalizeName(panel?.module);
+    if (moduleKey) {
+      const byModule = inventoryByKey.get(moduleKey);
+      if (byModule) return byModule;
+    }
     const registrant = normalizeName(panel?.registrant);
     if (!registrant) return null;
-    const direct = inventoryByKey.get(registrant);
-    if (direct) return direct;
+    const exact = inventoryByKey.get(registrant);
+    if (exact) return exact;
+    let matched: PluginInventoryItem | null = null;
     for (const [key, item] of inventoryByKey) {
-      if (key && (key.includes(registrant) || registrant.includes(key))) return item;
+      if (!key || !key.startsWith(registrant)) continue;
+      if (matched && matched !== item) return null;
+      matched = item;
     }
-    return null;
+    return matched;
   };
 
-  /* ---- composition plane (global host loader vs Agent preset session) ---- */
+  /* ---- 组装面（宿主全局 Loader 与 Agent 预设会话） ---- */
 
   const scopesOf = (item: PluginInventoryItem | null | undefined): string[] => {
     const scopes = item && Array.isArray(item.scopes) ? item.scopes : [];
@@ -174,8 +208,18 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
   const isHostBundle = (item: PluginInventoryItem | null | undefined): boolean =>
     Boolean(item && item.availability === 'installation');
 
-  const originKeyOf = (item: PluginInventoryItem | null | undefined): PluginOriginKey => {
-    if (!item) return 'builtin';
+  const originKeyOf = (
+    item: PluginInventoryItem | null | undefined,
+    panelId?: string | null,
+  ): PluginOriginKey => {
+    // 查不到清单行就是查不到，不猜测；以前兜底成 builtin，会把
+    // `registrant` 是注册函数名的面板错标成内置。
+    if (!item) {
+      // 唯一的例外有事实支撑：面板的提供模块落在 `@deepseek-ai/` 官方 scope，
+      // 却不在安装清单里，说明它随 DSH 一起分发（如 `dsh-client-ui-schedule`、
+      // `dsh-experimental-client-ui-forge`），按内置。
+      return /^@deepseek-ai\//i.test(panelModuleOf(panelId)) ? 'builtin' : 'unknown';
+    }
     if (item.readOnlyReason === 'preset-managed') return 'preset';
     if (isHostBundle(item)) return 'builtin';
     if (isInternalNode(item)) return 'builtin';
@@ -186,8 +230,10 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     return 'thirdparty';
   };
 
-  const originMatches = (item: PluginInventoryItem | null | undefined): boolean =>
-    originFilter === 'all' || originKeyOf(item) === originFilter;
+  const originMatches = (
+    item: PluginInventoryItem | null | undefined,
+    panelId?: string | null,
+  ): boolean => originFilter === 'all' || originKeyOf(item, panelId) === originFilter;
 
   const scopeDetail = (item: PluginInventoryItem | null | undefined): string => {
     const scopes = scopesOf(item);
@@ -221,10 +267,13 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     local: 'panelLocal',
     preset: 'panelPreset',
     thirdparty: 'panelThirdParty',
+    unknown: 'panelUnknown',
   };
 
-  const panelOrigin = (item: PluginInventoryItem | null | undefined): string =>
-    t(ORIGIN_LABELS[originKeyOf(item)] || 'panelThirdParty');
+  const panelOrigin = (
+    item: PluginInventoryItem | null | undefined,
+    panelId?: string | null,
+  ): string => t(ORIGIN_LABELS[originKeyOf(item, panelId)] || 'panelThirdParty');
 
   const compatInfo = (
     panelId: string | null | undefined,
@@ -284,7 +333,7 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
   ): string => (item && (item.entryId || item.moduleName)) || panelId || '';
 
 
-  return { normalizeName, localeId, localizeText, inventoryItems, inventoryByKey, findInventory, scopesOf, isSessionOnly, scopeTag, scopeMatches, statusMatches, isInternalNode, originKeyOf, originMatches, scopeDetail, presetsDetail, shortSource, ORIGIN_LABELS, panelOrigin, isHostBundle, compatInfo, panelCompatChip, compatDetailNode, updatePhaseLabelKey, updateTagKeyOf };
+  return { normalizeName, localeId, localizeText, inventoryItems, inventoryByKey, findInventory, panelModuleOf, scopesOf, isSessionOnly, scopeTag, scopeMatches, statusMatches, isInternalNode, originKeyOf, originMatches, scopeDetail, presetsDetail, shortSource, ORIGIN_LABELS, panelOrigin, isHostBundle, compatInfo, panelCompatChip, compatDetailNode, updatePhaseLabelKey, updateTagKeyOf };
 }
 
 /** 目录工厂的返回值，供行视图与清单页按需取函数类型。 */

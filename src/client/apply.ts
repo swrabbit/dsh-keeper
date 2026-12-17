@@ -298,6 +298,9 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
           label: resolveLabel(options, t, locale),
           component: entry && entry.component ? entry.component : null,
           registrant: entry && typeof entry.registrant === 'string' ? entry.registrant : '',
+          // `registrant` 对内 bundle 只是压缩后的变量名；`module` 才是提供该面板
+          // 的真实包名，用来反查清单。
+          module: entry && typeof entry.module === 'string' ? entry.module : '',
         };
       })
       .filter((panel) => panel.id !== '')
