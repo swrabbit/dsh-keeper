@@ -493,8 +493,11 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         writeUpdateCache(result || null);
         setPluginUpdates(result || null);
         setUpdatesBannerClosed(false);
-        const pending = ((result && result.items) || []).filter((row: PluginUpdateItem | null | undefined) => row && row.updateAvailable);
-        const count = pending.length;
+        const rows = ((result && result.items) || []) as PluginUpdateItem[];
+        const count = rows.filter((row) => row && row.updateAvailable).length;
+        // 查询失败不能算「已是最新」：单独计数，结论里必须交代清楚。
+        const missing = rows.filter((row) => row && row.state === 'unavailable').length;
+        const target = (event && event.currentTarget) || null;
         if (count > 0) {
           if (!updatesOnly) {
             updatesOnlySnapshotRef.current = {
@@ -509,15 +512,23 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         } else {
           exitUpdatesOnly(true);
         }
-        if (count > 0) {
+        if (count > 0 && missing > 0) {
           notifyNote(
-            (event && event.currentTarget) || null,
+            target,
+            t('panelUpdatesPartial').replace('{n}', String(count)).replace('{m}', String(missing)),
+            'error',
+          );
+        } else if (count > 0) {
+          notifyNote(
+            target,
             count === 1
               ? t('panelUpdatesToastFoundOne')
               : t('panelUpdatesToastFound').replace('{n}', String(count)),
           );
+        } else if (missing > 0) {
+          notifyNote(target, t('panelUpdatesAllMissing').replace('{m}', String(missing)), 'error');
         } else {
-          notifyNote((event && event.currentTarget) || null, t('panelUpdatesUpToDate'));
+          notifyNote(target, t('panelUpdatesUpToDate'));
         }
       })
       .catch((error) => {
@@ -525,6 +536,38 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         notifyNote((event && event.currentTarget) || null, t('panelUpdatesFailed'), 'error');
       })
       .finally(() => setUpdatesBusy(false));
+  };
+
+  // 单项重查：只打一个包，结果按 moduleName 合并回现有结果，不动其他行。
+  const retryingRef: { current: string } = React.useRef('');
+  const runSingleUpdateCheck = (moduleName: string | null | undefined, event?: PluginClickEventLike | null): void => {
+    const name = typeof moduleName === 'string' ? moduleName.trim() : '';
+    if (!name || retryingRef.current) return;
+    retryingRef.current = name;
+    const target = (event && event.currentTarget) || null;
+    void bridge
+      .api('checkPluginUpdates', { only: [name] })
+      .then((result) => {
+        const rows = (((result && result.items) || []) as PluginUpdateItem[]).filter(Boolean);
+        if (rows.length === 0) return;
+        const fresh = new Map<string, PluginUpdateItem>();
+        for (const row of rows) if (row && row.moduleName) fresh.set(row.moduleName, row);
+        const base = (pluginUpdates || { items: [] }) as PluginUpdateResult;
+        const merged = ((base.items || []) as PluginUpdateItem[]).map((row) =>
+          row && fresh.has(row.moduleName) ? { ...row, ...fresh.get(row.moduleName) } : row,
+        );
+        const next: PluginUpdateResult = { ...base, checkedAt: Date.now(), items: merged };
+        writeUpdateCache(next);
+        setPluginUpdates(next);
+        const stillMissing = rows.some((row) => row && row.state === 'unavailable');
+        notifyNote(target, stillMissing ? t('panelUpdateStillMissing') : t('panelUpdateRetried'), stillMissing ? 'error' : null);
+      })
+      .catch((error) => {
+        notifyNote(target, (error && error.message) || t('panelUpdatesFailed'), 'error');
+      })
+      .finally(() => {
+        retryingRef.current = '';
+      });
   };
 
   const planUpdatePlugin = (
@@ -936,7 +979,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     return nodes;
   };
 
-  return { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls };
+  return { expandDetail, collapseDetail, togglePanelDetails, renderDetailBlock, safeDetails, CJK_TEXT, descriptionKeyOf, translateDescription, descriptionNode, copiedTimer, copyIdNode, updateMap, updateRowOf, effectTagOf, exitUpdatesOnly, runUpdateCheck, runSingleUpdateCheck, planUpdatePlugin, runUpdatePlugin, panelDetails, pluginDisplayName, pluginDetails, pluginTag, isSelfEntry, canTogglePlugin, canUninstallPlugin, uninstallReason, removableDetail, togglePluginEnabled, askUninstallPlugin, managementControls };
 }
 
 /** 行视图工厂的返回值。 */

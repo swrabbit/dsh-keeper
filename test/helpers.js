@@ -255,6 +255,11 @@ export function loadCompareVersions() {
   return new Function(`${code}\nreturn compareVersionStrings;`)();
 }
 
+export function loadRegistryPackageName() {
+  const code = extractFunction(hostSrc, 'registryPackageName');
+  return new Function(`${code}\nreturn registryPackageName;`)();
+}
+
 export function loadPluginUpdatePlan() {
   const code = [
     extractFunction(hostSrc, 'compareVersionStrings'),

@@ -85,6 +85,8 @@ export interface PluginUpdateItem {
   current: string | null;
   latest: string | null;
   updateAvailable: boolean;
+  /** 终态：可更新 / 已最新 / 未查到。老宿主可能没有这个字段，界面需容忍缺失。 */
+  state?: 'outdated' | 'current' | 'unavailable';
   error?: string;
 }
 

@@ -50,6 +50,8 @@
 .ss-updatetagbtn:disabled{cursor:default;opacity:.65}
 .ss-effecttag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;line-height:16px;white-space:nowrap;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 32%,transparent)}
 .ss-updatetag.ss-updatetagbusy{display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent);cursor:default}
+.ss-updatetag.ss-updatetagmiss{cursor:pointer;font-family:inherit;height:20px;padding:0 7px;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-label-secondary) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 26%,transparent)}
+.ss-updatetag.ss-updatetagmiss:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 18%,transparent)}
 .ss-minispin{width:9px;height:9px;flex:none;corner-shape:round;border:1.5px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent);border-top-color:var(--dsw-alias-state-warn-primary);border-radius:50%;animation:ss-spin .8s linear infinite}
 .ss-rowdivider{flex:none;width:1px;height:16px;margin:0 2px;background:var(--dsw-alias-border-l1)}
 .ss-scopefilter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}

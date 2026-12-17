@@ -863,6 +863,7 @@ export function MainPanel(props: MainPanelProps) {
     effectTagOf,
     exitUpdatesOnly,
     runUpdateCheck,
+    runSingleUpdateCheck,
     planUpdatePlugin,
     runUpdatePlugin,
     panelDetails,

@@ -145,8 +145,12 @@ export function createApi(ctx: DshHostCtx) {
       return readPluginScopes(ctx);
     },
     checkPluginUpdates: async (payload: unknown) => {
-      if (asRecord(payload).refresh === true) updateCheckCache.at = 0;
-      return checkPluginUpdates(ctx);
+      const body = asRecord(payload);
+      if (body.refresh === true) updateCheckCache.at = 0;
+      const only = Array.isArray(body.only)
+        ? (body.only as unknown[]).filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+        : [];
+      return checkPluginUpdates(ctx, only.length > 0 ? { only } : undefined);
     },
     planPluginUpdate: async (payload: unknown) => planPluginUpdate(ctx, payload),
     updatePlugin: async (payload: unknown) => updatePlugin(ctx, payload),

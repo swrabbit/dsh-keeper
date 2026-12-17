@@ -2,6 +2,16 @@
 
 DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 优化
+
+- 插件检查更新改为并发查询，检查一次从数秒缩短到不到半秒。
+
+### 修复
+
+- 修复插件检查更新把查询失败误报成「已是最新」的问题，查不到的插件包会单独标出并可点重查。
+
 ## [0.5.0] - 2026-12-16
 
 ### 新增

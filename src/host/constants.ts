@@ -73,6 +73,19 @@ export const SEARCH_BUDGET_MS = 10000;
 
 /** 同时读取的会话数，用于控制 IO 并发。 */
 export const SEARCH_CONCURRENCY = 4;
+/* -------------------------------------------------------- plugin updates */
+
+/** 检查更新时的并发请求数：实测 12 会被源限流，6 是耗时与稳定的平衡点。 */
+export const UPDATE_CHECK_CONCURRENCY = 6;
+
+/** 单个包的查询超时：实测最慢的冷门包 1.9 秒，3 秒留出余量。 */
+export const UPDATE_CHECK_TIMEOUT_MS = 3000;
+
+/** 整批检查的总预算：超出的包直接标「未查到」，不拖住界面。 */
+export const UPDATE_CHECK_BUDGET_MS = 8000;
+
+/** 可重试失败的重试间隔。 */
+export const UPDATE_CHECK_RETRY_DELAY_MS = 300;
 /* -------------------------------------------------------------- backups */
 
 /** 备份清单的格式版本，写在 tar 包的 manifest 里，用于识别旧包。 */

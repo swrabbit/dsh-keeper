@@ -95,7 +95,25 @@ export function createPanelInlineMeta(deps: PanelInlineMetaDeps) {
                 ),
               ),
             )
-        : null,
+        : update && update.state === 'unavailable' && !busy
+          ? React.createElement(
+              Tip,
+              { text: t('panelUpdateUnavailableHint') },
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ss-updatetag ss-updatetagmiss',
+                  onClick: (event: PluginClickEventLike | null) => {
+                    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                    if (!rowView) return;
+                    rowView.runSingleUpdateCheck(item && item.moduleName, event);
+                  },
+                },
+                t('panelUpdateUnavailable'),
+              ),
+            )
+          : null,
     );
   };
 

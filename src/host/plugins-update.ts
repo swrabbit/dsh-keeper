@@ -1,12 +1,25 @@
 /**
  * 宿主侧插件更新：查 npm 最新版、算更新计划、执行更新与进度。
  */
-import https from 'node:https';
 import { inventoryCache, readPluginInventory, scopeCache } from './plugins-inventory.js';
+import {
+  UPDATE_CHECK_BUDGET_MS,
+  UPDATE_CHECK_CONCURRENCY,
+  UPDATE_CHECK_RETRY_DELAY_MS,
+  UPDATE_CHECK_TIMEOUT_MS,
+} from './constants.js';
+import { fetchLatestVersion, isRetriableFailure, registrySources } from './registry.js';
 import { debugLine } from './notify-queue.js';
 import { asRecord } from './state.js';
-import { PLUGIN_VERSION } from '../shared/constants.js';
-import type { PluginInventoryItem } from '../types/plugin.js';
+import type { PluginInventory } from '../types/plugin.js';
+
+/**
+ * 单个包的终态：可更新、已最新、未查到。
+ *
+ * `updateAvailable` 只能表达前两者，查询失败时会退化成 `false`——正是这个退化让界面
+ * 把「没查到」说成「已是最新」。所以另给一个显式状态，界面按它分别处理。
+ */
+export type UpdateCheckState = 'outdated' | 'current' | 'unavailable';
 
 /** 单个包的更新检查结果：当前版本、最新版本与是否可更新。 */
 export interface UpdateCheckItem {
@@ -15,6 +28,7 @@ export interface UpdateCheckItem {
   current: string;
   latest: string | null;
   updateAvailable: boolean;
+  state: UpdateCheckState;
   error?: string;
 }
 
@@ -29,13 +43,6 @@ export interface UpdateCheckResult {
 export interface UpdateCheckCache {
   at: number;
   value: UpdateCheckResult | null;
-}
-
-/** 候选插件：清单行 + 收窄后的包名与版本。 */
-interface PluginCandidate {
-  item: PluginInventoryItem;
-  moduleName: string;
-  version: string;
 }
 
 /** 宿主 `listVersions` 给的一条版本记录。 */
@@ -154,34 +161,10 @@ export function compareVersionStrings(a: unknown, b: unknown): number {
   return 0;
 }
 
-/** Fetch one package's latest dist-tag from the npm registry. */
-export function fetchLatestPackageVersion(name: string, timeoutMs: number): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const encoded = encodeURIComponent(name).replace(/^%40/i, '@');
-    const url = `https://registry.npmjs.org/${encoded}/latest`;
-    const request = https.get(url, { headers: { accept: 'application/json', 'user-agent': `dsh-keeper/${PLUGIN_VERSION}` } }, (response) => {
-      let body = '';
-      response.setEncoding('utf8');
-      response.on('data', (chunk: string) => {
-        body += chunk;
-        if (body.length > 200_000) request.destroy(new Error('registry response too large'));
-      });
-      response.on('end', () => {
-        if (response.statusCode !== 200) {
-          reject(new Error(`registry HTTP ${response.statusCode}`));
-          return;
-        }
-        try {
-          const parsed = JSON.parse(body) as { version?: unknown };
-          resolve(typeof parsed.version === 'string' ? parsed.version : null);
-        } catch {
-          reject(new Error('invalid registry response'));
-        }
-      });
-    });
-    request.setTimeout(timeoutMs, () => request.destroy(new Error('registry timeout')));
-    request.on('error', reject);
-  });
+/** 查一个包的最新版本；源选择、连接复用与降级都交给 registry 层。 */
+export async function fetchLatestPackageVersion(name: string, timeoutMs: number): Promise<string | null> {
+  const lookup = await fetchLatestVersion(name, timeoutMs);
+  return lookup.version;
 }
 
 /** 更新检查结果缓存，有效期内复用；安装或更新成功后由调用方把 `at` 置 0 失效。 */
@@ -190,65 +173,184 @@ export const updateCheckCache: UpdateCheckCache = { at: 0, value: null };
 /** 更新检查缓存 10 分钟：查 npm registry 是网络请求，不能每次开面板都打一轮。 */
 export const UPDATE_CHECK_TTL = 10 * 60 * 1000;
 
+/** 非 npm 来源：这些 `source` 去 registry 查注定失败，直接不列入候选。 */
+const NON_REGISTRY_SOURCE = /^(link:|file:|workspace:|portal:|patch:|git\+|github:|https?:|\.\.?[\\/]|[a-z]:[\\/])/i;
+
+/** 正在进行的一轮全量检查：静默检查与手动检查共用，避免同时打两遍 registry。 */
+let inFlightCheck: Promise<UpdateCheckResult> | null = null;
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** 一个包的一次查询结果。 */
+interface PackageLookup {
+  latest: string | null;
+  error?: string;
+}
+
 /**
- * Ask npm for the latest published version of every npm-managed third-party
- * plugin in the profile. Read-only and manual: nothing installs or updates.
+ * 一个条目名对应的 registry 包名。
+ * bundle 内部导出的子模块（如 `billion-context/dsh-compaction-gate`）在 registry 上没有
+ * 独立包，查它只会拿到 405/404，所以统一归到顶层包。
  */
-export async function checkPluginUpdates(ctx: DshHostCtx): Promise<UpdateCheckResult> {
-  const now = Date.now();
-  if (updateCheckCache.value && now - updateCheckCache.at < UPDATE_CHECK_TTL) return updateCheckCache.value;
-  const inventory = await readPluginInventory(ctx);
-  const candidates: PluginCandidate[] = [];
+export function registryPackageName(moduleName: string): string {
+  const parts = moduleName.split('/');
+  if (moduleName.startsWith('@')) return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : moduleName;
+  return parts[0] ?? moduleName;
+}
+
+/** 按包名聚合候选：同一个包暴露多个入口时只查一次。 */
+function collectCandidates(inventory: PluginInventory, only: string[]): Map<string, string> {
+  const wanted = only.length > 0 ? new Set(only) : null;
+  const candidates = new Map<string, string>();
   for (const item of inventory.items) {
     if (!item) continue;
     const moduleName = typeof item.moduleName === 'string' ? item.moduleName : '';
     const version = typeof item.version === 'string' ? item.version : '';
     if (!moduleName || !version) continue;
+    const pkg = registryPackageName(moduleName);
+    if (wanted && !wanted.has(moduleName) && !wanted.has(pkg)) continue;
+    if (candidates.has(pkg)) continue;
     if (item.official === true) continue;
     if (/^@deepseek-ai\//i.test(moduleName)) continue;
     if (item.readOnlyReason === 'management-required' || item.readOnlyReason === 'preset-managed') continue;
     const source = typeof item.source === 'string' ? item.source : '';
-    if (/^link:|^file:|^\.\.?[\\/]|^[a-z]:[\\/]/i.test(source)) continue;
-    candidates.push({ item, moduleName, version });
+    if (NON_REGISTRY_SOURCE.test(source)) continue;
+    candidates.set(pkg, version);
   }
-  const results: UpdateCheckItem[] = new Array(candidates.length);
+  return candidates;
+}
+
+/**
+ * 查一批包：并发 6、单包 3 秒、整批 8 秒预算，网络类失败重试一次。
+ * 超预算的包直接记「未查到」，不让一个慢包拖住整张表。
+ */
+async function lookupPackages(names: string[]): Promise<Map<string, PackageLookup>> {
+  const lookups = new Map<string, PackageLookup>();
+  const deadline = Date.now() + UPDATE_CHECK_BUDGET_MS;
+  const budgetOf = (): number => Math.max(400, Math.min(UPDATE_CHECK_TIMEOUT_MS, deadline - Date.now()));
+  const usable = (): boolean => deadline - Date.now() > UPDATE_CHECK_RETRY_DELAY_MS + 400;
   let cursor = 0;
+
   const worker = async (): Promise<void> => {
-    while (cursor < candidates.length) {
+    while (cursor < names.length) {
       const index = cursor;
       cursor += 1;
-      const candidate = candidates[index];
-      if (!candidate) continue;
+      const name = names[index];
+      if (!name) continue;
+      if (Date.now() >= deadline) {
+        lookups.set(name, { latest: null, error: '检查超时' });
+        continue;
+      }
       try {
-        const latest = await fetchLatestPackageVersion(candidate.moduleName, 7000);
-        results[index] = {
-          entryId: candidate.item.entryId,
-          moduleName: candidate.moduleName,
-          current: candidate.version,
-          latest,
-          updateAvailable: Boolean(latest) && compareVersionStrings(latest, candidate.version) > 0,
-        };
+        const found = await fetchLatestVersion(name, budgetOf());
+        lookups.set(name, { latest: found.version });
+        continue;
       } catch (error) {
-        results[index] = {
-          entryId: candidate.item.entryId,
-          moduleName: candidate.moduleName,
-          current: candidate.version,
-          latest: null,
-          updateAvailable: false,
-          error: error instanceof Error ? error.message : String(error),
-        };
+        if (!isRetriableFailure(error) || !usable()) {
+          lookups.set(name, { latest: null, error: messageOf(error) });
+          continue;
+        }
+        await sleep(UPDATE_CHECK_RETRY_DELAY_MS);
+        try {
+          const retried = await fetchLatestVersion(name, budgetOf());
+          lookups.set(name, { latest: retried.version });
+        } catch (retryError) {
+          lookups.set(name, { latest: null, error: messageOf(retryError) });
+        }
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, worker));
+
+  await Promise.all(Array.from({ length: Math.min(UPDATE_CHECK_CONCURRENCY, names.length) }, worker));
+  return lookups;
+}
+
+/** 真正干活的一轮检查：读清单、查版本、组装三态结果并打点。 */
+async function runUpdateCheck(ctx: DshHostCtx, only: string[]): Promise<UpdateCheckResult> {
+  const startedAt = Date.now();
+  const inventory = await readPluginInventory(ctx);
+  const inventoryMs = Date.now() - startedAt;
+  const candidates = collectCandidates(inventory, only);
+  const names = [...candidates.keys()];
+  const lookups = await lookupPackages(names);
+
+  const items: UpdateCheckItem[] = [];
+  for (const item of inventory.items) {
+    if (!item) continue;
+    const moduleName = typeof item.moduleName === 'string' ? item.moduleName : '';
+    const pkg = registryPackageName(moduleName);
+    if (!candidates.has(pkg)) continue;
+    const current =
+      typeof item.version === 'string' && item.version ? item.version : (candidates.get(pkg) ?? '');
+    if (!current) continue;
+    const found = lookups.get(pkg);
+    const latest = found?.latest ?? null;
+    const outdated = Boolean(latest) && compareVersionStrings(latest, current) > 0;
+    items.push({
+      entryId: item.entryId,
+      moduleName,
+      current,
+      latest,
+      updateAvailable: outdated,
+      state: found?.error ? 'unavailable' : outdated ? 'outdated' : 'current',
+      ...(found?.error ? { error: found.error } : {}),
+    });
+  }
+
   const value: UpdateCheckResult = {
     supported: inventory.supported !== false,
     checkedAt: Date.now(),
-    items: results.filter(Boolean),
+    items,
   };
-  updateCheckCache.at = value.checkedAt;
-  updateCheckCache.value = value;
+  const failedEntries = items.filter((entry) => entry.state === 'unavailable');
+  const failed = failedEntries.length;
+  debugLine(ctx, 'update-check', {
+    candidates: names.length,
+    rows: items.length,
+    found: items.length - failed,
+    failed,
+    failedNames: failedEntries.map((entry) => `${entry.moduleName}: ${entry.error ?? '未知原因'}`),
+    inventoryMs,
+    totalMs: value.checkedAt - startedAt,
+    sources: registrySources(),
+  });
+  if (only.length === 0) {
+    updateCheckCache.at = value.checkedAt;
+    updateCheckCache.value = value;
+  }
   return value;
+}
+
+/**
+ * Ask npm for the latest published version of every npm-managed third-party
+ * plugin in the profile. Read-only and manual: nothing installs or updates.
+ *
+ * `only` 给单项重试用：只查指定包，且不写共享缓存。
+ */
+export async function checkPluginUpdates(
+  ctx: DshHostCtx,
+  options?: { only?: string[] },
+): Promise<UpdateCheckResult> {
+  const only = (options?.only ?? [])
+    .filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+    .map((name) => name.trim());
+  if (only.length > 0) return runUpdateCheck(ctx, only);
+  const cached = updateCheckCache.value;
+  if (cached && Date.now() - updateCheckCache.at < UPDATE_CHECK_TTL) return cached;
+  if (inFlightCheck) return inFlightCheck;
+  const task = runUpdateCheck(ctx, only);
+  inFlightCheck = task;
+  try {
+    return await task;
+  } finally {
+    inFlightCheck = null;
+  }
 }
 
 /** Highest semver among versions the host can install; listVersions may include incompatible prereleases. */
