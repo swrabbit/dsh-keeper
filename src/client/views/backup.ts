@@ -377,7 +377,7 @@ export function BackupDialog(props: BackupDialogProps) {
           const incoming = merged.notifications.filter((item) => Boolean(item.id) && !ids.has(item.id));
           if (incoming.length > 0) publishNotifyLog([...incoming, ...current].slice(0, 500));
         } catch {
-          /* notification merge is best-effort */
+          /* 通知合并只作尽力处理 */
         }
       }
       if (plan.plugins !== 'skip') {

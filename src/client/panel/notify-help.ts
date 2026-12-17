@@ -39,7 +39,7 @@ export function notifyHelpPlatform(): NotifyHelpPlatform {
     const electron = /electron/i.test(ua) || Boolean(proc && proc.versions && proc.versions.electron);
     if (electron) return /mac/i.test(ua) ? 'mac' : 'win';
   } catch (error) {
-    /* fall through to web */
+    /* 落到 web 分支 */
   }
   return 'web';
 }

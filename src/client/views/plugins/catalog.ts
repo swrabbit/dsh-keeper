@@ -183,18 +183,17 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     return scopeFilter === 'global' ? scopes.indexOf('global') !== -1 : scopes.indexOf('session') !== -1;
   };
 
-  // The inventory row is the source of truth for "enabled"; rows that are not
-  // part of the inventory (the built-in Plugins entry) count as enabled.
+  // 「是否启用」以清单行为准；不在清单里的行（比如内置的插件页入口）
+  // 一律按已启用算。
   const statusMatches = (item: PluginInventoryItem | null | undefined): boolean => {
     if (statusFilter === 'all') return true;
     const enabled = item ? item.enabled !== false : true;
     return statusFilter === 'enabled' ? enabled : !enabled;
   };
 
-  // DSH-internal virtual nodes (for example cordis:include) have no bundle
-  // metadata and use a loader-builtin module name prefix; the third-party
-  // fallback must not claim them. readOnlyReason alone says nothing about
-  // provenance, so it is not used here.
+  // DSH 内部虚拟节点（如 cordis:include）没有 bundle 元数据，模块名带 Loader
+  // 内置前缀；第三方兜底不能把它们算进来。只看 readOnlyReason 判断不了来源，
+  // 所以这里不用它。
   const isInternalNode = (item: PluginInventoryItem | null | undefined): boolean =>
     Boolean(
       item &&

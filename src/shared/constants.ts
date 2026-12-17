@@ -29,12 +29,12 @@ export const MORE_ROW_MARKER = 'data-dsh-keeper-more-row';
 /** 宿主内置的插件页入口 id，硬绑定，界面里用 CSS 隐藏。 */
 export const PLUGINS_PANEL_ID = 'plugins';
 
-/** Pre-rename identifiers. Kept only so existing installs migrate in place. */
+/** 改名前的标识。仅为让已有安装原地迁移而保留。 */
 export const LEGACY_NS = 'sidebar-studio';
 export const LEGACY_META_NAME = '.sidebar-studio-trash.json';
 export const LEGACY_BUNDLE = 'dsh-sidebar-studio';
 
-/** Bundle names the keeper may be installed under; every self-protection check must recognize all of them. */
+/** 管家可能以这些 bundle 名安装；所有自保护检查都必须认得全部。 */
 export const SELF_BUNDLES = new Set(['dsh-keeper', 'dsh-keeper-plugin', LEGACY_BUNDLE]);
 /* --------------------------------------------------------------- export */
 

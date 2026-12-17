@@ -251,7 +251,7 @@ export function createDrawerActions(deps: DrawerActionsDeps) {
     try {
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
     } catch (error) {
-      /* pointer capture is best effort */
+      /* 指针捕获只作尽力处理，失败不影响抽屉开关 */
     }
     const move = (moveEvent: PointerEvent) => {
       live = clampDrawerWidth(startWidth - (moveEvent.clientX - startX), rect.width);

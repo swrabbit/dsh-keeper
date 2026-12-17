@@ -74,8 +74,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       className: 'ss-overlay',
       role: 'presentation',
       onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
-        // While a task is running the backdrop must not dismiss the dialog by
-        // accident; the dedicated "continue in background" button is the exit.
+        // 任务运行期间，点遮罩不能误关对话框；退出请用专门的「后台继续」按钮。
         if (event.target === event.currentTarget && !busy) onCancel();
       },
     },

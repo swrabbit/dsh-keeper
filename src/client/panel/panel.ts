@@ -66,7 +66,7 @@ import { BanIcon } from '../ui/icons.js';
 import { scheduleRowPreview, moveRowPreview, hideRowPreview } from '../views/sessions/session-row-preview.js';
 import { PanelGlyph } from './sidebar-launcher.js';
 
-/* --- quick jump palette (vanilla DOM; react-dom is not available in the plugin bundle) --- */
+/* --- 快速跳转面板（原生 DOM；插件包内拿不到 react-dom） --- */
 
 /**
  * 宿主注入的面板属性。`bridge` 是宿主给的面板句柄：它带一整套可选的面板/插件/导出方法，
@@ -273,9 +273,8 @@ export function MainPanel(props: MainPanelProps) {
   );
   const detailTimersRef = React.useRef(new Map());
   const detailNodeRefs = React.useRef(new Map());
-  // Sidebar panels that were seen while enabled: when a plugin is disabled at
-  // runtime its sidebar registration disappears, so we remember the row and
-  // keep offering "Enable" right where the user disabled it.
+  // 记录启用时见过的侧栏面板：插件在运行时被禁用后，它的侧栏注册会消失，
+  // 记住这一行就能在原位置继续提供「启用」按钮。
   const panelMemoryRef = React.useRef(
     new Map(Object.entries((bridge && bridge.panelMemory) || {})),
   );
@@ -395,9 +394,8 @@ export function MainPanel(props: MainPanelProps) {
     };
   }, [tab, reloadKey, tick]);
 
-  // Silent check on entering the plugin tab: coalesced to one per minute. The
-  // result is cached so tags survive remounts and can render before this check
-  // comes back. Manual checks always refresh.
+  // 进入插件页时静默检查一次，每分钟最多一次。结果会缓存，标签在重挂载后
+  // 仍然有效，也能在这次检查返回前先渲染。手动检查总是重新拉取。
   React.useEffect(() => {
     if (tab !== 'panels') return undefined;
     if (Date.now() - readLastUpdateCheck() < UPDATE_CHECK_INTERVAL) return undefined;

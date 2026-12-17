@@ -118,9 +118,9 @@ export interface UpdateResultFail extends UpdatePlan {
 }
 
 /**
- * Compare two semver strings without pulling a dependency. Prerelease versions
- * sort before their release and are compared segment by segment.
- */
+* 不引入依赖比较两个 semver 字符串。预发布版本排在同版本正式版之前，
+* 按段逐一比较。
+*/
 export function compareVersionStrings(a: unknown, b: unknown): number {
   const parsed = (value: unknown): { core: number[]; pre: string[] } => {
     const clean = String(value || '').trim().replace(/^v/i, '').split('+')[0] ?? '';
@@ -328,8 +328,8 @@ async function runUpdateCheck(ctx: DshHostCtx, only: string[]): Promise<UpdateCh
 }
 
 /**
- * Ask npm for the latest published version of every npm-managed third-party
- * plugin in the profile. Read-only and manual: nothing installs or updates.
+ * 向 npm 查询 profile 里每个 npm 管理的第三方插件的最新发布版本。
+ * 只读且手动触发：不做任何安装或更新。
  *
  * `only` 给单项重试用：只查指定包，且不写共享缓存。
  */
@@ -353,7 +353,7 @@ export async function checkPluginUpdates(
   }
 }
 
-/** Highest semver among versions the host can install; listVersions may include incompatible prereleases. */
+/** 宿主能安装的版本中最高的 semver；listVersions 可能含不兼容的预发布版。 */
 export function latestCompatibleVersion(versions: unknown): string {
   if (!Array.isArray(versions)) return '';
   const list = (versions as unknown[])
@@ -499,7 +499,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
     const version = asRecord(found).version;
     installed = typeof version === 'string' ? version : '';
   } catch {
-    /* best effort */
+    /* 尽力而为 */
   }
   inventoryCache.at = 0;
   scopeCache.at = 0;

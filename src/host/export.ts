@@ -266,7 +266,7 @@ export async function exportSession(ctx: DshHostCtx, payload: unknown): Promise<
     try {
       events.push(JSON.parse(line) as unknown);
     } catch {
-      /* skip a malformed line instead of failing the whole export */
+      /* 跳过格式坏掉的行，不让整次导出失败 */
     }
   }
   const header = events.find((event) => asRecord(event).type === 'session') ?? {};

@@ -69,7 +69,7 @@ export function SettingsPage(props: SettingsPageProps) {
         const value = await bridge.api('backupPreview', {});
         if (alive) setBackupInfo(value);
       } catch {
-        /* backup preview is optional */
+        /* 备份预览可选 */
       }
     }, 80);
     return () => {

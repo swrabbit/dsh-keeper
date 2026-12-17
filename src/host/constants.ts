@@ -73,7 +73,7 @@ export const SEARCH_BUDGET_MS = 10000;
 
 /** 同时读取的会话数，用于控制 IO 并发。 */
 export const SEARCH_CONCURRENCY = 4;
-/* -------------------------------------------------------- plugin updates */
+/* ------------------------------------------------------------ 插件更新 */
 
 /** 检查更新时的并发请求数：实测 12 会被源限流，6 是耗时与稳定的平衡点。 */
 export const UPDATE_CHECK_CONCURRENCY = 6;

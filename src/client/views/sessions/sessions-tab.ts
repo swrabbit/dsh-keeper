@@ -123,7 +123,7 @@ export interface SessionsTabDeps {
   groupTimersRef: { current: Map<string, ReturnType<typeof setTimeout>> };
 }
 
-/** Sort choices for the sessions toolbar, in display order (labels via t). */
+/** 会话工具栏的排序选项，按显示顺序排列（文案走 t）。 */
 export const SORT_OPTIONS = [
   { id: 'updated', key: 'sortUpdated' },
   { id: 'size', key: 'sortSize' },

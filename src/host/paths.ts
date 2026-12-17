@@ -58,7 +58,7 @@ export function detectHostVersion(): string {
       }
     }
   } catch {
-    /* host version detection is best effort */
+    /* 宿主版本探测只作尽力处理 */
   }
   return '';
 }
@@ -98,10 +98,9 @@ export function copyMissingTree(from: string, to: string): void {
 }
 
 /**
- * Move an old `storages/sidebar-studio` tree into the new data directory without
- * overwriting anything the user already created under the new name. The old
- * directory is left in place as a one-version rollback.
- */
+* 把旧的 `storages/sidebar-studio` 目录搬进新数据目录，不覆盖用户已经在新
+* 名字下创建的任何内容。旧目录原地保留，留作一次版本回退。
+*/
 export const MIGRATION_MARKER = '.dsh-keeper-migrated';
 
 /**
@@ -152,7 +151,7 @@ export function workspaceFile(): string {
 export function sessionsRoot(): string {
   return path.join(dshHome(), 'sessions');
 }
-/* ------------------------------------------------------ profile patch layer */
+/* ------------------------------------------------------ profile patch 层 */
 
 /** profile 目录：`DSH_PROFILE_DIR` 优先，默认 `~/.dsh/profiles/desktop`。 */
 export function profileDir(): string {

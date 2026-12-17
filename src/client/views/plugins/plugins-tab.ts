@@ -354,9 +354,8 @@ export function createPluginsTab(deps: PluginsTabDeps) {
       saveHidden(next);
     };
     const presetAll = (): void => saveHidden(new Set<string>());
-    // Fixed sidebar items the host renders outside the panellist: the pinned
-    // [plugins] entry and the More menu with its two shortcut rows. They are
-    // hidden with injected CSS (the host exposes no visibility switch).
+    // 宿主在 panellist 之外渲染的固定侧栏项：固定的插件入口，以及带两个快捷
+    // 子项的「更多」菜单。宿主没提供可见性开关，只能用注入的 CSS 隐藏。
     const fixedRow = (
       id: string,
       label: string,
@@ -405,9 +404,8 @@ export function createPluginsTab(deps: PluginsTabDeps) {
       );
     };
     const builtinTag = (): PluginInlineTag => ({ text: t('tagBuiltin'), title: t('builtinTagHint') });
-    // Option A: when every More shortcut is hidden and no other plugin
-    // contributes rows to that menu, the launcher has nothing to show and is
-    // hidden automatically. Turning any shortcut back on brings it back.
+    // 方案 A：当「更多」的所有快捷项都被隐藏、也没有别的插件往该菜单注册行时，
+    // 入口已无内容可显示，自动隐藏。任一快捷项重新打开，它会跟着回来。
     const moreChildrenVisible =
       !hiddenIds.has(MORE_ROW_BROWSE) || !hiddenIds.has(MORE_ROW_CREATE);
     const foreignMoreRows =
@@ -438,8 +436,7 @@ export function createPluginsTab(deps: PluginsTabDeps) {
         ),
       ];
       if (!hiddenIds.has(MORE_PANEL_ID)) {
-        // The two shortcut rows are children of the More menu: indent them and
-        // connect them to the parent row with a tree guide.
+        // 两个快捷子项从属于「更多」菜单：缩进显示，并用树形引导线连到父行。
         rows.push(
           React.createElement(
             'div',
@@ -480,36 +477,32 @@ export function createPluginsTab(deps: PluginsTabDeps) {
       usedOtherKeys.add(stateKey);
       otherRows.push({ item, stateKey });
     }
-    // "Other installed plugins" intentionally share the official Plugins panel
-    // icon from the sidebar (user decision): every default row glyph is the
-    // shipped "插件" entry icon rather than our own fallback drawing.
+    // 「其它已安装插件」刻意沿用侧栏官方插件面板的图标（用户决定）：
+    // 每行的默认图标都是随包下发的「插件」入口图标，而不是我们自己画的兜底图形。
     const officialPluginsGlyph = (() => {
       const entry = panels.find((panel) => panel.id === 'plugins');
       return entry && entry.component ? entry.component : null;
     })();
-    // Remembered rows whose panel is gone ("orphans") are keyed by identity.
-    // Both the detail-key list and the render path must use this one helper,
-    // otherwise "expand all" cannot reach these rows.
+    // 面板已消失的记忆行（孤儿行）按标识作 key。详情 key 列表与渲染路径
+    // 必须共用这一个 helper，否则「全部展开」够不到这些行。
     const orphanRowKey = (item: PluginInventoryItem): string =>
       'orphan:' + normalizeName(item.entryId || item.key || item.moduleName);
-    // One switch for every detail block this page can render: sidebar panel
-    // rows, remembered/disabled rows and the "other loaded plugins" rows.
+    // 一个开关统管本页所有可渲染的详情块：侧栏面板行、记忆/禁用行，
+    // 以及「其它已加载插件」行。
     const detailKeys = [
       ...visiblePanels.map((panel) => panel.id),
       ...orphanPanels.map(({ item }) => orphanRowKey(item)),
       ...otherRows.map(({ stateKey }) => stateKey),
     ];
-    // The control collapses first whenever anything is open, so a single
-    // manually-closed row never flips the label back to "expand all". The
-    // "other loaded plugins" section counts as open too, because its chevron
-    // reveals rows that the same control governs.
+    // 只要有展开项，这个控件就先执行收起，手动关掉单独一行也不会把标签翻成
+    // 「全部展开」。「其它已加载插件」区也算展开项，因为它的折角会露出同样
+    // 由此控件管辖的行。
     const otherSectionOpen = othersOpen && otherRows.length > 0;
     const anyDetailsExpanded = otherSectionOpen || detailKeys.some((key) => expandedPanels.has(key));
     const toggleAllDetails = (): void => {
       const opening = !anyDetailsExpanded;
-      // The "other loaded plugins" section is collapsed by default; the
-      // expand-all control drives that section's own state too so every
-      // expandable row on the page follows the same command.
+      // 「其它已加载插件」区默认收起；「全部展开」也驱动该区自身状态，
+      // 让页面上所有可展开行服从同一条命令。
       if (opening) {
         detailTimersRef.current.forEach((timer) => clearTimeout(timer));
         detailTimersRef.current.clear();
@@ -522,9 +515,8 @@ export function createPluginsTab(deps: PluginsTabDeps) {
         return;
       }
       const openKeys = detailKeys.filter((key) => expandedPanels.has(key));
-      // Only the already-open "other loaded plugins" section needs to stay
-      // mounted while its rows animate shut. If it was collapsed, leaving it
-      // collapsed avoids the visible open-then-close flicker on that chevron.
+      // 只有已经展开的「其它已加载插件」区需要在其行收起动画期间保持挂载。
+      // 本来就收起的就让它保持收起，避免折角上出现「先开再关」的闪烁。
       const keepOthersOpen = othersExpanded;
       if (keepOthersOpen) setOthersOpen(true);
       openKeys.forEach((key) => collapseDetail(key));

@@ -48,9 +48,8 @@ export function createPanelNav(deps: PanelNavDeps) {
   };
 
   const openSettings = () => {
-    /* The settings modal is owned by the host shell. The bridge resolves the
-       owner store first and falls back to the host's own trigger button; only
-       when both are unavailable do we point at the page instead. */
+    /* 设置弹窗归宿主外壳所有。先由 bridge 解析 owner store，找不到就点宿主
+    自己的触发按钮；两条路都不通时，才退化为指向页面提示。 */
     if (bridge && typeof bridge.openSettings === 'function' && bridge.openSettings()) return;
     setToast({ text: t('settingsHint') });
   };

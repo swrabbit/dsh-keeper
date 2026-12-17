@@ -50,7 +50,7 @@ export function writeTranslations(map: TranslationMap): void {
     translationCache = next;
     writeJson(translationsFile(), { version: 1, entries: next });
   } catch {
-    /* the translation cache is best effort */
+    /* 翻译缓存只作尽力处理 */
   }
 }
 
@@ -64,7 +64,7 @@ function isLlmService(value: unknown): value is DshLlmService {
   );
 }
 
-/** Translate one short English text into Simplified Chinese with the Host model. */
+/** 用宿主模型把一段简短英文译成简体中文。 */
 export async function translateWithLlm(llm: DshLlmService, text: string): Promise<string> {
   const providers = typeof llm.listProviders === 'function' ? llm.listProviders() : [];
   const order: string[] = [];
@@ -112,7 +112,7 @@ export async function translateWithLlm(llm: DshLlmService, text: string): Promis
         if (row.type === 'finish' && row.reason && (reason.kind === 'error' || reason.kind === 'aborted')) break;
       }
     } catch {
-      /* try the next provider route */
+      /* 试下一个供应商路由 */
     } finally {
       clearTimeout(timer);
     }
@@ -122,7 +122,7 @@ export async function translateWithLlm(llm: DshLlmService, text: string): Promis
   throw fail('TRANSLATE_FAILED', '翻译失败，请稍后重试。');
 }
 
-/** Translate plugin description text to Simplified Chinese, with a local cache. */
+/** 把插件描述译成简体中文，带本地缓存。 */
 export async function translateText(ctx: DshHostCtx, payload: unknown): Promise<TranslateResult> {
   const rawText = asRecord(payload).text;
   const raw = typeof rawText === 'string' ? rawText.trim() : '';
@@ -144,13 +144,13 @@ export async function translateText(ctx: DshHostCtx, payload: unknown): Promise<
   return { text: translated, cached: false };
 }
 
-/** Drop every cached plugin-description translation. */
+/** 清空所有已缓存的插件描述译文。 */
 export function clearTranslationCache(): { cleared: boolean } {
   translationCache = {};
   try {
     fs.rmSync(translationsFile(), { force: true });
   } catch {
-    /* removing the file is best effort: the in-memory cache is already empty */
+    /* 删文件只作尽力处理：内存缓存已经清空 */
   }
   return { cleared: true };
 }

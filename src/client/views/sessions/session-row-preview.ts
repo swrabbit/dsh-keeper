@@ -5,7 +5,7 @@
 import { fmtBytes, fmtStamp } from '../../core/format.js';
 import type { SessionInfo } from '../../../types/session.js';
 
-/* ------------------------------------------------ session row hover preview */
+/* ---------------------------------------------------- 会话行悬浮预览 */
 
 const ROW_PREVIEW_DELAY = 400;
 

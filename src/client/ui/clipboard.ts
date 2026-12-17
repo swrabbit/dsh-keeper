@@ -10,7 +10,7 @@ export function copyPlainText(text: string): Promise<boolean> {
       );
     }
   } catch (error) {
-    /* fall through to the legacy path */
+    /* 落到旧版路径 */
   }
   try {
     const area = document.createElement('textarea');

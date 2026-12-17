@@ -123,10 +123,9 @@ export function NotifyTab(props: NotifyTabProps) {
           ? t('notifyStatusUnsupportedText')
           : t('notifyStatusDefaultText');
   const soundOn = notifySettings.sound !== 'none';
-  // The 提醒事件 card is gone: task-state events are always reminded, so the
-  // only remaining state is whether any channel (banner / sound) is on.
-  // The footer reset applies to the whole page, so it is only actionable once
-  // at least one option differs from the defaults.
+  // 「提醒事件」卡片已移除：任务状态事件一律提醒，
+  // 现在只剩「有没有任一通道（横幅 / 声音）开着」。
+  // 页脚重置作用于整页，至少有一项与默认值不同时才可点。
   const notifyDefaults = notifySettingsAreDefault(notifySettings);
   const quiet = notifySettings.quiet || { enabled: false, start: '22:00', end: '08:00' };
   const row = (label: unknown, hint: unknown, control: unknown, style?: Record<string, unknown>) =>
@@ -154,8 +153,8 @@ export function NotifyTab(props: NotifyTabProps) {
         onChange: (value: boolean) => updateNotify({ [key]: value }),
       }),
     );
-  // Like `toggle`, but the hint stays visible text only and the switch gets
-  // no tooltip (used by rows whose explanation is already self-explanatory).
+  // 与 `toggle` 相同，只是提示只作为可见文字、开关不带悬浮说明
+  // （用于解释本身已经足够清楚的行）。
   const togglePlain = (key: string, label: unknown, hint: unknown, locked: unknown, checkedOverride: unknown) =>
     row(
       label,
@@ -168,9 +167,9 @@ export function NotifyTab(props: NotifyTabProps) {
         onChange: (value: boolean) => updateNotify({ [key]: value }),
       }),
     );
-  // Like `toggle`, but keeps the explanation as visible text instead of a
-  // tooltip (used when the row already renders its own description). The
-  // master switch passes its own onChange because it aggregates both channels.
+  // 与 `toggle` 相同，但把说明作为可见文字显示而不是悬浮提示
+  // （用于行内已有自己描述的情况）。总开关要传自己的 onChange，
+  // 因为它聚合两个通道。
   const toggleText = (key: string, label: unknown, hint: unknown, onChange?: (value: boolean) => void) =>
     row(
       label,
@@ -182,8 +181,8 @@ export function NotifyTab(props: NotifyTabProps) {
         onChange: onChange || ((value: boolean) => updateNotify({ [key]: value })),
       }),
     );
-  // Channel switches sit stacked at the right edge of the "提醒方式" row:
-  // label on the left of each switch, both switches right-aligned together.
+  // 通道开关竖排在「提醒方式」行右端：文字在各自开关左侧，
+  // 两个开关右对齐成一组。
   const channelSwitch = (
     checked: boolean,
     label: unknown,
@@ -203,9 +202,8 @@ export function NotifyTab(props: NotifyTabProps) {
         onChange,
       }),
     );
-  // The master switch is the aggregate of the two channels: turning it off
-  // clears both, turning it on restores the last non-empty combination, and
-  // the last channel going off flips it off (normalize keeps that invariant).
+  // 总开关是两个通道的聚合：关掉它清空两者，打开它恢复上一次非空组合，
+  // 最后一个通道关掉也会把它带关（normalize 负责维持这个不变式）。
   const setMaster = (on: boolean) => {
     if (!on) {
       updateNotify({ enabled: false, system: false, sound: 'none' });
@@ -639,9 +637,8 @@ export function NotifyTab(props: NotifyTabProps) {
         soundRow('normal', t('notifyAsk')),
         soundRow('interrupt', t('notifyInterrupt')),
       ),
-      // The behavior block follows the master switch only: turning the sound
-      // channel off must not hide it. While the master switch is off it
-      // collapses along with everything else and shows the switch as off.
+      // 行为设置区只跟随总开关：关掉声音通道不能把这一区藏起来。总开关关闭时，
+      // 它和其它区块一起收起，开关显示为关。
       React.createElement(
         Collapse,
         { open: notifySettings.enabled },

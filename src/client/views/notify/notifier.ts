@@ -28,8 +28,8 @@ export function showDesktopNotification(
 ): boolean {
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
-    // Windows shows its own toast sound by default; we play our own cue, so the
-    // native one must stay silent to avoid two sounds at once.
+    // Windows 默认自带提示音，我们放自己的音效，所以原生音效必须静音，
+    // 否则会同时响两声。
     const notification = new Notification(title, {
       body: typeof body === 'string' ? body : '',
       tag: typeof tag === 'string' ? tag : undefined,
@@ -54,19 +54,16 @@ export function showDesktopNotification(
   }
 }/* ------------------------------------------------------- notification loop */
 
-// The reminder loop has to live outside the main panel: that panel is only
-// mounted while the DSH Keeper page is open, but notifications must arrive
-// while the user is chatting in a conversation. One loop per page load.
+// 提醒循环必须放在主面板之外：主面板只在打开管家页时挂载，而用户聊天时
+// 也要收到通知。每次页面加载只跑一个循环。
 let notifierStarted = false;/* --------------------------------------------- notification attention rules */
 
 /**
- * The log tracks attention, not just events. A record is written as read only
- * when it is a completion event raised while this window is focused, in the
- * foreground, showing the conversation (not the Keeper panel) and on the
- * session that conversation displays. Everything else starts unread; whenever
- * a window has that session on screen it marks the session's unread records
- * read on the next poll, so background arrivals clear when the user returns.
- */
+* 这份日志记的是「有没有被看到」，不只是事件本身。只有完成事件发生在本窗口
+* 聚焦、处于前台、显示的是对话（而非管家面板）、且正是对话所展示的那个会话时，
+* 记录才写成已读。其余一律从未读开始；任一窗口一旦把该会话显示出来，下一次
+* 轮询就把该会话的未读记录标为已读，后台到达的通知等用户回来时自然清掉。
+*/
 
 /** 宿主会话快照里通知判定要用到的字段（只声明用到的，其余保持原样）。 */
 interface NotifySessionRow {
@@ -98,7 +95,7 @@ function notifySessionRows(ctx: unknown): NotifySessionRow[] {
   }
 }
 
-/** Session currently displayed by the main-view conversation, if any. */
+/** 主视图对话当前展示的会话，可能为空。 */
 function notifyActiveSessionId(ctx: unknown): string {
   const row = notifySessionRows(ctx).find(
     (item) => item && item.retainedBy && (item.retainedBy.mainView ?? 0) > 0,
@@ -106,7 +103,7 @@ function notifyActiveSessionId(ctx: unknown): string {
   return row && row.id ? String(row.id) : '';
 }
 
-/** Focus/foreground/panel state plus the session the conversation shows. */
+/** 聚焦、前台、面板状态，以及对话当前展示的会话。 */
 function notifyAttentionState(ctx: unknown): NotifyAttention {
   let focused = false;
   let visible = false;
@@ -126,8 +123,8 @@ function notifyAttentionState(ctx: unknown): NotifyAttention {
     const getSnapshot = panelInfo.getSnapshot;
     const info =
       layout.panelInfo && typeof getSnapshot === 'function' ? asRecord(getSnapshot.call(panelInfo)) : null;
-    // `activePanelId === null` means the main view is showing the conversation;
-    // any open panel (including DSH Keeper) covers it.
+    // `activePanelId === null` 表示主视图正显示对话；任何打开的面板
+    // （包括管家自己的）都会把它盖住。
     if (info && info.activePanelId != null) conversation = false;
   } catch (error) {
     conversation = true;
@@ -146,14 +143,14 @@ function notifyAttentionHere(state: NotifyAttention, sessionId: unknown) {
   );
 }
 
-/** Blank sessions have no conversation content, so they never get a record. */
+/** 空会话没有对话内容，不会产生记录。 */
 function notifySessionBlank(ctx: unknown, sessionId: unknown) {
   if (!sessionId) return false;
   const row = notifySessionRows(ctx).find((item) => item && String(item.id) === String(sessionId));
   return Boolean(row && row.blank === true);
 }
 
-/** Marks every unread record of the session on screen as read. */
+/** 把屏幕所示会话的未读记录全部标为已读。 */
 function markAttentionSessionRead(ctx: unknown, sessionId: unknown) {
   if (!sessionId) return;
   const ids = readNotifyLog()
@@ -178,8 +175,7 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
   let staleWarned = false;
   let staleFailures = 0;
   let pollCount = 0;
-  // Ids already written to the notification center, so a cursor reset or a
-  // replay after a host restart cannot duplicate rows.
+  // 已写入通知中心的 id：游标重置或宿主重启后重放，都不会出现重复行。
   const loggedIds = new Set<string>();
   notifyDebug(bridge, 'notifier-start', {
     cursor,
@@ -222,12 +218,11 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
         });
       }
       const hostEpoch = String(value.epoch || '');
-      // A stored cursor without an epoch came from an older build: the host may
-      // have restarted since, so treat it as stale instead of trusting it.
+      // 存下来的游标没有 epoch 说明来自旧版本：宿主可能已经重启过，
+      // 按过期处理，不直接信任。
       const epochChanged = hostEpoch !== '' && (epoch ? hostEpoch !== epoch : Boolean(cursor));
       if (epochChanged) {
-        // The host restarted: its notification sequence starts at zero again,
-        // so a cursor kept from the previous process would hide every new item.
+        // 宿主重启了，通知序号又从零开始；沿用上个进程的游标会把新条目全挡住。
         seen = true;
         cursor = '';
         writeNotifyCursor('');
@@ -242,7 +237,7 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
       const latest = String(value.latest || '0');
       const items: unknown[] = Array.isArray(value.items) ? value.items : [];
       if (!cursor && !seen) {
-        // First connection: remember the cursor without replaying history.
+        // 首次连接：只记住游标，不重放历史。
         seen = true;
         cursor = latest;
         writeNotifyCursor(latest);
@@ -250,8 +245,7 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
       }
       seen = true;
       const settings = normalizeNotifySettings(value.settings);
-      // Apply the retention window on every poll; `sweepNotifyLog` only writes
-      // when something actually changed.
+      // 每次轮询都套用保留期；`sweepNotifyLog` 只在真有变化时才写盘。
       sweepNotifyLog(settings.historyDays);
       const attention = notifyAttentionState(ctx);
       const focused = attention.focused;
@@ -273,9 +267,8 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
         const item = asRecord(rawItem);
         if (!item.id) continue;
         if (Number(item.id) > Number(newest)) newest = String(item.id);
-        // The record switch only controls the history; the mute rules below only
-        // decide whether this one also raises a banner or a tone. Read state is
-        // decided by the attention rule above.
+        // 记录开关只管历史；下面的静音规则只决定这一条是否还弹横幅或放音效。
+        // 已读与否由上方的「有没有被看到」规则决定。
         const recordKey = String(item.id);
         const muted = notifyItemMuted(item, settings);
         if (!loggedIds.has(recordKey)) {
@@ -296,8 +289,7 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
                 summary: truncateNotifyText(item.summary, 140),
                 at: Number(item.at) || Date.now(),
                 muted,
-                // Only a completion that the user actually watched counts as
-                // read; anything arriving in the background stays unread.
+                // 只有用户真正看到的完成才算已读；后台到达的一律保持未读。
                 read: item.kind === 'done' && notifyAttentionHere(attention, recordSessionId),
               },
               settings.historyDays,
@@ -308,8 +300,8 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
         if (!settings.enabled) continue;
         const kind = item.kind;
         if (kind === 'done' && !settings.onDone) continue;
-        // Interrupted turns belong to the "task failed" switch: both use the same
-        // low falling tone and the same hint（出错或中断时提醒）.
+        // 被中断的回合归「任务失败」开关管：两者用同一个低沉下行音，
+        // 提示文案也一样（出错或中断时提醒）。
         if ((kind === 'error' || kind === 'stopped') && !settings.onError) continue;
         if (kind === 'ask' && !settings.onAsk) continue;
         if (kind !== 'done' && kind !== 'error' && kind !== 'ask' && kind !== 'stopped') continue;
@@ -324,8 +316,8 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
                 : t('notifyAskSuffix');
         const title = truncateNotifyText(`${suffix} · ${metaTitle}`, 48);
         const detail = String(item.detail || '').trim();
-        // Body = task summary (max 100 chars). Only when a session has no
-        // assistant answer yet do we fall back to the action hint.
+        // 正文取任务摘要（最多 100 字）。只有会话还没有助手回答时，
+        // 才退回用动作提示。
         const summary = truncateNotifyText(item.summary, 100);
         let body = summary;
         if (!body) {
@@ -349,9 +341,8 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
             body = t('notifyDoneBody');
           }
         }
-        // Focused window: sound only. A toast on top of the window the user is
-        // already looking at is noise; the desktop banner is reserved for the
-        // unfocused / background case.
+        // 窗口聚焦时只放声音：在用户正看的窗口上再弹提示纯属打扰，
+        // 桌面横幅留给未聚焦或后台的情况。
         const allowDesktop = settings.system && (!settings.unfocusedOnly || !focused);
         const delivered =
           allowDesktop &&
@@ -384,8 +375,8 @@ export function startNotifier(bridge: NotifierBridge, t: NotifyTranslate, ctx: u
       notifyDebug(bridge, 'poll-error', {
         message: String(error instanceof Error ? error.message : error),
       });
-      // The host may still be the previous build (no notifications API). Say so
-      // once instead of failing silently, because that looks like "no reminders".
+      // 宿主可能还是旧版本（没有通知接口）。要明确提示一次，不能静默失败，
+      // 否则用户会以为「提醒没生效」。
       staleFailures += 1;
       // 刚启动时客户端可能先于宿主就绪，连续失败几次再提示，避免误报。
       if (!staleWarned && staleFailures >= 3) {

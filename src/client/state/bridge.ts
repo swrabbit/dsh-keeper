@@ -17,7 +17,7 @@ export function publishSettingsPatch(patch: unknown): void {
       window.dispatchEvent(new CustomEvent('dsh-keeper:settings', { detail: patch }));
     }
   } catch (error) {
-    /* cross-instance sync is best effort */
+    /* 跨实例同步只作尽力处理 */
   }
 }
 

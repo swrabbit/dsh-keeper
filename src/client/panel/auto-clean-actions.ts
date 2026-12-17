@@ -90,7 +90,7 @@ export function createAutoCleanActions(deps: AutoCleanActionsDeps) {
 
   const openAutoClean = () => {
     const normalized = normalizeAutoCleanSettings(settings.autoClean);
-    // Excluded workspaces are a per-run choice; every open starts with none checked.
+    // 排除的工作区只在本次运行生效：每次打开对话框都从未勾选开始。
     const next = { ...normalized, excludedWorkspaces: [] };
     const candidates = buildAutoCleanCandidates(sessions, activeSessionId, next);
     setAutoCleanDraft(next);

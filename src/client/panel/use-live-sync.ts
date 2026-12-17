@@ -269,7 +269,7 @@ export function useLiveSync(deps: LiveSyncDeps) {
         try {
           unsubscribe();
         } catch (error) {
-          /* dispose is best effort */
+          /* 销毁只作尽力处理 */
         }
       }
       if (pollTimer) clearInterval(pollTimer);

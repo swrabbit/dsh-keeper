@@ -56,22 +56,17 @@ export const recentNotificationKeys = new Map<string, number>();
 /** 自增序号，也就是通知 id；随进程重启归零，前端靠 `notificationEpoch` 判断游标是否失效。 */
 export let notificationSeq = 0;
 
-// Identifies this host process: the client keeps its cursor across page reloads
-// but the in-memory sequence restarts with the process, so a changed epoch
-// tells the client to discard a stale cursor instead of missing new items.
+// 标识当前宿主进程：客户端的游标跨页面刷新保留，但内存里的序号随进程重启
+// 归零；epoch 一变，客户端就知道该丢掉过期游标，否则会漏掉新条目。
 export const notificationEpoch = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Append one diagnostic line for the notification pipeline. The desktop app
- * hides the host console, so both host events and client-side steps are
- * written to a small capped file the user can hand back when a reminder does
- * not appear.
- *
- * Past the cap the head is dropped rather than the whole file: the last
- * `DIAGNOSTICS_KEEP` bytes survive, cut at a line break so no half line is
- * left behind. Rewriting the file from scratch would have thrown away the
- * very trace the user was about to report.
- */
+* 给通知链路追加一行诊断。桌面端隐藏了宿主控制台，所以宿主事件和客户端步骤
+* 都写进一个有上限的小文件，提醒没弹出时用户可以直接把它发回来。
+*
+* 超过上限时丢头部而不是整个文件：保留末尾 `DIAGNOSTICS_KEEP` 字节，
+* 在换行处截断，不留半行。整文件重写会把用户正要反馈的那段轨迹一起丢掉。
+*/
 export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
   try {
     const file = DIAGNOSTICS_PATH();
@@ -162,8 +157,8 @@ export function readNotifications(ctx: DshHostCtx, payload: unknown): Notificati
     Number.isFinite(after) && after > 0
       ? notificationQueue.filter((item) => Number(item.id) > after)
       : notificationQueue.slice();
-  // Late metadata resolution: a notification may be queued before the title or
-  // model is available, so fill the gaps the first time it is read.
+  // 元数据延迟补齐：通知入队时标题或模型可能还没拿到，
+  // 首次读取时再把缺的补上。
   for (const item of items) {
     if (!item.sessionId) continue;
     if (!item.workspaceId) {
@@ -185,8 +180,8 @@ export function readNotifications(ctx: DshHostCtx, payload: unknown): Notificati
     items,
     latest: String(notificationSeq),
     epoch: notificationEpoch,
-    // The notifier runs outside the plugin panel, so it needs the live settings
-    // with every poll instead of a bootstrap snapshot that may be stale.
+    // 通知器在插件面板之外运行，每次轮询都要取实时设置，
+    // 不能用可能过期的启动快照。
     settings: normalizeNotificationSettings(state.settings && state.settings.notifications),
   };
 }

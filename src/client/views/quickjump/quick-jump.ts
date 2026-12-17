@@ -196,7 +196,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
         new CustomEvent('dsh-keeper:switch-tab', { detail: payload }),
       );
     } catch {
-      /* best effort */
+      /* 尽力而为 */
     }
   }
 
@@ -302,7 +302,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       try {
         window.dispatchEvent(new CustomEvent('dsh-keeper:refresh'));
       } catch {
-        /* best effort */
+        /* 尽力而为 */
       }
       notify(t('quickJumpRestored').replace('{name}', row.title));
     } catch (error) {
@@ -547,8 +547,8 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     }
     rows.slice(0, limit).forEach((row, index) => appendRow(row, index));
     if (contentBusy) appendContentLoading();
-    // Freeze the whole palette height on the first page, so loading more rows
-    // scrolls inside the list instead of growing the panel.
+    // 第一页就把整个面板高度固定住，后续加载更多行时在列表内部滚动，
+    // 而不是把面板撑高。
     lockPanelHeight();
     if (loadingTimer && rows.length > limit) showLoadingRow();
     list.scrollTop = scrollTop;

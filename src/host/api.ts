@@ -58,7 +58,7 @@ export function writeError(res: ServerResponse, code: string, message: string): 
   writeJsonResponse(res, 200, { ok: false, error: { code, message } });
 }
 
-/** Read the JSON body; an empty body is `{}` so handlers can treat payload as optional. */
+/** 读取 JSON 请求体；空体按 `{}` 处理，处理器就能把 payload 当可选。 */
 export async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;

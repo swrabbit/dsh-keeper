@@ -35,8 +35,8 @@ export function filterVisibleSessions(sessions: SessionListRow[], options: Filte
   const needle = String(query || '').trim().toLowerCase();
   const searched = needle
     ? sessions.filter((session) => {
-        // Search both the raw workspace title and the localized alias, so
-        // typing 默认 works even though the host title is default-workspace.
+        // 原始工作区标题和本地化别名都参与搜索，
+        // 这样宿主标题是 default-workspace 时，输入「默认」也能命中。
         const workspaceAlias = session.workspaceTitle === 'default-workspace' ? t('defaultWorkspace') : '';
         const haystack =
           `${session.title} ${session.workspaceTitle} ${workspaceAlias} ${session.workspacePath}`.toLowerCase();
@@ -71,8 +71,8 @@ export function groupSessionsByWorkspace(visible: SessionListRow[], t: (key: str
   return [...map.values()];
 }
 
-// Every session, largest log first; the card scrolls once the list outgrows
-// its visible height, so nothing is silently dropped at five items.
+// 列出全部会话，日志最大的排前面；列表超出可视高度后卡片滚动，
+// 不会在五项之后悄悄截断。
 export function sortSessionsBySize(sessions: SessionListRow[]) {
   return sessions.slice().sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
 }

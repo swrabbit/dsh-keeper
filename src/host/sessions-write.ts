@@ -129,7 +129,7 @@ export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { 
       if (!transient) break;
       const until = Date.now() + 200 * (attempt + 1);
       while (Date.now() < until) {
-        /* brief synchronous backoff; the API is a short request */
+        /* 短暂同步退避；该接口本身是短请求 */
       }
     }
   }
@@ -145,7 +145,7 @@ export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { 
     try {
       fs.renameSync(target, dir);
     } catch {
-      /* best effort rollback */
+      /* 尽力回滚 */
     }
     throw fail('TRASH_WRITE_FAILED', `无法写入回收站元数据：${errorMessage(error, String(error))}`);
   }
@@ -194,7 +194,7 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
 
     const found = dirMap.get(id);
     if (!found) {
-      /* No log on disk: just detach the dangling reference. */
+      /* 磁盘上没有日志：只把悬空引用摘掉。 */
       const workspaceId = await detachSession(ctx, id);
       done.push({ sessionId: id, mode: 'trash', detachedOnly: true, workspaceId });
       continue;
@@ -283,11 +283,10 @@ export async function restoreSessions(ctx: DshHostCtx, payload: unknown): Promis
       done.push({ sessionId: id });
     } catch (error) {
       /*
-       * The directory was already moved back before attaching. If the host
-       * cannot attach it (workspace gone, attach rejected, …), move it back
-       * into the trash so the entry stays recoverable instead of leaving a
-       * half-restored directory that the user cannot retry from the UI.
-       */
+      * 目录在挂接前已经挪回来了。若宿主挂接不上（工作区不存在、挂接被拒等），
+      * 就再挪回收站，让条目保持可恢复，而不是留下一个用户在界面上没法重试的
+      * 半恢复目录。
+      */
       let rolledBack = false;
       try {
         if (!fs.existsSync(trashDir)) {
@@ -349,7 +348,7 @@ export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<
     try {
       await ctx.workspaceRegistry.unarchiveSession?.(id);
     } catch {
-      /* stale archive flag is harmless */
+      /* 过期的归档标记无害 */
     }
     try {
       await ctx.workspaceRegistry.unpinSession?.(id);
@@ -363,7 +362,7 @@ export async function purgeSessions(ctx: DshHostCtx, payload: unknown): Promise<
   }
   return { done, errors };
 }
-/* ------------------------------------------------------ permanent delete */
+/* ---------------------------------------------------------- 永久删除 */
 
 /** 取运行中的会话服务：优先 `ctx.get('sessions')`，退回 `ctx.sessions`，都拿不到返回 undefined。 */
 export function sessionService(ctx: DshHostCtx): unknown {
@@ -373,7 +372,7 @@ export function sessionService(ctx: DshHostCtx): unknown {
       if (service !== undefined) return service;
     }
   } catch {
-    /* service lookup is best effort */
+    /* 服务查找只作尽力处理 */
   }
   try {
     return ctx ? ctx.sessions : undefined;
@@ -399,7 +398,7 @@ export async function forgetSessionProjection(ctx: DshHostCtx, sessionId: string
     const table = (requireTable as () => { delete(id: string): Promise<unknown> }).call(cache);
     await table.delete(sessionId);
   } catch {
-    /* projection cache cleanup is best effort */
+    /* 投影缓存清理只作尽力处理 */
   }
 }
 
@@ -414,7 +413,7 @@ export async function cleanSessionSpill(ctx: DshHostCtx, sessionId: string): Pro
     if (!insideDirectory(root, target) || !fs.existsSync(target)) return;
     fs.rmSync(target, { recursive: true, force: true });
   } catch {
-    /* spill cleanup is best effort */
+    /* 溢出文件清理只作尽力处理 */
   }
 }
 
@@ -437,7 +436,7 @@ export async function subagentDescendantIds(ctx: DshHostCtx, parentId: string): 
       if (header.origin === 'subagent' && header.parentSession === parentId) ids.push(header.id);
     }
   } catch {
-    /* descendant lookup is best effort */
+    /* 子项查找只作尽力处理 */
   }
   return ids;
 }
@@ -447,7 +446,7 @@ export function emitSessionRemoved(ctx: DshHostCtx, sessionId: string): void {
   try {
     if (ctx && typeof ctx.emit === 'function') ctx.emit('api-session/removed', sessionId);
   } catch {
-    /* listeners are best effort */
+    /* 监听器只作尽力处理 */
   }
 }
 
@@ -465,14 +464,14 @@ export async function detachLiveSession(ctx: DshHostCtx, sessionId: string): Pro
   try {
     if (typeof sessions.flush === 'function') await sessions.flush(live);
   } catch {
-    /* flush is best effort */
+    /* 刷盘只作尽力处理 */
   }
   try {
     if (typeof sessions.liveEntryFor === 'function' && typeof sessions.detachEntered === 'function') {
       await sessions.detachEntered(sessions.liveEntryFor(live));
     }
   } catch {
-    /* detach is best effort */
+    /* 摘除只作尽力处理 */
   }
 }
 
@@ -513,12 +512,12 @@ export async function deleteSessionsPermanently(ctx: DshHostCtx, payload: unknow
       try {
         await ctx.workspaceRegistry.unarchiveSession?.(id);
       } catch {
-        /* stale archive flag is harmless */
+        /* 过期的归档标记无害 */
       }
       try {
         await ctx.workspaceRegistry.unpinSession?.(id);
       } catch {
-        /* stale pin flag is harmless */
+        /* 过期的固定标记无害 */
       }
       if (found) removeSessionTranscriptDir(found.dir);
       emitSessionRemoved(ctx, id);

@@ -20,7 +20,7 @@ export function migrateLegacyStorage(): void {
       if (oldValue !== null) window.localStorage.setItem(newKey, oldValue);
     }
   } catch {
-    /* best effort: a blocked localStorage must not stop the plugin */
+    /* 尽力而为：localStorage 被拦截也不能让插件停摆 */
   }
 }
 

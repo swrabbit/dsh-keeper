@@ -14,7 +14,7 @@ import { API_PATH, NS, PANEL_ID, PLUGIN_VERSION } from '../shared/constants.js';
 /** 插件名：宿主的注册标识，改名会让已有配置与自更新判定一起失效。 */
 export const name = 'dsh-keeper';
 
-/** Host services this plugin composes. */
+/** 本插件组合使用的宿主服务。 */
 export const inject = [
   'webServer',
   'connection',
@@ -25,9 +25,9 @@ export const inject = [
 /* ------------------------------------------------------------------- apply */
 
 /**
- * Mount the plugin against the host context.
- * @param ctx - Host context carrying the web server, connection fence and the
- *   session persistence/workspace services.
+ * 把插件挂载到宿主上下文上。
+ * @param ctx 宿主上下文，携带 web 服务、连接围栏，以及会话持久化和
+ *   工作区服务。
  */
 export function apply(ctx: DshHostCtx): void {
   // 分发层按方法名从 `api` 上取函数，索引签名由 `KeeperApi` 补上。
@@ -39,8 +39,8 @@ export function apply(ctx: DshHostCtx): void {
         kind: 'prefix',
         path: API_PATH,
         handler: async (req: IncomingMessage, res: ServerResponse) => {
-          // DSH 0.3 removed the old connection service. Its routes already
-          // require an authenticated peer, so skip the legacy fence there.
+          // DSH 0.3 去掉了旧的 connection 服务。这些路由本身已要求对端通过认证，
+          // 所以那里跳过旧版的围栏检查。
           let requestRejection: unknown;
           try {
             requestRejection =
@@ -89,8 +89,8 @@ export function apply(ctx: DshHostCtx): void {
   ctx.effect(() => installNotificationWatchers(ctx), 'dsh-keeper: notification watchers');
 
   ctx.effect(() => {
-    // DSH 0.3+ enforces `inject` on the root context; treat the progress
-    // subscription as best-effort so the plugin still loads without it.
+    // DSH 0.3+ 在根上下文强制 `inject`；进度订阅按尽力处理，
+    // 拿不到也不影响插件加载。
     let root: DshRootEvents | null = null;
     try {
       root = ctx.root ?? null;
@@ -115,6 +115,6 @@ export function apply(ctx: DshHostCtx): void {
   }, 'dsh-keeper: plugin update progress');
 }
 
-/** Exported for tests and for the host package metadata. */
+/** 导出给测试和宿主包元数据使用。 */
 export const plugin = { name, NS, PANEL_ID, version: PLUGIN_VERSION };
 export { sessionInfo as _sessionInfo, sessionDetails as _sessionDetails };

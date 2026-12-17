@@ -24,7 +24,7 @@ interface LiveSessionLike {
 /** 会话元信息缓存，15 秒内命中直接复用；条目超过 200 条时整体清空。 */
 export const notificationMetaCache = new Map<string, { at: number; value: NotificationMetaInfo }>();
 
-/** The last real user prompt, skipping the injected time-context snapshot. */
+/** 最后一条真实用户输入，跳过注入的时间上下文快照。 */
 export function lastUserExcerpt(events: unknown[]): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const row = asRecord(events[i]);
@@ -37,7 +37,7 @@ export function lastUserExcerpt(events: unknown[]): string {
   return '';
 }
 
-/** The last assistant answer, used as the task summary in a notification. */
+/** 最后一条助手回答，用作通知里的任务摘要。 */
 export function lastAssistantExcerpt(events: unknown[], max: number): string {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const row = asRecord(events[i]);
@@ -75,10 +75,9 @@ export function notificationMetaFromEvents(events: unknown[]): { title: string; 
 }
 
 /**
- * Resolve the friendly bits of a notification: the session title with a
- * message-excerpt fallback (never the raw session id), the workspace label and
- * the selected model. Prefers live events, then the persisted log.
- */
+* 解析通知里给人看的几项：会话标题（取不到就用消息摘录兜底，绝不直接露
+* 原始会话 id）、工作区名和所选模型。优先用实时事件，其次用持久化日志。
+*/
 export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: string | null | undefined): NotificationMetaInfo {
   const liveSession = session as LiveSessionLike | null | undefined;
   const header = asRecord(liveSession?.header);
@@ -103,8 +102,8 @@ export function notificationMeta(ctx: DshHostCtx, session: unknown, sessionId: s
     }
   }
   if (!events.length && sessionId) {
-    // The live session may already be gone when the notification is read; fall
-    // back to the persisted log so the toast never shows a raw session id.
+    // 读通知时实时会话可能已经没了；退回去查持久化日志，
+    // 避免提示里露出原始会话 id。
     try {
       const found = listSessionDirs().find((entry) => entry.id === sessionId);
       const logFile = found ? sessionLogFile(found.dir) : null;
@@ -151,8 +150,8 @@ export function liveSessions(ctx: DshHostCtx): unknown[] {
   return [];
 }
 
-// Legacy (non-timed) questions carry no agent, only the tool call id from the
-// session stream. Find the owning session so the reminder still names it.
+// 旧式（非 timed）提问不带 agent，只有会话流里的 tool call id。
+// 反查所属会话，提醒里才说得清是谁在等。
 export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
   if (!callId) return '';
   const cached = callSessionCache.get(callId);
@@ -171,7 +170,7 @@ export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
         break;
       }
     } catch {
-      /* keep scanning */
+      /* 继续扫描 */
     }
   }
   if (result) {
@@ -183,7 +182,7 @@ export function sessionIdForCallId(ctx: DshHostCtx, callId: string): string {
   return result;
 }
 
-// Short, human-readable summaries for the "waiting for you" reminders.
+// 给「等你处理」提醒用的简短摘要。
 export function questionSummary(questions: unknown): string {
   const list: unknown[] = Array.isArray(questions) ? questions : [];
   if (list.length === 0) return '';
@@ -226,9 +225,8 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
           const row = asRecord(event);
           if (header.origin === 'subagent') return;
           if (row.type === 'tool/call') {
-            // The user-question waterfall does not always reach an unscoped
-            // listener (legacy asks carry no agent), so the tool call itself is
-            // the reliable signal that the model is waiting for an answer.
+            // 用户提问的 waterfall 不一定能到达未限定作用域的监听器（旧式提问不带
+            // agent），所以 tool call 本身才是「模型在等回答」的可靠信号。
             const data = asRecord(row.data);
             const toolName = data.name ? String(data.name) : '';
             if (/ask_user/i.test(toolName)) {
@@ -244,11 +242,10 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
             return;
           }
           if (row.type === 'approval/asked') {
-            // `approval/request` is a scoped waterfall that `dsh-api-remotes`
-            // forwards to the Web client first. When the user answers, that
-            // listener resolves the waterfall with a result and never calls
-            // `next()`, so a later Host listener is never invoked. The durable
-            // `approval/asked` audit event is the reliable "user is waiting" signal.
+            // `approval/request` 是带作用域的 waterfall，`dsh-api-remotes` 会先转给
+            // Web 客户端。用户作答后那个监听器直接以结果结束 waterfall、不再调用
+            // `next()`，排在后面的宿主监听器就收不到。可靠的「用户正在等」信号
+            // 是持久的 `approval/asked` 审计事件。
             const data = asRecord(row.data);
             debugLine(ctx, 'approval-asked', {
               sessionId: live?.id,
@@ -285,7 +282,7 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
           try {
             ctx.logger?.warn?.('[dsh-keeper] notification watcher failed', error);
           } catch {
-            /* ignore logging failures */
+            /* 忽略写日志失败 */
           }
         }
       }),
@@ -296,8 +293,8 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
         const request = args[0];
         const next = args[1] as () => unknown;
         try {
-          // The scoped agent is passed as the listener receiver; the request
-          // payload only carries `agent` on some paths, so accept both.
+          // 限定作用域的 agent 通过监听器 receiver 传入；请求 payload 只在部分路径
+          // 上带 `agent`，两种来源都要认。
           const selfRow = asRecord(this);
           const scopedId = typeof selfRow.id === 'string' ? selfRow.id : '';
           const requestRow = asRecord(request);
@@ -327,8 +324,8 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
               summary: questionSummary(questions),
             });
           } else {
-            // Legacy asks reach listeners without an agent; map the tool call
-            // back to its session instead of dropping the reminder.
+            // 旧式提问到达监听器时没有 agent；用 tool call 反查所属会话，
+            // 而不是把提醒丢掉。
             const sessionId = callId ? sessionIdForCallId(ctx, callId) : '';
             if (sessionId) {
               const first = asRecord(questions[0]);
@@ -344,7 +341,7 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
             }
           }
         } catch {
-          /* ignore notification failures; the question must still be asked */
+          /* 忽略通知失败，提问照常发出 */
         }
         return next();
       }),
@@ -385,7 +382,7 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
             });
           }
         } catch {
-          /* ignore notification failures; approval must still be asked */
+          /* 忽略通知失败，审批照常发出 */
         }
         return next();
       }),
@@ -397,7 +394,7 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
       try {
         if (typeof dispose === 'function') dispose();
       } catch {
-        /* ignore disposal failures */
+        /* 忽略释放失败 */
       }
     }
   };

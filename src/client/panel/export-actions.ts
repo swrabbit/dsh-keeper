@@ -116,9 +116,8 @@ export function createExportActions(deps: ExportActionsDeps) {
     return `${day}_${safe || t('exportUntitled')}_${shortId}.${exportExtension(format)}`;
   };
 
-  // The host advertises the formats it can render. A host that predates this
-  // menu returns no list, so the client refuses to open the dialog instead of
-  // downloading a file whose name and body disagree.
+  // 宿主会声明自己能渲染哪些格式。早于该菜单的宿主返回空列表，
+  // 此时客户端宁可不开对话框，也不下载文件名和内容对不上的文件。
   const hostExportFormats = (): string[] => (boot && Array.isArray(boot.exportFormats) ? boot.exportFormats : []);
   const hostExportReady = () => hostExportFormats().length > 0;
 

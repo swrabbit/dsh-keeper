@@ -76,7 +76,7 @@ export async function attachSession(
   await workspace.attachSession(sessionId);
   return workspace.id;
 }
-/* -------------------------------------------------------------- API types */
+/* -------------------------------------------------------------- API 类型 */
 
 /** 取当前运行中的会话 id 集合；控制器不可用或查询失败时返回空集（运行态只作展示用）。 */
 export async function runningSet(ctx: DshHostCtx): Promise<Set<string>> {
@@ -91,19 +91,19 @@ export async function runningSet(ctx: DshHostCtx): Promise<Set<string>> {
       if (row.running === true && typeof row.sessionId === 'string') set.add(row.sessionId);
     }
   } catch {
-    /* running detection is best effort */
+    /* 运行状态探测只作尽力处理 */
   }
   return set;
 }
 
 /**
- * The service that hands Host paths to the native desktop.
- *
- * DSH 0.3 moved this off the session controller onto its own `desktopFiles`
- * service (`canOpen`/`open`/`applications`); 0.2 exposed the same operations as
- * `sessionController.openWorkspacePath`. Look it up by name so one build works
- * on both.
- */
+* 把宿主路径交给原生桌面的服务。
+*
+* DSH 0.3 把它从会话控制器上独立成 `desktopFiles` 服务
+* （`canOpen`/`open`/`applications`）；0.2 则以
+* `sessionController.openWorkspacePath` 暴露同样的操作。按名字查找，
+* 一份构建就能同时适配两个版本。
+*/
 export function desktopFilesService(ctx: DshHostCtx): DesktopFilesReady | null {
   if (typeof ctx.get !== 'function') return null;
   for (const serviceName of ['desktopFiles', 'workspaceFiles']) {
@@ -119,14 +119,13 @@ export function desktopFilesService(ctx: DshHostCtx): DesktopFilesReady | null {
 }
 
 /**
- * Absolute path of the platform's own file manager.
- *
- * Never spawn the bare command name here: on Windows `spawn` resolves through
- * PATH, and the Host process is often started by a launcher whose PATH has no
- * `C:\Windows` at all (so much as no `C:\Windows\System32`) — `explorer.exe`
- * then fails with ENOENT even though the exe obviously exists. `SystemRoot` is
- * a system-level variable and is the only reliable anchor.
- */
+* 平台自带文件管理器的绝对路径。
+*
+* 绝不要在这里直接 spawn 裸命令名：Windows 上 `spawn` 走 PATH，而宿主进程
+* 常由某个启动器拉起，它的 PATH 里可能根本没有 `C:\Windows`（更没有
+* `C:\Windows\System32`），于是 `explorer.exe` 明明存在却报 ENOENT。
+* `SystemRoot` 是系统级变量，也是唯一可靠的锚点。
+*/
 function systemFileManagerPath(): string {
   if (process.platform === 'win32') {
     const root = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
@@ -134,7 +133,7 @@ function systemFileManagerPath(): string {
     try {
       if (fs.existsSync(explorer)) return explorer;
     } catch {
-      /* fall back to the bare name below */
+      /* 下面退回裸命令名 */
     }
     return 'explorer.exe';
   }
@@ -142,14 +141,14 @@ function systemFileManagerPath(): string {
     try {
       if (fs.existsSync('/usr/bin/open')) return '/usr/bin/open';
     } catch {
-      /* fall back to the bare name below */
+      /* 下面退回裸命令名 */
     }
     return 'open';
   }
   return 'xdg-open';
 }
 
-/** Last resort: ask the platform's own file manager, straight from the Host process. */
+/** 兜底做法：直接从宿主进程调平台自己的文件管理器。 */
 export function openWithSystemFileManager(target: string, action: OpenAction): Promise<void> {
   const command = systemFileManagerPath();
   const args =
@@ -174,7 +173,7 @@ export function openWithSystemFileManager(target: string, action: OpenAction): P
   });
 }
 
-/** Whether this deployment can hand a workspace folder to the native desktop. */
+/** 当前部署能否把工作区目录交给原生桌面打开。 */
 export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
   const files = desktopFilesService(ctx);
   if (files) {
@@ -196,7 +195,7 @@ export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
       return false;
     }
   }
-  /* No host service: the button is only meaningful if the exe really exists. */
+  /* 没有宿主服务：只有 exe 真实存在，这个按钮才有意义。 */
   try {
     return fs.existsSync(systemFileManagerPath());
   } catch {
@@ -204,7 +203,7 @@ export function canOpenWorkspacePath(ctx: DshHostCtx): boolean {
   }
 }
 
-/** Open one workspace folder in the Host desktop file manager. */
+/** 在宿主桌面的文件管理器里打开一个工作区目录。 */
 export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Promise<OpenPathResult> {
   const body = asRecord(payload);
   const raw = typeof body.path === 'string' ? body.path.trim() : '';
@@ -217,7 +216,7 @@ export async function openWorkspacePath(ctx: DshHostCtx, payload: unknown): Prom
       const value = await files.open({ path: raw, action }, AbortSignal.timeout(15000));
       return { opened: value?.opened !== false, path: raw };
     } catch (error) {
-      /* service present but refused this path; fall through to the file manager */
+      /* 服务在但拒绝了这个路径；落到文件管理器 */
       serviceError = errorMessage(error, '未知错误');
     }
   }
@@ -246,7 +245,7 @@ export function workspaceLabelFor(ctx: DshHostCtx, cwd: string | null | undefine
       if (workspace && typeof workspace.title === 'string' && workspace.title) return workspace.title;
     }
   } catch {
-    /* fall back to the folder name */
+    /* 退回用文件夹名 */
   }
   try {
     return path.basename(cwd);

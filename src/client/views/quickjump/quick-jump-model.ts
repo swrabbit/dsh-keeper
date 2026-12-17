@@ -144,7 +144,7 @@ export function touchMru(id: unknown): void {
     const next = [value, ...readMru().filter((item) => item !== value)].slice(0, 50);
     window.localStorage.setItem(MRU_KEY, JSON.stringify(next));
   } catch {
-    /* best effort */
+    /* 尽力而为 */
   }
 }
 

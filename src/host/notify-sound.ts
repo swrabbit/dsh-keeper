@@ -40,7 +40,7 @@ function soundKindOf(payload: unknown): SoundKind {
   }
   return value;
 }
-/* ------------------------------------------------------ notification sounds */
+/* ------------------------------------------------------------ 通知音效 */
 
 /** 按文件头识别容器格式：`RIFF` → wav、`OggS` → ogg，其余一律按 mp3 处理。 */
 export function soundExtFor(buffer: Buffer): SoundExt {
@@ -56,7 +56,7 @@ export function findSoundFile(kind: SoundKind): { file: string; ext: SoundExt } 
     try {
       if (fs.existsSync(file)) return { file, ext };
     } catch {
-      /* keep looking */
+      /* 继续找 */
     }
   }
   return null;
@@ -131,7 +131,7 @@ export function clearNotificationSound(payload: unknown): SoundSaveResult {
     try {
       fs.rmSync(path.join(soundsDir(), `${kind}.${ext}`), { force: true });
     } catch {
-      /* ignore cleanup failures */
+      /* 忽略清理失败 */
     }
   }
   const state = readState();

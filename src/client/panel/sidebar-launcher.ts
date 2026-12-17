@@ -4,9 +4,9 @@ import { notifyMarker, readNotifyLog } from '../views/notify/notify-policy.js';
 import { getIconBoundary } from '../ui/skeleton.js';
 
 /**
- * Sidebar launcher: the panel mark plus a small unread dot. `sidebar.panellist`
- * has no badge channel, so the dot is drawn inside our own icon component.
- */
+* 侧栏启动项：面板图标加一个小红点。`sidebar.panellist` 没有徽标通道，
+* 所以红点画在自己的图标组件里。
+*/
 export interface SidebarLauncherProps {
   size?: number | string;
   t?: (key: string) => string;
@@ -46,10 +46,10 @@ export function SidebarLauncher(props: SidebarLauncherProps) {
 }
 
 /**
- * Renders another sidebar entry's own glyph from its stored Slot entry: the
- * icon component is the exact function the sidebar itself renders with
- * {size, active}. A local boundary keeps one bad glyph from blanking the page.
- */
+* 用另一个侧栏入口的 Slot 记录渲染它自己的图标：图标组件就是侧栏本身
+* 以 {size, active} 渲染的那个函数。这里加一层局部兜底，单个坏图标不会
+* 让整页空白。
+*/
 export interface PanelGlyphProps {
   size?: number | string;
   component?: unknown;

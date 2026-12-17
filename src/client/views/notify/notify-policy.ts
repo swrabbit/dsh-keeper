@@ -61,27 +61,26 @@ export function normalizeNotifySettings(value: unknown): NotifySettings {
     banner: rawBanner,
     sound: rawSoundOn,
   });
-  // The master switch aggregates the two channels: muting it clears both, and
-  // turning the last channel off flips it off, so the UI never claims "enabled"
-  // while every channel is silent.
+  // 总开关是两个通道的聚合：关掉它会同时清空两者，最后一个通道关掉也会
+  // 把它带关，界面不会在所有通道都静音时还显示「已开启」。
   const enabled = raw.enabled !== false;
   const banner = enabled && rawBanner;
   const soundOn = enabled && rawSoundOn;
   const quiet = asRecord(raw.quiet);
   return {
     enabled: banner || soundOn,
-    // The 提醒事件 card is gone: every task-state event always reminds, the
-    // remaining switches only decide the channels and tones.
+    // 「提醒事件」卡片已移除：任务状态事件一律提醒，
+    // 剩下的开关只决定通道和音色。
     onDone: true,
     onError: true,
     onAsk: true,
     system: banner,
-    // Banners stay background-only and the in-app toast is just a fallback, so
-    // these two are fixed on now that the "提醒方式" card is gone.
+    // 横幅只在后台出现、应用内提示只是兜底，所以「提醒方式」卡片移除后
+    // 这两项固定为开。
     inApp: true,
     unfocusedOnly: true,
-    // Older builds stored 'custom' for the synthetic tone; audio is now
-    // on/off and the per-group files live under `sounds`.
+    // 旧版本用 'custom' 表示合成音色；现在音频只有开/关，
+    // 各分组的音频文件放在 `sounds` 下。
     sound: soundOn ? 'system' : 'none',
     lastChannels,
     volume: Number.isFinite(volume) ? Math.max(0, Math.min(100, Math.round(volume))) : 100,
@@ -97,8 +96,8 @@ export function normalizeNotifySettings(value: unknown): NotifySettings {
           .filter((id): id is string => typeof id === 'string' && id !== '')
           .slice(0, 100)
       : [],
-    // History is stored in this browser, but the switch and retention live in
-    // the shared notification settings so every browser behaves the same.
+    // 历史存在当前浏览器，但开关和保留期放在共享通知设置里，
+    // 让每个浏览器表现一致。
     recordEnabled: raw.recordEnabled !== false,
     historyDays: [0, 7, 30, 90].includes(Number(raw.historyDays)) ? Number(raw.historyDays) : 30,
     openOnClick: raw.openOnClick !== false,
@@ -138,7 +137,7 @@ export function publishNotifyLog(list: unknown): void {
     window.localStorage.setItem(NOTIFY_LOG_KEY, JSON.stringify(list));
     window.dispatchEvent(new CustomEvent('dsh-keeper:notify-log', { detail: list }));
   } catch (error) {
-    /* best effort */
+    /* 尽力而为 */
   }
 }
 
@@ -309,7 +308,7 @@ export function writeNotifyCursor(value: unknown): void {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(NOTIFY_CURSOR_KEY, String(value));
   } catch (error) {
-    /* best effort */
+    /* 尽力而为 */
   }
 }
 
@@ -332,7 +331,7 @@ export function writeNotifyEpoch(value: unknown): void {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(NOTIFY_EPOCH_KEY, String(value || ''));
   } catch (error) {
-    /* best effort */
+    /* 尽力而为 */
   }
 }
 

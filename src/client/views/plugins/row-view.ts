@@ -275,10 +275,9 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     clearDetailTimer(id);
     const node = detailNodeRefs.current.get(id);
     if (node && node.style && typeof node.getBoundingClientRect === 'function') {
-      // Pin the rendered height first: transitioning out of `auto` never
-      // animates, so the measured pixel height is the only reliable start
-      // value for a CSS height transition. Do this before the state update so
-      // the measured value is never taken while the `open` class is changing.
+      // 先把渲染高度钉住：从 `auto` 出发的过渡不会产生动画，所以实测像素高度
+      // 是 CSS 高度过渡唯一可靠的起点。要在更新状态之前测量，避免在 `open`
+      // class 变化的瞬间取值。
       node.style.height = `${node.getBoundingClientRect().height}px`;
       void node.offsetHeight;
       node.style.height = '0px';
@@ -305,9 +304,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     return React.createElement(
       'div',
       {
-        // Keep the `open` class while collapsing: swapping it for `closing`
-        // removed the finished expand animation in the same frame the inline
-        // height starts moving, which made Chromium repaint the rows below.
+        // 收起过程中保留 `open` class：换成 `closing` 会在行内高度刚开始变化的
+        // 同一帧撤掉已完成的展开动画，导致 Chromium 重绘下方行。
         className: 'ss-detail-anim open',
         ref: (node: HTMLElement | null) => {
           if (node) detailNodeRefs.current.set(id, node);
@@ -627,7 +625,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       busy: true,
       live: true,
       busyLabel: t('panelUpdateBackground'),
-      // Closing the dialog only stops watching: the update runs on the host.
+      // 关掉对话框只是停止观察，更新本身在宿主上继续跑。
       onCancel: () => {
         setOutcome(null);
         notifyNote(null, t('panelUpdateBackgroundToast'), 'success');
@@ -777,16 +775,15 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
 
   const pluginDisplayName = (item: PluginInventoryItem | null | undefined): string => {
     if (!item) return '—';
-    // Display strategy (user decision): chinese title, with the short technical
-    // name in parentheses. Chinese names come from the host inventory; when the
-    // host cannot resolve one we fall back to the technical name alone.
+    // 展示策略（用户决定）：中文名为主，括号里补简短的技术名。中文名来自宿主
+    // 清单；宿主解析不出来时，只显示技术名。
     const technical = item.shortName || localizeText(item.title) || item.moduleName || '';
     const zh = localizeText(item.titleZh);
     if (!zh) return technical || '—';
     if (!technical || zh === technical) return zh;
-    // Some inventory titles already carry a technical alias, either the short
-    // name or the module name, e.g. 费用计量 (dsh-cost-meter). Appending it
-    // again produced 费用计量 (dsh-cost-meter)（cost-meter）.
+    // 有些清单标题本身已带技术别名（短名或模块名），
+    // 例如「费用计量 (dsh-cost-meter)」。再追加一次会变成
+    // 「费用计量 (dsh-cost-meter)（cost-meter）」。
     const aliases = [technical, item.moduleName, item.shortName, localizeText(item.title)]
       .filter((alias): alias is string => typeof alias === 'string' && alias !== '')
       .map((alias) => alias.toLowerCase());

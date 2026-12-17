@@ -135,7 +135,7 @@ export function getIconBoundary(): IconBoundaryClass {
         return { failed: true };
       }
       componentDidCatch() {
-        /* keep the management panel alive; the generic glyph replaces it */
+        /* 保住管理面板，图标位置交给通用字形 */
       }
       render() {
         return this.state.failed ? this.props.fallback : this.props.children;

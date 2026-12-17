@@ -235,8 +235,8 @@ export function Collapse(props: CollapseProps) {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     if (open) {
       setHeight(0);
-      // Two frames: the first commits the closed height, the second flips to the
-      // measured height so the transition always starts from 0.
+      // 两帧完成：第一帧落到收起高度，第二帧切到实测高度，
+      // 这样过渡总是从 0 开始。
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = requestAnimationFrame(() => {
           setHeight(content.offsetHeight);

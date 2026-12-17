@@ -48,25 +48,24 @@ export const NOTIFY_DEFAULTS: NotifySettings = {
   system: true,
   inApp: true,
   unfocusedOnly: true,
-  // `sound` is the on/off audio channel: 'none' mutes the tones, everything
-  // else keeps them on. `sounds` carries the per-group file names.
+  // `sound` 是音频开关通道：'none' 静音，其它值都表示开启。
+  // `sounds` 保存各分组的音频文件名。
   sound: 'system',
-  // The master switch is derived from the two channels; this remembers the last
-  // non-empty combination so turning it back on restores what the user had.
+  // 总开关由两个通道推导；这里记住上一次非空组合，
+  // 重新打开时恢复用户原来的设置。
   lastChannels: { banner: true, sound: true },
   volume: 100,
   sounds: { normal: { name: '' }, interrupt: { name: '' } },
   openOnClick: true,
-  // Quiet hours (DND): within the local-time window banners and tones are
-  // held back, but the notification center still records the entry.
+  // 免打扰时段：在本地时间的窗口内，横幅和音效都压住不发，
+  // 但通知中心仍会记录条目。
   quiet: { enabled: false, start: '22:00', end: '08:00' },
-  // Mute completion reminders only; failures and pending questions still pass.
+  // 只静音完成提醒；失败和待处理的提问照常放行。
   muteDone: false,
-  // Workspace ids whose notifications are held back (history unaffected).
+  // 这些工作区的通知会被压住（历史记录不受影响）。
   mutedWorkspaces: [],
-  // Notification-center history is stored per browser, but this setting lives
-  // with the other notification options so every browser follows the same rule.
-  // 0 = keep forever; otherwise entries older than N days are pruned.
+  // 通知中心历史按浏览器分别存储，但这个设置和其它通知选项放在一起，
+  // 让每个浏览器遵循同一规则。0 表示永久保留；否则超过 N 天的条目会被清理。
   recordEnabled: true,
   historyDays: 30,
 };
@@ -78,8 +77,8 @@ export const DEFAULT_SETTINGS: KeeperSettings = {
   defaultExportFormat: 'md',
   rowPreview: { enabled: true, delay: 400 },
   notifications: { ...NOTIFY_DEFAULTS },
-  // Manual "auto clean" suggestions; the client only previews and executes
-  // after an explicit confirmation, never on a background timer.
+  // 手工触发的「自动整理」建议：客户端只做预览，
+  // 用户明确确认后才执行，绝不挂后台定时器。
   autoClean: { enabled: false, idleDays: 30, sizeMb: 10, includeBlank: false, action: 'archive', excludedWorkspaces: [] },
 };
 
@@ -115,8 +114,8 @@ export function normalizeClock(value: unknown, fallback: string): string {
  */
 export function normalizeNotificationSettings(value: unknown): NotifySettings {
   const raw = asRecord(value);
-  // Older builds stored 'custom'; that synthetic tone is now the built-in
-  // default, so only 'none' still means silent.
+  // 旧版本用 'custom' 表示合成音色；那种合成音现在就是内置默认，
+  // 因此只有 'none' 还表示静音。
   const sound = raw.sound === 'none' ? 'none' : 'system';
   const rawBanner = raw.system !== false;
   const rawSoundOn = sound !== 'none';
@@ -124,9 +123,8 @@ export function normalizeNotificationSettings(value: unknown): NotifySettings {
     banner: rawBanner,
     sound: rawSoundOn,
   });
-  // The master switch aggregates the two channels: muting it clears both, and
-  // turning the last channel off flips it off, so the persisted state can never
-  // claim "enabled" while every channel is silent.
+  // 总开关是两个通道的聚合：关掉它清空两者，最后一个通道关掉也会把它带关，
+  // 持久化状态不会在所有通道都静音时还写着「已开启」。
   const enabled = raw.enabled !== false;
   const banner = enabled && rawBanner;
   const soundOn = enabled && rawSoundOn;
@@ -144,8 +142,8 @@ export function normalizeNotificationSettings(value: unknown): NotifySettings {
     onError: raw.onError !== false,
     onAsk: raw.onAsk !== false,
     system: banner,
-    // The "提醒方式" card was folded into the banner switch: an in-app toast
-    // is only a fallback and banners stay background-only, so both are fixed on.
+    // 「提醒方式」卡片已并入横幅开关：应用内提示只是兜底，
+    // 横幅也只在后台出现，所以两者都固定为开。
     inApp: true,
     unfocusedOnly: true,
     sound: soundOn ? 'system' : 'none',

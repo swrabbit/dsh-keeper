@@ -38,11 +38,10 @@ export const PATCH_BLOCK_NAME = /^\s*name:\s*["']?([^"'\s#]+)/;
 export const PATCH_BLOCK_DISABLED = /^\s*disabled:\s*true\s*$/m;
 
 /**
- * Rows this profile disables through a patch override (`- id: <x>` plus only
- * `disabled: true`). The Loader drops those rows from its live entry list, so
- * `pluginManager.listPlugins()` can neither show nor re-enable them any more;
- * the profile patch layer is the only surviving record.
- */
+* 本 profile 通过 patch 覆盖禁用的行（`- id: <x>` 且仅 `disabled: true`）。
+* Loader 会把这些行从实时入口列表里摘掉，`pluginManager.listPlugins()`
+* 既看不到也再启用不了；profile 的 patch 层是唯一还在的记录。
+*/
 export function readDisabledPatches(): DisabledPatchRow[] {
   let text = '';
   try {
@@ -82,10 +81,10 @@ export function readDisabledPatches(): DisabledPatchRow[] {
 }
 
 /**
- * Read every profile patch block that toggles one plugin with a literal boolean
- * `disabled`, so the UI can tell a manual override from the installation default.
- * Conditional (`!!js`) patches are reported as conditional and never guessed.
- */
+* 读取每个用字面量布尔 `disabled` 开关单个插件的 profile patch 块，
+* 让界面能区分手动覆盖和安装默认。条件式（`!!js`）patch 只标为条件式，
+* 不做猜测。
+*/
 export function readProfileOverrides(): ProfileOverrideRow[] {
   let text = '';
   try {
@@ -124,7 +123,7 @@ export function readProfileOverrides(): ProfileOverrideRow[] {
   return rows;
 }
 
-/** Remove one pure `- id / disabled: true` override so the Loader mounts it again. */
+/** 删掉一条纯 `- id / disabled: true` 覆盖，让 Loader 重新挂载它。 */
 export function enableDisabledPatch(patchId: string): boolean {
   let text = '';
   try {

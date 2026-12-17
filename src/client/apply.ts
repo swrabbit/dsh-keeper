@@ -82,9 +82,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     'dsh-keeper: hide styles',
   );
 
-  // The settings nav glyph is slot content now: `settings.section.icon` is a
-  // keyed-by-section-id list owned by the settings shell (DSH >= 0.2.2), which
-  // renders the matching registration in place of its generic gear fallback.
+  // 设置页导航图标现在走 slot：`settings.section.icon` 是设置外壳按小节 id
+  // 索引的列表（DSH >= 0.2.2），用它渲染对应注册项，替代通用的齿轮兜底。
 
   const setHideRules = (rules?: readonly unknown[] | null) => {
     hideStyle.textContent = [...new Set((rules ?? []).filter(Boolean))].join('\n');
@@ -93,8 +92,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   const rowRule = (selector: string, label: unknown) =>
     `${selector}[aria-label="${cssAttr(label)}"]{display:none!important}`;
 
-  // Other plugins may also register rows into the More menu. Their rows are not
-  // ours to toggle, so an auto-hidden More would bury them too.
+  // 别的插件也可能往「更多」菜单里注册行；那些行不归我们管，
+  // 所以自动隐藏「更多」会把它们一起埋掉。
   const hasForeignMoreRows = () => {
     try {
       if (!ctx.slots || typeof ctx.slots.entriesOfSlot !== 'function') return false;
@@ -152,9 +151,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   };
   ctx.effect(() => registerMoreMenuRowMarkers(), 'dsh-keeper: more menu row markers');
 
-  // Some controls still carry the native `title` attribute (tags, switches,
-  // disabled buttons). Replace the browser popup with the same bubble, the same
-  // TIP_DELAY and the same geometry the React Tip component uses.
+  // 有些控件仍带原生 `title`（标签、开关、禁用按钮）。用同一套气泡替换浏览器
+  // 自带的提示，延时（TIP_DELAY）和位置算法都与 React Tip 组件一致。
   const registerNativeTitleTips = () => {
     if (typeof document === 'undefined' || !document.body) return () => {};
     const bubble = document.createElement('div');
@@ -265,14 +263,14 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         snapshot?.language;
       if (typeof id === 'string' && id) return id;
     } catch {
-      /* fall through */
+      /* 继续往下走 */
     }
     try {
       const locale = typeof ctx.locale.getLocale === 'function' ? ctx.locale.getLocale() : null;
       const id = typeof locale === 'string' ? locale : asRecord(locale).active;
       if (typeof id === 'string' && id) return id;
     } catch {
-      /* fall through */
+      /* 继续往下走 */
     }
     return 'en';
   };
@@ -287,8 +285,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       entries = [];
     }
     const locale = getLocaleId();
-    // entriesOfSlot yields StoredEntry records ({component, options, ...}); older
-    // builds handed the flat options object, so accept both shapes.
+    // entriesOfSlot 返回 StoredEntry 记录（{component, options, ...}）；
+    // 老版本直接给平铺的 options，两种形状都要接受。
     return entries
       .map((entry: any) => {
         const options = entry && typeof entry === 'object' && entry.options ? entry.options : entry;
@@ -354,7 +352,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     const moreHidden =
       set.has(MORE_PANEL_ID) || (!moreChildrenVisible && !hasForeignMoreRows());
     if (moreHidden) {
-      // The More launcher carries the sidebar's own localized label.
+      // 「更多」入口沿用侧栏自己的本地化标签。
       for (const label of ['更多', 'More']) {
         rules.push(rowRule('button[class*="panelRow"]', label));
       }
@@ -375,7 +373,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         const off = register();
         if (typeof off === 'function') offs.push(off as () => void);
       } catch {
-        /* slot/locale subscription is optional */
+        /* slot 与 locale 订阅可选 */
       }
     };
     wrap(() => ctx.slots.subscribe('sidebar.panellist', callback));
@@ -428,8 +426,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     } catch (error) {
       console.warn('[dsh-keeper] openSession failed:', error);
     }
-    /* Never fall back to selecting the conversation panel: that would show a
-       fresh blank session instead of the one the user asked for. */
+    /* 绝不退化为选中会话面板：那样会显示一个新的空白会话，
+    而不是用户要的那个。 */
     return false;
   };
 
@@ -451,18 +449,17 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         await navigator.clipboard.writeText(String(text));
       }
     } catch {
-      /* clipboard is optional */
+      /* 剪贴板可选 */
     }
   };
 
   /**
-   * Open the host settings modal on our section. The shell owns the modal state
-   * in a slot-scoped store (`sidebar.settings` → `store.actions.openSection`)
-   * and exposes no client service, so resolve that store through the slot host
-   * face; if the internals move, click the host's own sidebar trigger and pick
-   * our marked nav row once the dialog mounts. Returns false when neither path
-   * exists, letting the caller fall back to the hint toast.
-   */
+  * 打开宿主设置弹窗并定位到本插件的小节。弹窗状态由 slot 作用域内的 store
+  * 持有（`sidebar.settings` → `store.actions.openSection`），没有对外暴露
+  * 客户端服务，所以只能从 slot host 面拿这个 store；内部结构一旦变动，
+  * 就改点宿主自己的侧栏触发按钮，等弹窗挂载后选中我们标记过的导航行。
+  * 两条路都不存在时返回 false，由调用方退化为提示气泡。
+  */
   const openSettings = () => {
     try {
       const slots = ctx.slots;
@@ -546,8 +543,8 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     return false;
   };
 
-  // Remember which plugins owned a sidebar panel, so a plugin disabled at
-  // runtime can keep its row (and Enable button) even after a page reload.
+  // 记住哪些插件拥有侧栏面板：插件在运行时被禁用后，刷新页面也还能保留
+  // 该行和「启用」按钮。
   const PANEL_MEMORY_KEY = 'dsh-keeper:panel-memory';
   const readPanelMemory = () => {
     try {
@@ -562,7 +559,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
     try {
       window.localStorage.setItem(PANEL_MEMORY_KEY, JSON.stringify(entries));
     } catch (error) {
-      // Best effort only: the in-memory map still works for this session.
+      // 尽力而为：内存里的映射在本次会话内仍然可用。
     }
   };
 
@@ -589,7 +586,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
       try {
         listener(keys);
       } catch (error) {
-        /* ignore listener errors */
+        /* 忽略监听器异常 */
       }
     }
   };
@@ -697,10 +694,9 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
   };
   quickJump = createQuickJump(bridge, t);
 
-  // Session-wide quick jump: Ctrl+Alt+K (Cmd+Option+K on macOS) on desktop.
-  // On Web the host registers Ctrl+Alt+K for its sidebar search, so Web keeps
-  // Ctrl+Alt+J to avoid a shortcut conflict. Web/Linux only admits
-  // Slash/Comma/Period defaults, so no web:linux binding is declared.
+  // 会话级快速跳转：桌面端为 Ctrl+Alt+K（macOS 为 Cmd+Option+K）。
+  // Web 端宿主把 Ctrl+Alt+K 用于侧栏搜索，所以 Web 改用 Ctrl+Alt+J 避开冲突。
+  // Web/Linux 只接受 Slash/Comma/Period 这类默认键，因此不单独声明 web:linux。
   try {
     if (typeof ctx.inject === 'function') {
       ctx.inject(['shortcuts'], (scope) => {
@@ -763,7 +759,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
     console.warn('[dsh-keeper] quick jump shortcut unavailable:', error);
   }
 
-  /** Register without taking the whole plugin down if a host lacks a slot. */
+  /** 注册时若宿主缺少某个 slot，也不让整个插件挂掉。 */
   const safeRegister = (options: Record<string, unknown>, component: unknown) => {
     try {
       return ctx.slots.register(options, component);
@@ -829,9 +825,8 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
     'dsh-keeper: settings page',
   );
 
-  // DSH >= 0.2.2: the settings shell asks `settings.section.icon` for the row
-  // glyph, filtered by the matching settings.section id. Same mark as the
-  // sidebar launcher, and no DOM patching needed.
+  // DSH >= 0.2.2：设置外壳通过 `settings.section.icon` 取行图标，并按对应的
+  // settings.section id 过滤。用与侧栏启动项相同的图标，不必再改 DOM。
   ctx.effect(
     () =>
       safeRegister(
@@ -848,19 +843,19 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
   ctx.effect(() => {
     const reapply = () => applyHide(lastHidden, listPanels());
     const off = subscribePanels(reapply);
-    // Warms the module-level snapshot cache before the panel is first opened,
-    // which also lets the hidden-panel CSS apply from the same response.
+    // 在面板首次打开前预热门级快照缓存，隐藏面板的 CSS 也能用同一次响应
+    // 立即生效。
     loadBootstrap(bridge)
       .then((value) => {
         lastHidden = Array.isArray(value?.state?.hiddenPanels) ? value.state.hiddenPanels : [];
         reapply();
       })
       .catch(() => {
-        /* the panel list stays visible when state cannot be read */
+        /* 读不到状态时面板列表保持可见 */
       });
     return off;
   }, 'dsh-keeper: hidden panel state');
 
-  // Runs for the whole app session, not only while the plugin page is mounted.
+  // 整个应用会话期间都运行，不只在插件页挂载时。
   ctx.effect(() => startNotifier(bridge, t, ctx), 'dsh-keeper: notification notifier');
 }

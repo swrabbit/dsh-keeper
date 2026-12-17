@@ -110,8 +110,7 @@ export function createGroupCollapse(deps: GroupCollapseDeps) {
     });
     const node = groupNodeRefs.current.get(key);
     if (node && node.style && node.style.height) {
-      // Re-open interrupted a running collapse: interpolate from the current
-      // height back up instead of snapping to the full height.
+      // 折叠途中重新展开时，从当前高度继续插值回全高，不直接跳变。
       node.style.height = `${node.getBoundingClientRect().height}px`;
       void node.offsetHeight;
       node.style.height = `${node.scrollHeight}px`;

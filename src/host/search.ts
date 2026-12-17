@@ -22,13 +22,11 @@ export interface SearchSessionsResult {
 }
 
 /**
- * Search conversation bodies on demand. No index is kept: each requested
- * session is decoded through the persistence seam, message text is matched
- * case-insensitively, and at most a few snippets per session are returned.
- * The session title is matched as well and reported first, so that a session
- * named after the keyword is found even when its body never repeats it.
- * The client owns the session catalog and joins titles/workspaces afterwards.
- */
+* 按需搜索对话正文。不建索引：每个被请求的会话都经持久化接口实时解码，
+* 消息文本大小写不敏感匹配，每个会话最多返回几段摘录。会话标题也参与匹配
+* 且优先返回，这样即使正文从未出现关键词，按它命名的会话也能找到。
+* 会话目录由客户端持有，标题和工作区在返回后由客户端补上。
+*/
 export async function searchSessions(ctx: DshHostCtx, payload: unknown): Promise<SearchSessionsResult> {
   const body = asRecord(payload);
   const query = String(body.query ?? '').trim();

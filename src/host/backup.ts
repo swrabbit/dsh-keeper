@@ -145,7 +145,7 @@ export function listBackupFiles(): BackupFileMeta[] {
       const stat = fs.statSync(path.join(backupDir(), name));
       if (stat.isFile()) files.push({ name, size: stat.size, mtime: Math.round(stat.mtimeMs) });
     } catch {
-      /* skip unreadable entries */
+      /* 跳过读不出的条目 */
     }
   }
   files.sort((a, b) => b.mtime - a.mtime);
@@ -292,7 +292,7 @@ export function backupFileOf(payload: unknown): string {
   return backupPathOf(body.name);
 }
 
-/** Read one member that the loader below knows must exist. */
+/** 读一个下方加载器已确认存在的成员。 */
 function archiveEntryOf(map: Map<string, Buffer>, name: string): Buffer {
   const data = map.get(name);
   if (data === undefined) throw fail('BAD_BACKUP', `Backup entry is missing: ${name}`);

@@ -109,7 +109,7 @@ export function dirSize(dir: string): number {
       if (entry.isDirectory()) total += dirSize(full);
       else total += fs.statSync(full).size;
     } catch {
-      /* skip unreadable entries */
+      /* 跳过读不出的条目 */
     }
   }
   return total;
@@ -121,15 +121,14 @@ export function hasZstd(): boolean {
 }
 
 /**
- * Whether this runtime decodes back-to-back zstd frames in one call.
- *
- * A DSH 0.3 session log is a long run of small concatenated frames. Electron's
- * Node returns every frame after the given offset, while other Node builds stop
- * at the first frame. Probing once keeps both runtimes correct: decoding from
- * every frame start would otherwise decode the whole tail again each time,
- * which is quadratic in time and memory (a 30 MB log ballooned the host by
- * 10 GB+ and pinned a core until the desktop window could never handshake).
- */
+* 判断当前运行时能否一次解出首尾相连的多个 zstd 帧。
+*
+* DSH 0.3 的会话日志由大量小帧首尾拼接而成。Electron 的 Node 会返回偏移
+* 之后的所有帧，其它 Node 构建只返回第一帧。一次探测就能让两种运行时都走对：
+* 否则从每个帧起点解码都会把整段尾巴重解一遍，时间和内存都是平方级
+* （一个 30 MB 的日志曾把宿主撑到 10 GB 以上、占满一个核，
+* 桌面窗口一直握不上手）。
+*/
 export let zstdMultiFrame: boolean | undefined;
 
 /** 探测运行时能否一次解出连续多个 zstd 帧，结论缓存在 `zstdMultiFrame` 里只探一次。 */
@@ -144,7 +143,7 @@ export function zstdDecodesAllFrames(): boolean {
   return zstdMultiFrame;
 }
 
-/** Yield the decoded content of a log's frames, in file order, without overlap. */
+/** 按文件顺序逐个产出日志帧的解码内容，互不重叠。 */
 function* zstdFrames(buffer: Buffer): Generator<Buffer> {
   const first = buffer.indexOf(ZSTD_MAGIC);
   if (first === -1) return;
@@ -152,7 +151,7 @@ function* zstdFrames(buffer: Buffer): Generator<Buffer> {
     try {
       yield zlib.zstdDecompressSync(buffer.subarray(first));
     } catch {
-      /* an unreadable log decodes to nothing */
+      /* 读不出的日志解出空内容 */
     }
     return;
   }
@@ -161,7 +160,7 @@ function* zstdFrames(buffer: Buffer): Generator<Buffer> {
     try {
       yield zlib.zstdDecompressSync(buffer.subarray(index));
     } catch {
-      /* not a frame start; ignore */
+      /* 不是帧起点，跳过 */
     }
     index = buffer.indexOf(ZSTD_MAGIC, index + 4);
   }
@@ -196,7 +195,7 @@ export function readZstdEvents(file: string): Record<string, unknown>[] {
           const parsed = JSON.parse(trimmed) as unknown;
           if (parsed && typeof parsed === 'object') events.push(parsed as Record<string, unknown>);
         } catch {
-          /* partial line in a frame boundary; ignore */
+          /* 帧边界上的半行，跳过 */
         }
       }
     }
@@ -239,7 +238,7 @@ function feedLogLine(state: LogTailState, line: Buffer): void {
       const data = asRecord(asRecord(JSON.parse(line.toString('utf8'))).data);
       if (typeof data.title === 'string' && data.title.trim()) state.title = data.title.trim();
     } catch {
-      /* ignore a torn line */
+      /* 跳过被截断的行 */
     }
     return;
   }
@@ -249,7 +248,7 @@ function feedLogLine(state: LogTailState, line: Buffer): void {
       try {
         state.firstUser = messageText(asRecord(JSON.parse(line.toString('utf8'))).data);
       } catch {
-        /* ignore a torn line */
+        /* 跳过被截断的行 */
       }
     }
     return;
@@ -350,7 +349,7 @@ function summaryOf(state: LogTailState): LogSummary {
       const parsed = asRecord(JSON.parse(view.lastLine.toString('utf8')));
       if (typeof parsed.time === 'number') lastTime = parsed.time;
     } catch {
-      /* ignore a torn last line */
+      /* 跳过被截断的最后一行 */
     }
   }
   return {
@@ -362,13 +361,12 @@ function summaryOf(state: LogTailState): LogSummary {
 }
 
 /**
- * Summarize a zstd session log for the catalog without materializing it.
+ * 为会话目录汇总一份 zstd 日志，但不把整份内容读进内存。
  *
- * The catalog only needs the title, the message count, the event count and the
- * last timestamp. Every event line starts with `{"type":"<type>"`, so the type
- * is a byte-prefix test on a Buffer; only title events and the first user
- * message are parsed at all, and the text is scanned in place instead of being
- * split into hundreds of thousands of strings.
+ * 目录只需要标题、消息数、事件数和最后时间戳。每条事件行都以
+ * `{"type":"<type>"` 开头，所以类型判断只是在 Buffer 上做字节前缀比较；
+ * 真正解析的只有标题事件和第一条用户消息，文本原地扫描，不会拆成几十万个
+ * 字符串。
  *
  * 会话日志只追加、不改写，所以这里按「已消费字节偏移 + 未完结的半行」缓存扫描状态：
  * 文件长度没变直接返回缓存，变长只读新增的那一段；文件变短（被替换）才整份重来。
@@ -455,7 +453,7 @@ export function messageText(data: unknown): string {
   const row = asRecord(data);
   const direct = contentTextOf(row.content);
   if (direct) return direct;
-  // Assistant events keep the model message under `data.message`.
+  // 助手事件把模型消息放在 `data.message` 里。
   const nested = contentTextOf(asRecord(row.message).content);
   if (nested) return nested;
   if (typeof row.text === 'string' && row.text.trim()) return row.text.trim();
@@ -470,9 +468,9 @@ export function truncate(text: string, max: number): string {
 }
 
 /**
- * Toast bodies are plain text: strip the Markdown the model writes so that
- * `**bold**` / `` `code` `` never leak into a Windows notification.
- */
+* 提示正文是纯文本：去掉模型写的 Markdown，
+* 别让 `**粗体**`、`` `代码` `` 漏进 Windows 通知里。
+*/
 export function stripMarkdown(text: unknown): string {
   return String(text ?? '')
     .replace(/```[^\n]*\n?([\s\S]*?)```/g, ' $1 ')
@@ -684,7 +682,7 @@ export async function buildBootstrap(ctx: DshHostCtx): Promise<Bootstrap> {
   };
 }
 
-/** Small read for the settings page: no session catalog, no log decoding. */
+/** 设置页用的小读取：不建会话目录，不解码日志。 */
 export function buildSettingsBootstrap(ctx: DshHostCtx): SettingsBootstrap {
   return {
     version: PLUGIN_VERSION,
@@ -757,13 +755,11 @@ async function runByIndex<T>(total: number, limit: number, task: (index: number)
 }
 
 /**
- * Refresh display metadata for a small set of sessions. The client already
- * owns the session catalog (membership, running, title), so only the fields
- * that need storage access are computed here: `stat()` reads the header and
- * revision without decoding the log, and `sessionInfo` reuses its per-session
- * cache for quiet sessions. This keeps live refresh at roughly one header read
- * per changed session instead of a full bootstrap scan.
- */
+* 为一小批会话刷新展示用元数据。会话目录（成员、运行中、标题）已由客户端
+* 持有，这里只算需要访问存储的字段：`stat()` 只读头部和 revision，不解码
+* 日志；`sessionInfo` 对安静会话复用它的单会话缓存。这样实时刷新的代价
+* 大约是每个有变化的会话读一次头部，而不是整轮启动扫描。
+*/
 export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise<{ sessions: SessionInfo[] }> {
   const raw = asRecord(payload).sessionIds;
   const rawIds: unknown[] = Array.isArray(raw) ? raw : [];
@@ -820,7 +816,7 @@ export async function sessionDetails(ctx: DshHostCtx, payload: unknown): Promise
         if (missingIds.has(entry.id) && !dirMap.has(entry.id)) dirMap.set(entry.id, entry);
       }
     } catch {
-      /* directory scan is best effort */
+      /* 目录扫描只作尽力处理 */
     }
   }
 

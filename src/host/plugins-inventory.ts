@@ -12,7 +12,7 @@ import { BUILTIN_TITLES_ZH, CJK_TEXT } from './constants.js';
 import { asRecord } from './state.js';
 import { readDisabledPatches } from './patch.js';
 
-/* --------------------------------------------------------- plugin inventory */
+/* ------------------------------------------------------------- 插件清单 */
 
 /** 清单缓存，有效期内直接复用；启用/卸载等写操作后由调用方把 `at` 置 0 失效。 */
 export const inventoryCache: { at: number; value: PluginInventory | null } = { at: 0, value: null };
@@ -177,10 +177,9 @@ export function uniqueSuffixTitle(index: SuffixRow[], key: string): { zh: string
 }
 
 /**
- * Read the host plugin inventory and join it with the profile's bundle rows so
- * the panel page can show versions, origins and load state next to each entry.
- * Read-only: nothing here changes enablement.
- */
+* 读取宿主插件清单，并与 profile 的 bundle 行做连接，让插件页能在每个条目
+* 旁显示版本、来源和加载状态。只读：这里不改任何启用状态。
+*/
 export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInventory> {
   const now = Date.now();
   if (inventoryCache.value && now - inventoryCache.at < INVENTORY_TTL) return inventoryCache.value;
@@ -349,12 +348,10 @@ export async function readPluginInventory(ctx: DshHostCtx): Promise<PluginInvent
 }
 
 /**
- * Split every inventory row into its composition plane(s): rows mounted by the
- * host Loader are global, rows declared by an Agent preset are session-scoped,
- * and the same module can be both (the base composition mounts many tools that
- * presets also declare). Read-only: preset rows are managed by the preset, not
- * by this plugin.
- */
+* 把每条清单行拆到它所在的组装面：宿主 Loader 挂载的算全局，Agent 预设
+* 声明的算会话级，同一个模块也可能两者皆是（基础组装挂载的很多工具，预设
+* 也会声明）。只读：预设行由预设自己管理，本插件不碰。
+*/
 export const scopeCache: { at: number; value: PluginScopesResult | null } = { at: 0, value: null };
 
 /** 作用域结果的缓存有效期，同样 30 秒。 */
@@ -450,8 +447,8 @@ export async function readPluginScopes(ctx: DshHostCtx): Promise<PluginScopesRes
     if (target.scopes.indexOf('session') === -1) target.scopes.push('session');
     seenModules.add(key);
   }
-  // Preset-only rows (e.g. `persona`): synthesize inventory entries so the
-  // list can label and filter them, marked read-only and unremovable.
+  // 仅出现在预设里的行（如 `persona`）：合成清单条目，让列表能给它打标签、
+  // 做筛选，标记为只读且不可卸载。
   const synthetic = new Map<string, ScopedPluginItem>();
   for (const row of presetRows) {
     const key = normalizeModuleName(row.moduleName);

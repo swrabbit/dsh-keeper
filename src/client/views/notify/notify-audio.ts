@@ -49,8 +49,8 @@ export function playNotifyTone(kind: unknown, volume: unknown): boolean {
     const audio = notifyAudio;
     armNotifyAudioUnlock(audio);
 
-    // One master bus per context: the limiter only catches the overlap of the
-    // two notes so the raised level never clips.
+    // 每个 context 一条主总线：限幅器只处理两个音的叠加，
+    // 让提升后的音量不破音。
     let master = audio.__ssNotifyMaster;
     if (!master) {
       const compressor = audio.createDynamicsCompressor();
@@ -69,12 +69,10 @@ export function playNotifyTone(kind: unknown, volume: unknown): boolean {
 
     const schedule = () => {
       const peak = NOTIFY_TONE_PEAK * level;
-      // [frequency, offset seconds, duration seconds] — one shared normal cue for
-      // finished and waiting-for-input tasks (the ascending "ding-dong",
-      // 660 → 880Hz). "error"/"stopped" deliberately drops into a low, falling
-      // two-note motif (F4 → C4, 0.3s total) so an abnormal interruption is
-      // audibly different even at low volume: darker register, downward motion.
-      // This mirrors the "interrupted" cue of desktop agents.
+      // [频率, 起始秒, 时长秒] —— 完成和等待输入共用一个常规提示音（上行
+      // 「叮-咚」，660 → 880Hz）。"error"/"stopped" 故意用低沉下行的两音动机
+      // （F4 → C4，共 0.3 秒），让异常中断在小音量下也能听出区别：音区更低、
+      // 走向向下。这与桌面端 Agent 的「被中断」提示一致。
       const notes: [number, number, number][] =
         kind === 'error' || kind === 'stopped'
           ? [[349.23, 0, 0.12], [261.63, 0.1, 0.2]]
@@ -85,9 +83,8 @@ export function playNotifyTone(kind: unknown, volume: unknown): boolean {
       }
     };
 
-    // A suspended context skips notes scheduled in the past, so resume first and
-    // only then anchor them to the fresh currentTime — this is what makes the
-    // very first notification after page load audible.
+    // 挂起的 context 会跳过已过时的音符，所以先 resume，再按新的 currentTime
+    // 排程——页面加载后的第一声提示能响，靠的就是这一步。
     if (audio.state === 'suspended' && typeof audio.resume === 'function') {
       audio.resume().then(schedule, schedule);
     } else {
@@ -163,7 +160,7 @@ export async function playNotificationSound(
         return true;
       }
     } catch (error) {
-      /* fall back to the built-in tone */
+      /* 退回内置音色 */
     }
   }
   const result = playNotifyTone(kind, config.volume);

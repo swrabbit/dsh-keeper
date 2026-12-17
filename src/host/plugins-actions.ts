@@ -32,7 +32,7 @@ interface PluginUninstallResult {
   error: unknown;
 }
 
-/** Enable or disable one Loader entry through the profile plugin manager. */
+/** 通过 profile 插件管理器启用或禁用一个 Loader 入口。 */
 export async function setPluginEnabled(ctx: DshHostCtx, payload: unknown): Promise<PluginToggleResult> {
   const body = asRecord(payload);
   const manager = (typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined) as
@@ -57,7 +57,7 @@ export async function setPluginEnabled(ctx: DshHostCtx, payload: unknown): Promi
   };
 }
 
-/** Uninstall one profile-owned bundle through the profile plugin manager. */
+/** 通过 profile 插件管理器卸载一个归 profile 所有的 bundle。 */
 export async function uninstallPlugin(ctx: DshHostCtx, payload: unknown): Promise<PluginUninstallResult> {
   const body = asRecord(payload);
   const manager = (typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined) as
@@ -95,11 +95,10 @@ export async function uninstallPlugin(ctx: DshHostCtx, payload: unknown): Promis
 }
 
 /**
- * Re-enable a row this profile disabled through a pure patch override. The
- * Loader drops disabled rows from listPlugins(), so pluginManager has no row to
- * address any more; removing our own `disabled: true` override is the only
- * recovery path, and the Loader only reads the patch at startup.
- */
+* 重新启用本 profile 通过纯 patch 覆盖禁用的行。Loader 会把禁用行从
+* listPlugins() 里摘掉，pluginManager 已经没有行可操作；删掉我们自己写的
+* `disabled: true` 覆盖是唯一恢复途径，且 Loader 只在启动时读 patch。
+*/
 export async function enablePluginOverride(ctx: DshHostCtx, payload: unknown): Promise<{ changed: true; patchId: string; application: 'restart-required' }> {
   const rawPatchId = asRecord(payload).patchId;
   const patchId = typeof rawPatchId === 'string' ? rawPatchId.trim() : '';
