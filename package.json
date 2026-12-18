@@ -40,7 +40,7 @@
     "sidebar"
   ],
   "engines": {
-    "node": ">=22.15",
+    "node": ">=24",
     "dsh": ">=0.2.2-rc.1"
   },
   "dsh": {
