@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.5.1) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.5.1) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.5.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.5.2) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.5.1) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.5.1) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.5.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.5.2) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.5.1) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.5.1) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.5.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.5.2) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.5.1) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.5.1) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.5.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.5.2) |
 
 </details>
 
@@ -263,7 +263,7 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 ## 更新日志
 
-### 未发布
+### 0.5.2 - 2026-12-19
 **优化**
 
 - 优化归档与取消归档时整页闪烁的问题。
@@ -290,16 +290,6 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 **变更**
 
 - Node 引擎要求提到 `>=24`，与 CI 和测试脚本使用的版本对齐。
-
-### 0.5.1 - 2026-12-17
-**优化**
-
-- 插件检查更新改为并发查询，检查一次从数秒缩短到不到半秒。
-
-**修复**
-
-- 修复检查更新把查询失败误报成「已是最新」的问题。
-- 插件来源标签改为按面板真实提供模块反查清单，内置面板不再被压缩变量名错标。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-keeper/releases)。
 
