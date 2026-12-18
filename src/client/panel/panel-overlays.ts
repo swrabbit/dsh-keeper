@@ -56,6 +56,7 @@ export interface PanelDialogsProps {
   updatePhase: PanelUpdatePhaseLike | null;
   updatePhaseLabelKey: (step: unknown) => string;
   updateElapsed: number;
+  updateRegistry: string;
   exportTarget: unknown;
   exportMerge: unknown[] | null;
   mergeExportFormats: () => ExportFormatRow[];
@@ -99,6 +100,7 @@ export function PanelDialogs(props: PanelDialogsProps) {
     updatePhase,
     updatePhaseLabelKey,
     updateElapsed,
+    updateRegistry,
     exportTarget,
     exportMerge,
     mergeExportFormats,
@@ -133,6 +135,9 @@ export function PanelDialogs(props: PanelDialogsProps) {
 
   // 宿主只在步骤真的变化时才上报；长时间不变的标签会被读成「还在检查」，
   // 因此超过 8 秒就停在通用措辞上，不显示已经过时的步骤名。
+  // 等久了且确实在走 npm 官方源时，顺带把「换成镜像会快些」讲出来：官方源在国内
+  // 更新一个包常要一两分钟，光说「请再稍等」帮不上忙。
+  const slowOnOfficialRegistry = updateElapsed >= 60 && /(^|\/\/)registry\.npmjs\.(org|com)/i.test(updateRegistry);
   const outcomeStatus =
     outcome && outcome.live === true && updatePhase
       ? (() => {
@@ -142,9 +147,13 @@ export function PanelDialogs(props: PanelDialogsProps) {
             elapsed: t('panelUpdatePhaseElapsed').replace('{sec}', String(Math.max(1, updateElapsed))),
             hint:
               updateElapsed >= 180
-                ? t('panelUpdateRunningStuck')
+                ? slowOnOfficialRegistry
+                  ? t('panelUpdateRunningStuckRegistry')
+                  : t('panelUpdateRunningStuck')
                 : updateElapsed >= 60
-                  ? t('panelUpdateRunningLong')
+                  ? slowOnOfficialRegistry
+                    ? t('panelUpdateSlowRegistry')
+                    : t('panelUpdateRunningLong')
                   : null,
             warn: updateElapsed >= 180,
           };

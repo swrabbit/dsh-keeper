@@ -359,6 +359,9 @@ export const DICT = {
   panelUpdatePhaseElapsed: '已用 {sec} 秒',
   panelUpdateRunningLong: '耗时比预期长，仍在进行中，请再稍等。',
   panelUpdateRunningStuck: '长时间没有响应，可以先关闭此窗口，稍后到插件管理页重试。',
+  panelUpdateSlowRegistry: '当前从 npm 官方源下载，这一步常要一两分钟；在「插件 → 添加插件 → 安装源」换成其他镜像源可能快一些。',
+  panelUpdateRunningStuckRegistry:
+    '已等三分钟以上，可以先关闭此窗口到插件管理页重试；或把「插件 → 添加插件 → 安装源」换成镜像源再试。',
   panelUpdateBackground: '在后台继续',
   panelUpdateBackgroundToast: '更新在后台继续，完成后会提示结果。',
     panelUpdateDoneBody:
@@ -1085,6 +1088,10 @@ export const DICT = {
   panelUpdatePhaseElapsed: '{sec}s elapsed',
   panelUpdateRunningLong: 'Taking longer than usual but still running.',
   panelUpdateRunningStuck: 'No response for a while. You can close this window and retry from plugin management later.',
+  panelUpdateSlowRegistry:
+    'Downloading from the official npm registry, which often takes 1–2 minutes here. Switching Plugins → Add plugin → Registry to another mirror may be faster.',
+  panelUpdateRunningStuckRegistry:
+    'Nothing for over three minutes. Close this window and retry from plugin management, or switch Plugins → Add plugin → Registry to a mirror first.',
   panelUpdateBackground: 'Continue in background',
   panelUpdateBackgroundToast: 'The update continues in the background; you will see the result when it finishes.',
   panelUpdateDoneBody:

@@ -160,6 +160,7 @@ export interface PluginRowViewDeps {
   ) => void;
   setUpdateElapsed: (value: number) => void;
   setUpdatePhase: (value: PluginUpdatePhase | null) => void;
+  setUpdateRegistry: (value: string) => void;
   setUpdatesBannerClosed: (value: boolean) => void;
   setUpdatesBusy: (value: boolean) => void;
   setUpdatesError: (value: string) => void;
@@ -228,6 +229,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     setTranslations,
     setUpdateElapsed,
     setUpdatePhase,
+    setUpdateRegistry,
     setUpdatesBannerClosed,
     setUpdatesBusy,
     setUpdatesError,
@@ -615,6 +617,17 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     setUpdatingKey(key);
     setUpdateElapsed(0);
     setUpdatePhase({ requestId, step: 'checking', startedAt, updatedAt: startedAt });
+    // 只在等久了才提示「当前走哪个源、换成镜像会快些」，所以先问宿主一次实际使用的源。
+    setUpdateRegistry('');
+    void bridge
+      .api('pluginRegistry')
+      .then((info) => {
+        if (!info) return;
+        const resolved = typeof info.resolved === 'string' ? info.resolved : '';
+        const configured = typeof info.registry === 'string' ? info.registry : '';
+        setUpdateRegistry(resolved || configured);
+      })
+      .catch(() => {});
     setOutcome({
       icon: SpinnerIcon,
       title: t('panelUpdateRunningTitle'),
@@ -642,7 +655,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         .catch(() => {});
     }, 500);
     void bridge
-      .api('updatePlugin', { name: item.moduleName, requestId })
+      // 带上弹窗里已经算好的目标版本，宿主据此只做本地校验，不再重复查一遍 registry。
+      .api('updatePlugin', { name: item.moduleName, requestId, to: plan && plan.to })
       .then((result) => {
         if (!result || result.ok !== true) {
           throw new Error((result && result.error && result.error.message) || t('panelUpdateFailed'));
@@ -713,6 +727,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
         clearInterval(timer);
         setUpdatePhase(null);
         setUpdateElapsed(0);
+        setUpdateRegistry('');
         setUpdatingKey('');
       });
   };

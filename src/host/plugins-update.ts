@@ -68,11 +68,19 @@ export interface IncompatibleVersion {
   reason: string;
 }
 
-/** 宿主插件管理服务的最小读面。 */
+/** 宿主插件管理服务的最小读面。所述 `registries` 只用于展示，老版本 DSH 没有它。 */
 export interface PluginManagerService {
   listBundles(): Promise<unknown>;
   listVersions(name: string): Promise<PluginManagerVersions | null | undefined>;
   updateBundle(name: string, version: string, options?: { requestId: string }): Promise<unknown>;
+  registries?(): Promise<unknown>;
+}
+
+/** 宿主当前安装源的只读快照；`resolved` 是更新时真正会用的那个源。 */
+export interface PluginRegistries {
+  registry: string | null;
+  fallbackRegistries: string[];
+  resolved: string | null;
 }
 
 /** 一次可执行的更新计划。 */
@@ -395,6 +403,29 @@ export function pluginManagerService(ctx: DshHostCtx): PluginManagerService {
 }
 
 /**
+ * 读宿主当前的安装源，只用于界面提示：官方源在国内更新一个包要一两分钟，
+ * 界面上给出「可以切镜像」的指引比让用户干等有用。宿主没暴露这个读面时返回 null，
+ * 调用方按「不知道源」处理，不显示任何针对性提示。
+ */
+export async function readPluginRegistries(ctx: DshHostCtx): Promise<PluginRegistries | null> {
+  const pm = asRecord(typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined);
+  if (typeof pm.registries !== 'function') return null;
+  try {
+    const raw = asRecord(await (pm.registries as () => Promise<unknown>)());
+    const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    const fallback = Array.isArray(raw.fallbackRegistries)
+      ? raw.fallbackRegistries.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+      : [];
+    const value: PluginRegistries = { registry: textOf(raw.registry), fallbackRegistries: fallback, resolved: textOf(raw.resolved) };
+    debugLine(ctx, 'plugin-registries', value);
+    return value;
+  } catch (error) {
+    debugLine(ctx, 'plugin-registries-failed', { message: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
+}
+
+/**
  * 预演一次更新，不写任何东西：校验包名存在、来源必须是 npm / registry、官方插件不放行，
  * 再按版本列表算出最高兼容版本，并附上最近 8 个可用版本供界面展示。
  */
@@ -403,6 +434,12 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) throw new Error('缺少插件包名');
   const pm = pluginManagerService(ctx);
+  // 列包（本地扫描）与列版本（要打 registry）互不依赖，并行走；版本请求的错误先兜住，
+  // 让「未找到该插件」这类本地判断依旧优先报出来。
+  const versionsTask = pm.listVersions(name).then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
   const bundles = await pm.listBundles();
   const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
     (bundle) => asRecord(bundle).name === name,
@@ -411,7 +448,9 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
   const target = asRecord(found);
   if (target.official === true) throw new Error('官方插件不能在这里更新');
   if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
-  const list = await pm.listVersions(name);
+  const versionsResult = await versionsTask;
+  if (!versionsResult.ok) throw versionsResult.error;
+  const list = versionsResult.value;
   if (!list || list.status !== 'listed') {
     const problem = typeof list?.problem === 'string' && list.problem ? list.problem : '';
     const reason = typeof list?.reason === 'string' && list.reason ? list.reason : '';
@@ -446,6 +485,40 @@ export async function planPluginUpdate(ctx: DshHostCtx, payload: unknown): Promi
   };
 }
 
+/**
+ * 客户端手里已经有目标版本时的轻量计划：只做本地校验（包存在、非官方、来源是 registry、
+ * 目标版本高于当前），跳过 `listVersions` 这一次 registry 往返——确认弹窗已经算过一次，
+ * 再查一遍只是让更新白等一个网络来回。任何一项不过就返回 null，由调用方回退到完整校验。
+ * 目标版本是否存在、是否与当前 DSH 兼容，仍由宿主 `updateBundle` 自己把关。
+ */
+async function planWithKnownTarget(
+  ctx: DshHostCtx,
+  payload: unknown,
+  to: string,
+): Promise<UpdatePlan | null> {
+  const body = asRecord(payload);
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name || !/^\d+(\.\d+)*([-+].*)?$/.test(to)) return null;
+  const pm = pluginManagerService(ctx);
+  const bundles = await pm.listBundles();
+  const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
+    (bundle) => asRecord(bundle).name === name,
+  );
+  if (!found) return null;
+  const target = asRecord(found);
+  if (target.official === true) throw new Error('官方插件不能在这里更新');
+  if (target.update !== 'registry') throw new Error('该插件不是从 npm 安装，无法在这里更新');
+  const currentVersion = typeof target.version === 'string' ? target.version : '';
+  if (compareVersionStrings(to, currentVersion) <= 0) return null;
+  return {
+    name,
+    from: currentVersion,
+    to,
+    hmr: typeof ctx.get === 'function' && Boolean(ctx.get('hmr')),
+    versions: [],
+  };
+}
+
 /** 更新进度表：`requestId → 当前步骤`，供前端轮询；完成后延迟 5 秒自动清理。 */
 export const pendingUpdateProgress = new Map<string, UpdateProgressEntry>();
 
@@ -458,13 +531,20 @@ export function updateProgressOf(requestId: unknown): UpdateProgress | null {
 }
 
 /**
- * 执行更新：先走 `planPluginUpdate` 校验，再调 `updateBundle`，完成后回读已装版本核对。
- * 版本与预期不符即视为失败，带上已装版本与底层结果便于排查；成功时同时失效三处缓存。
+ * 执行更新：先拿更新计划（客户端已带目标版本时只做本地校验），再调 `updateBundle`，
+ * 完成后回读已装版本核对。版本与预期不符即视为失败，带上已装版本与底层结果便于排查；
+ * 成功时同时失效三处缓存。
  */
 export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<UpdateResultOk | UpdateResultFail> {
-  const plan = await planPluginUpdate(ctx, payload);
-  const pm = pluginManagerService(ctx);
+  const startedAt = Date.now();
   const body = asRecord(payload);
+  const wantedTo = typeof body.to === 'string' ? body.to.trim() : '';
+  // 确认弹窗里已经算过一次完整计划；带着目标版本进来时省掉那次 registry 往返。
+  const plan =
+    (wantedTo ? await planWithKnownTarget(ctx, payload, wantedTo) : null) ??
+    (await planPluginUpdate(ctx, payload));
+  const planMs = Date.now() - startedAt;
+  const pm = pluginManagerService(ctx);
   const requestId =
     typeof body.requestId === 'string' && body.requestId.length > 0 && body.requestId.length <= 80
       ? body.requestId
@@ -473,9 +553,20 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
     pendingUpdateProgress.set(requestId, { step: 'checking', startedAt: Date.now(), updatedAt: Date.now() });
   }
   let result: unknown = null;
+  const installStartedAt = Date.now();
   try {
     result = await pm.updateBundle(plan.name, plan.to, requestId ? { requestId } : undefined);
   } catch (error) {
+    debugLine(ctx, 'plugin-update-failed', {
+      name: plan.name,
+      from: plan.from,
+      to: plan.to,
+      phase: 'install',
+      planMs,
+      installMs: Date.now() - installStartedAt,
+      totalMs: Date.now() - startedAt,
+      message: error instanceof Error ? error.message : String(error),
+    });
     return {
       ok: false,
       ...plan,
@@ -490,7 +581,9 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
       if (typeof timer.unref === 'function') timer.unref();
     }
   }
+  const installMs = Date.now() - installStartedAt;
   let installed = '';
+  const verifyStartedAt = Date.now();
   try {
     const bundles = await pm.listBundles();
     const found = (Array.isArray(bundles) ? (bundles as unknown[]) : []).find(
@@ -501,6 +594,7 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
   } catch {
     /* 尽力而为 */
   }
+  const verifyMs = Date.now() - verifyStartedAt;
   inventoryCache.at = 0;
   scopeCache.at = 0;
   updateCheckCache.at = 0;
@@ -510,6 +604,11 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
       from: plan.from,
       to: plan.to,
       installed,
+      phase: 'verify',
+      planMs,
+      installMs,
+      verifyMs,
+      totalMs: Date.now() - startedAt,
       result,
     });
     return {
@@ -523,6 +622,16 @@ export async function updatePlugin(ctx: DshHostCtx, payload: unknown): Promise<U
       },
     };
   }
+  debugLine(ctx, 'plugin-update', {
+    name: plan.name,
+    from: plan.from,
+    to: plan.to,
+    installed,
+    planMs,
+    installMs,
+    verifyMs,
+    totalMs: Date.now() - startedAt,
+  });
   return {
     ok: true,
     ...plan,

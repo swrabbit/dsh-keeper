@@ -4,7 +4,7 @@
 import { enablePluginOverride, setPluginEnabled, uninstallPlugin } from './plugins-actions.js';
 import { clearTranslationCache, translateText } from './translate.js';
 import { inventoryCache, readPluginInventory, readPluginScopes, scopeCache } from './plugins-inventory.js';
-import { checkPluginUpdates, planPluginUpdate, updateCheckCache, updatePlugin, updateProgressOf } from './plugins-update.js';
+import { checkPluginUpdates, planPluginUpdate, readPluginRegistries, updateCheckCache, updatePlugin, updateProgressOf } from './plugins-update.js';
 import { debugLine, readNotifications } from './notify-queue.js';
 import { clearNotificationSound, readNotificationSound, saveNotificationSound } from './notify-sound.js';
 import { backupCreate, backupDelete, backupImport, backupInspect, backupPreview, backupRestore, installPluginForRestore, listBackupFiles } from './backup.js';
@@ -155,6 +155,7 @@ export function createApi(ctx: DshHostCtx) {
     planPluginUpdate: async (payload: unknown) => planPluginUpdate(ctx, payload),
     updatePlugin: async (payload: unknown) => updatePlugin(ctx, payload),
     updateProgress: async (payload: unknown) => updateProgressOf(asRecord(payload).requestId),
+    pluginRegistry: async (_payload: unknown) => readPluginRegistries(ctx),
     profileOverrides: async (_payload: unknown) => ({ overrides: readProfileOverrides() }),
     notifications: async (payload: unknown) => readNotifications(ctx, payload),
     debugLog: async (payload: unknown) => {

@@ -71,6 +71,8 @@ export function useKeeperStore(bridge: KeeperBridge | null | undefined) {
   const [updatePhase, setUpdatePhase] = React.useState(null);
   // 本次更新已用秒数，由进度轮询累加，避免进行中的对话框只显示一句静止的话。
   const [updateElapsed, setUpdateElapsed] = React.useState(0);
+  // 本次更新实际走哪个安装源：只在已经等久了时用来提示「换成镜像会快一些」。
+  const [updateRegistry, setUpdateRegistry] = React.useState('');
   const [profileOverrides, setProfileOverrides] = React.useState([]);
   const [expandedPanels, setExpandedPanels] = React.useState(() => new Set());
   // 折叠时先保留详情块挂载一小段过渡，让网格行从 1fr 动画到 0fr 再卸载。
@@ -210,6 +212,8 @@ export function useKeeperStore(bridge: KeeperBridge | null | undefined) {
     setUpdatePhase,
     updateElapsed,
     setUpdateElapsed,
+    updateRegistry,
+    setUpdateRegistry,
     profileOverrides,
     setProfileOverrides,
     expandedPanels,
