@@ -40,7 +40,7 @@ export interface QuickJumpBridge extends Omit<KeeperBridge, 'api'> {
   openSession: (sessionId: string) => unknown;
   setPendingTab?: (payload: Record<string, unknown>) => void;
   copyText: (text: string) => unknown;
-  listPanels?: () => Array<{ id?: string; label?: string; registrant?: string }> | null;
+  listPanels?: () => Array<{ id?: string; label?: string; registrant?: string; module?: string }> | null;
   listSettingsSections?: () => Array<{ id?: string; label?: string }> | null;
 }
 
@@ -467,7 +467,8 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       metaParts.push(t('quickJumpGroupTrash'));
       if (row.workspaceTitle) metaParts.push(workspaceName(t, row.workspaceTitle));
     } else if (row.kind === 'plugin') {
-      metaParts.push(row.registrant || row.panelId);
+      // 内置 bundle 的 registrant 只是压缩变量名（如 `Nv`），优先显示真实包名。
+      metaParts.push(row.module || row.registrant || row.panelId);
     }
     if (metaParts.length > 0) {
       const meta = document.createElement('span');
@@ -681,8 +682,13 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
           title: String(panel.label || panel.id),
           panelId: String(panel.id ?? ''),
           registrant: String(panel.registrant || ''),
+          module: String(panel.module || ''),
         }))
-        .sort((left, right) => left.registrant.localeCompare(right.registrant) || left.title.localeCompare(right.title));
+        .sort(
+          (left, right) =>
+            (left.module || left.registrant).localeCompare(right.module || right.registrant) ||
+            left.title.localeCompare(right.title),
+        );
     } catch {
       pluginList = [];
     }

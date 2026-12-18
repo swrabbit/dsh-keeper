@@ -49,6 +49,8 @@ export interface QuickJumpPluginRow {
   title: string;
   panelId: string;
   registrant: string;
+  /** 提供该面板的真实包名；`registrant` 对内 bundle 只是压缩变量名，显示优先用它。 */
+  module: string;
 }
 
 /** 设置分区行：`sectionId` 交给宿主的 openSettingsSection。 */
@@ -258,7 +260,9 @@ export function filterRows(value: unknown, ctx: QuickJumpFilterContext): QuickJu
       ...sessions.filter((session) => match(session.title) || match(session.workspaceTitle)).slice(0, 50),
       ...contentRows,
       ...trashes.filter((row) => match(row.title) || match(row.workspaceTitle)).slice(0, 20),
-      ...plugins.filter((row) => match(row.title) || match(row.panelId) || match(row.registrant)),
+      ...plugins.filter(
+        (row) => match(row.title) || match(row.panelId) || match(row.registrant) || match(row.module),
+      ),
       ...settingsSections.filter((row) => match(row.title) || match(row.sectionId)),
       ...workspaces.filter((workspace) => match(workspace?.title || workspace?.path || workspace?.id)).map(makeRow),
       ...actions.filter((action) => match(action.label)),
