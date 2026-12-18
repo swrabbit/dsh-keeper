@@ -32,11 +32,16 @@ export interface LiveSyncDeps {
   setHidden: (value: Set<string>) => void;
   setLoadError: (value: string | null) => void;
   reloadKey: number;
+  /**
+   * 软重载出口：外壳的 refresh 从这里拿当前的 load。
+   * 有它就不必递增 reloadKey 重建订阅，避免整屏重绘。
+   */
+  reloadRef?: { current: (() => void) | null };
 }
 
 /** 订阅宿主会话目录并按变化打补丁，只对被改动的行取会话详情；没有目录能力时退回可见轮询。 */
 export function useLiveSync(deps: LiveSyncDeps) {
-  const { bridge, getSessions, bootJsonRef, setBoot, setHidden, setLoadError, reloadKey } = deps;
+  const { bridge, getSessions, bootJsonRef, setBoot, setHidden, setLoadError, reloadKey, reloadRef } = deps;
 
   React.useEffect(() => {
     let alive = true;
@@ -48,12 +53,15 @@ export function useLiveSync(deps: LiveSyncDeps) {
     let latestSnapshot: SessionCatalogSnapshot | null = null;
     const detailAt = new Map<string, number>();
     const detailQueue = new Set<string>();
+    /** 快照请求序号：只让最新一次 load 的结果落地，迟到的旧快照直接丢弃。 */
+    let loadSeq = 0;
 
     // 拉一次完整快照；只有内容真的变了才写入，空闲页面不允许每个 tick 重绘
     const load = async () => {
+      const seq = ++loadSeq;
       try {
         const value = await loadBootstrap(bridge, { force: true });
-        if (!alive) return;
+        if (!alive || seq !== loadSeq) return null;
         const json = JSON.stringify(value);
         if (json !== bootJsonRef.current) {
           bootJsonRef.current = json;
@@ -63,10 +71,16 @@ export function useLiveSync(deps: LiveSyncDeps) {
         setLoadError(null);
         return value;
       } catch (error) {
-        if (alive) setLoadError(String(asRecord(error).message ?? '') || String(error));
+        if (alive && seq === loadSeq) setLoadError(String(asRecord(error).message ?? '') || String(error));
         return null;
       }
     };
+
+    // 外壳的 refresh 复用这次订阅里的 load：订阅不重建，列表不整屏重绘
+    const softLoad = () => {
+      void load();
+    };
+    if (reloadRef) reloadRef.current = softLoad;
 
     // 取宿主会话目录句柄，能力不全时返回 null 走轮询
     const readCatalog = (): SessionCatalogHandle | null => {
@@ -265,6 +279,7 @@ export function useLiveSync(deps: LiveSyncDeps) {
 
     return () => {
       alive = false;
+      if (reloadRef && reloadRef.current === softLoad) reloadRef.current = null;
       if (unsubscribe) {
         try {
           unsubscribe();

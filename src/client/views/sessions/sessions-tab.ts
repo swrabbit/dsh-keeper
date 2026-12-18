@@ -78,7 +78,8 @@ export interface SessionsTabDeps {
   hideRowPreview: () => void;
   rowPreviewPref: { delay?: number };
   run: (task: () => Promise<unknown>) => void;
-  archiveSessions: (ids: string[]) => void;
+  archiveSessions: (ids: string[]) => Promise<unknown> | void;
+  unarchiveSessions: (ids: string[]) => Promise<unknown> | void;
   deleteSessionsFromList: (ids: string[]) => void;
   openExport: (session: SessionListRow, event: MouseEvent) => void;
   query: string;
@@ -152,6 +153,7 @@ export function SessionsTab(props: SessionsTabDeps) {
     rowPreviewPref,
     run,
     archiveSessions,
+    unarchiveSessions,
     deleteSessionsFromList,
     openExport,
     query,
@@ -195,6 +197,19 @@ export function SessionsTab(props: SessionsTabDeps) {
     openingGroupsRef,
     groupTimersRef,
   } = props;
+
+  /**
+   * 行内动作的在途标记：归档/取消归档只让本行按钮短暂禁用。
+   * 全局 busy 会让整屏按钮同时切到禁用态，点击时看起来像整页闪了一下。
+   */
+  const [rowPending, setRowPending] = React.useState({});
+  const rowBusy = (id: string) => Boolean(rowPending[id]);
+  const runRowAction = (id: string, task: () => unknown) => {
+    setRowPending((prev: Record<string, boolean>) => ({ ...prev, [id]: true }));
+    void Promise.resolve(task()).finally(() => {
+      setRowPending((prev: Record<string, boolean>) => (prev[id] ? { ...prev, [id]: false } : prev));
+    });
+  };
 
   const renderSessionRow = (session: SessionListRow, groupTitle = '') => {
     const checked = selected.has(session.id);
@@ -266,12 +281,8 @@ export function SessionsTab(props: SessionsTabDeps) {
                 {
                   type: 'button',
                   className: 'ss-iconbtn',
-                  disabled: busy,
-                  onClick: () =>
-                    run(async () => {
-                      await bridge.api('unarchiveSessions', { sessionIds: [session.id] });
-                      return t('unarchivedMsg').replace('{n}', '1');
-                    }),
+                  disabled: rowBusy(session.id),
+                  onClick: () => runRowAction(session.id, () => unarchiveSessions([session.id])),
                 },
                 t('unarchive'),
               ),
@@ -284,8 +295,8 @@ export function SessionsTab(props: SessionsTabDeps) {
                 {
                   type: 'button',
                   className: 'ss-iconbtn',
-                  disabled: busy,
-                  onClick: () => archiveSessions([session.id]),
+                  disabled: rowBusy(session.id),
+                  onClick: () => runRowAction(session.id, () => archiveSessions([session.id])),
                 },
                 t('archive'),
               ),
@@ -298,7 +309,7 @@ export function SessionsTab(props: SessionsTabDeps) {
             {
               type: 'button',
               className: 'ss-iconbtn',
-              disabled: busy || session.running,
+              disabled: rowBusy(session.id) || session.running,
               onClick: () => deleteSessionsFromList([session.id]),
             },
             listDeleteLabel,
@@ -312,7 +323,7 @@ export function SessionsTab(props: SessionsTabDeps) {
             {
               type: 'button',
               className: 'ss-iconbtn',
-              disabled: busy,
+              disabled: rowBusy(session.id),
               onClick: (event: MouseEvent) => openExport(session, event),
             },
             t('exportAction'),
@@ -464,7 +475,7 @@ export function SessionsTab(props: SessionsTabDeps) {
           'button',
           {
             type: 'button',
-            className: 'ss-btn',
+            className: 'ss-btn quiet ss-icontextbtn',
             disabled: busy,
             onClick: openAutoClean,
           },

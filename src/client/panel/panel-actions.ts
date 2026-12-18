@@ -62,6 +62,20 @@ function describeSessionErrors(errors: unknown, nameById: Record<string, string>
   });
 }
 
+/**
+ * 把批量结果折成「成功 id 列表 + 失败条数与首条原因」。
+ * 逐条成败的接口从不抛错，只看 done 会把失败吞掉，所以提示层必须同时看 errors。
+ */
+function readBulkResult(result: unknown) {
+  const body = asRecord(result);
+  const done = (Array.isArray(body.done) ? body.done : [])
+    .map((item) => String(asRecord(item).sessionId ?? ''))
+    .filter((id) => id !== '');
+  const errors = Array.isArray(body.errors) ? body.errors : [];
+  const firstMessage = errors.length > 0 ? String(asRecord(errors[0]).message ?? '') : '';
+  return { done, errorCount: errors.length, firstMessage };
+}
+
 /** 造面板动作：统一执行器、会话删除与归档、撤销、回收站三操作、空会话清理与确认框、侧栏入口保存。 */
 export function createPanelActions(deps: PanelActionsDeps) {
   const {
@@ -100,11 +114,26 @@ export function createPanelActions(deps: PanelActionsDeps) {
     }
   };
 
+  /**
+   * 统一执行器：work 返回字符串按成功文案提示；返回 `{ text, tone, undoValue }`
+   * 时按给定色调提示（逐条成败用 warning 报部分失败）；抛错只报错、不刷新。
+   */
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
-      const text = await work();
-      if (text) setToast({ text });
+      const out = await work();
+      if (typeof out === 'string') {
+        if (out) setToast({ text: out });
+      } else if (out && typeof out === 'object') {
+        const value = asRecord(out);
+        if (value.text || value.tone) {
+          setToast({
+            text: value.text,
+            tone: (value.tone as ToastState['tone']) ?? null,
+            undoValue: value.undoValue,
+          });
+        }
+      }
       refresh();
     } catch (error) {
       setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
@@ -245,17 +274,82 @@ export function createPanelActions(deps: PanelActionsDeps) {
     });
   };
 
+  /**
+   * 把一批会话的归档标记就地写进当前快照：接口在状态落盘后才返回，
+   * 所以可以先改界面，不必等一次全量 bootstrap（大会话的刷新要好几秒）。
+   */
+  const markArchived = (ids: string[], archived: boolean) => {
+    if (ids.length === 0) return;
+    const wanted = new Set(ids);
+    setBoot((prev) => {
+      if (!prev) return prev;
+      let changed = false;
+      const workspaces = (prev.workspaces || []).map((workspace) => {
+        let sessionsChanged = false;
+        const sessions = (workspace.sessions || []).map((session) => {
+          if (!wanted.has(session.id) || Boolean(session.archived) === archived) return session;
+          sessionsChanged = true;
+          changed = true;
+          return { ...session, archived };
+        });
+        return sessionsChanged ? { ...workspace, sessions } : workspace;
+      });
+      return changed ? { ...prev, workspaces } : prev;
+    });
+  };
+
   const archiveSessions = (ids: string[]) =>
     run(async () => {
       const result = await bridge.api('archiveSessions', { sessionIds: ids });
-      const done = (result?.done ?? []).map((item: { sessionId?: string }) => item.sessionId);
+      const { done, errorCount, firstMessage } = readBulkResult(result);
       setSelected(new Set());
-      if (done.length === 0) return '';
-      setToast({
+      if (done.length === 0) {
+        throw new Error(
+          firstMessage
+            ? t('archiveFailed').replace('{reason}', firstMessage)
+            : t('archiveFailed').replace('{reason}', ''),
+        );
+      }
+      const undoValue = { kind: 'unarchive' as const, ids: done };
+      markArchived(done, true);
+      if (errorCount > 0) {
+        return {
+          text: t('partialOp')
+            .replace('{ok}', String(done.length))
+            .replace('{fail}', String(errorCount))
+            .replace('{reason}', firstMessage),
+          tone: 'warning' as const,
+          undoValue,
+        };
+      }
+      return {
         text: t('archivedMsg').replace('{n}', String(done.length)),
-        undoValue: { kind: 'unarchive', ids: done },
-      });
-      return '';
+        undoValue,
+      };
+    });
+
+  const unarchiveSessions = (ids: string[]) =>
+    run(async () => {
+      const result = await bridge.api('unarchiveSessions', { sessionIds: ids });
+      const { done, errorCount, firstMessage } = readBulkResult(result);
+      if (done.length === 0) {
+        throw new Error(
+          firstMessage
+            ? t('unarchiveFailed').replace('{reason}', firstMessage)
+            : t('unarchiveFailed').replace('{reason}', ''),
+        );
+      }
+      markArchived(done, false);
+      if (errorCount > 0) {
+        return {
+          text: t('partialOp')
+            .replace('{ok}', String(done.length))
+            .replace('{fail}', String(errorCount))
+            .replace('{reason}', firstMessage),
+          tone: 'warning' as const,
+        };
+      }
+      return t('unarchivedMsg').replace('{n}', String(done.length));
     });
 
   const undo = async () => {
@@ -292,10 +386,30 @@ export function createPanelActions(deps: PanelActionsDeps) {
     try {
       const method = value.kind === 'unarchive' ? 'unarchiveSessions' : 'restoreSessions';
       const result = await bridge.api(method, { sessionIds: value.ids });
-      const done = (result?.done ?? []).length;
+      const { done, errorCount, firstMessage } = readBulkResult(result);
       // 撤销归档与回收站恢复是两回事，提示文案各用各的，避免都显示成「已恢复」。
       const doneKey = value.kind === 'unarchive' ? 'unarchivedMsg' : 'restoredMsg';
-      setToast({ text: t(doneKey).replace('{n}', String(done)) });
+      // 撤销归档会把会话放回未归档，就地先把标记改回去，不必等全量刷新
+      if (value.kind === 'unarchive') markArchived(done, false);
+      if (done.length === 0) {
+        setToast({
+          text: t('partialOp')
+            .replace('{ok}', '0')
+            .replace('{fail}', String(errorCount || (value.ids ?? []).length))
+            .replace('{reason}', firstMessage),
+          tone: 'error',
+        });
+      } else if (errorCount > 0) {
+        setToast({
+          text: t('partialOp')
+            .replace('{ok}', String(done.length))
+            .replace('{fail}', String(errorCount))
+            .replace('{reason}', firstMessage),
+          tone: 'warning',
+        });
+      } else {
+        setToast({ text: t(doneKey).replace('{n}', String(done.length)) });
+      }
       refresh();
     } catch (error) {
       setToast({ text: String(asRecord(error).message ?? '') || String(error), tone: 'error' });
@@ -503,6 +617,7 @@ export function createPanelActions(deps: PanelActionsDeps) {
     runNote,
     deleteSessionsFromList,
     archiveSessions,
+    unarchiveSessions,
     undo,
     restoreFromTrash,
     purgeFromTrash,

@@ -153,7 +153,8 @@ export function moveToTrash(sessionId: string, dir: string, meta: TrashMeta): { 
 }
 
 /**
- * 批量归档或移入回收站，逐条独立成败。运行中的会话一律拒绝；磁盘上没有目录的会话
+ * 批量归档或移入回收站，逐条独立成败。归档运行中的会话由宿主先停掉它的工作
+ * （`stopActivity`），所以只有移入回收站拒绝运行中的会话；磁盘上没有目录的会话
  * 只解绑工作区引用（`detachedOnly`），避免留下悬空条目。
  */
 export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise<SessionOpResult> {
@@ -176,10 +177,6 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
       errors.push({ sessionId: String(rawId), code: errorCode(error, 'BAD_SESSION_ID'), message: errorMessage(error, String(error)) });
       continue;
     }
-    if (running.has(id)) {
-      errors.push({ sessionId: id, code: 'SESSION_RUNNING', message: '会话正在运行，无法删除。' });
-      continue;
-    }
     if (mode === 'archive') {
       try {
         const archive = ctx.workspaceRegistry.archiveSession;
@@ -187,8 +184,12 @@ export async function deleteSessions(ctx: DshHostCtx, payload: unknown): Promise
         await archive.call(ctx.workspaceRegistry, id, { stopActivity: true });
         done.push({ sessionId: id, mode: 'archive' });
       } catch (error) {
-        errors.push({ sessionId: id, code: 'ARCHIVE_FAILED', message: errorMessage(error, '归档失败') });
+        errors.push({ sessionId: id, code: errorCode(error, 'ARCHIVE_FAILED'), message: errorMessage(error, '归档失败') });
       }
+      continue;
+    }
+    if (running.has(id)) {
+      errors.push({ sessionId: id, code: 'SESSION_RUNNING', message: '会话正在运行，无法删除。' });
       continue;
     }
 

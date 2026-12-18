@@ -328,7 +328,17 @@ export function MainPanel(props: MainPanelProps) {
   // 设置补丁广播订阅收在 use-panel-events。
   useSettingsPatch({ setBoot });
 
-  const refresh = () => setReloadKey((key: number) => key + 1);
+  /**
+   * 刷新走软重载：由 use-live-sync 把当前订阅里的 load 挂到 ref 上。
+   * 递增 reloadKey 会重建整个订阅 effect（退订→重订→两次全量拉取），
+   * 列表因此整屏重绘，看起来像闪了一下；软重载只补一次快照，订阅不动。
+   */
+  const softReloadRef = React.useRef(null);
+  const refresh = () => {
+    const reload = softReloadRef.current;
+    if (reload) reload();
+    else setReloadKey((key: number) => key + 1);
+  };
 
   // UI 偏好落盘（排序、展开路径、折叠分组、状态筛选）收在 use-ui-prefs。
   useUiPrefsSync({ sort, visiblePaths, collapsedGroups, sessionStatusFilter });
@@ -342,6 +352,7 @@ export function MainPanel(props: MainPanelProps) {
     setHidden,
     setLoadError,
     reloadKey,
+    reloadRef: softReloadRef,
   });
 
   const notifySettings = normalizeNotifySettings(
@@ -618,6 +629,7 @@ export function MainPanel(props: MainPanelProps) {
     runNote,
     deleteSessionsFromList,
     archiveSessions,
+    unarchiveSessions,
     undo,
     restoreFromTrash,
     purgeFromTrash,
@@ -1070,6 +1082,7 @@ export function MainPanel(props: MainPanelProps) {
                           rowPreviewPref,
                           run,
                           archiveSessions,
+                          unarchiveSessions,
                           deleteSessionsFromList,
                           openExport,
                           query,

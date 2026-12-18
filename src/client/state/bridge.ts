@@ -27,27 +27,38 @@ export let bootstrapCache: Bootstrap | null = null;
 /** 进行中的 bootstrap 请求，用于合并并发首屏请求。 */
 export let bootstrapInflight: Promise<Bootstrap> | null = null;
 
+/** 请求序号：只有最新一次请求的结果可以写缓存，迟到的旧快照不得覆盖新状态。 */
+let bootstrapSeq = 0;
+
 /** 读首屏缓存；没有则返回 null，不发起请求。 */
 export function readBootstrapCache(): Bootstrap | null {
   return bootstrapCache;
 }
 
-/** 取首屏数据：有缓存直接返回，并发调用共用同一个请求，`force` 时重新拉取。 */
+/**
+ * 取首屏数据：有缓存直接返回，非 force 时并发调用共用同一个请求。
+ * `force` 一定重新拉取——不能复用正在进行的请求，否则刚改完状态的刷新会拿回
+ * 改动之前的旧快照（大会话的 bootstrap 慢，这个窗口会明显到能点到）。
+ */
 export function loadBootstrap(bridge: KeeperBridge, options?: { force?: boolean }): Promise<Bootstrap> {
   const force = options?.force === true;
   if (!force && bootstrapCache) return Promise.resolve(bootstrapCache);
-  if (bootstrapInflight) return bootstrapInflight;
-  bootstrapInflight = bridge
+  if (!force && bootstrapInflight) return bootstrapInflight;
+  const seq = ++bootstrapSeq;
+  const request = bridge
     .api('bootstrap', {})
     .then((value) => {
       const boot = value as Bootstrap;
-      bootstrapCache = boot;
-      bootstrapInflight = null;
+      if (seq === bootstrapSeq) {
+        bootstrapCache = boot;
+        bootstrapInflight = null;
+      }
       return boot;
     })
     .catch((error: unknown) => {
-      bootstrapInflight = null;
+      if (seq === bootstrapSeq) bootstrapInflight = null;
       throw error;
     });
-  return bootstrapInflight;
+  bootstrapInflight = request;
+  return request;
 }
