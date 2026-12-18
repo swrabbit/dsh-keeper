@@ -705,9 +705,6 @@ export function createPluginsTab(deps: PluginsTabDeps) {
         React.createElement(
         'div',
         { className: cx('ss-card ss-plugincard', !othersExpanded && otherPlugins.length > 0 && 'ss-plugincard-collapsed') },
-        pendingUpdates.length === 0 && (!filtering || visiblePanels.length + orphanPanels.length > 0)
-          ? React.createElement('div', { className: 'ss-band' })
-          : null,
         !filtering || visiblePanels.length + orphanPanels.length > 0
           ? React.createElement(
               'div',
@@ -851,9 +848,6 @@ export function createPluginsTab(deps: PluginsTabDeps) {
           ? React.createElement(
               React.Fragment,
               { key: 'others' },
-              !filtering || visiblePanels.length + orphanPanels.length > 0
-                ? React.createElement('div', { className: 'ss-band' })
-                : null,
               React.createElement(
                 'button',
                 {
