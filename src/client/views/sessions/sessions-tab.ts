@@ -16,6 +16,7 @@ import {
   MenuCheckIcon,
   RefreshIcon,
   SearchIcon,
+  SparklesIcon,
 } from '../../ui/icons.js';
 
 import type { SessionInfo } from '../../../types/session.js';
@@ -479,6 +480,7 @@ export function SessionsTab(props: SessionsTabDeps) {
             disabled: busy,
             onClick: openAutoClean,
           },
+          React.createElement(SparklesIcon, { size: 15 }),
           t('autoClean'),
           autoCleanBadgeCount > 0
             ? React.createElement(

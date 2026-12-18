@@ -852,6 +852,29 @@ export function JumpIcon(props?: IconProps) {
   );
 }
 
+/** 自动整理：星芒，表示由规则自动处理。 */
+export function SparklesIcon(props?: IconProps) {
+  const size = Number(props?.size) || 15;
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.7,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className: props?.className,
+      'aria-hidden': 'true',
+    },
+    React.createElement('path', { d: 'M9.6 4.6 11.2 9.3 15.9 10.9 11.2 12.5 9.6 17.2 8 12.5 3.3 10.9 8 9.3Z' }),
+    React.createElement('path', { d: 'M18.2 3.4v3.4M16.5 5.1h3.4' }),
+    React.createElement('path', { d: 'M18.6 15.4v2.8M17.2 16.8h2.8' }),
+  );
+}
+
 /** 统计：柱状图。 */
 export function ChartIcon(props?: IconProps) {
   const size = Number(props?.size) || 15;
