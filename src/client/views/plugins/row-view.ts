@@ -738,13 +738,8 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
       // 查不到清单行时不拿 registrant 顶替包名：它可能是注册函数名（如 registerUi），
       // 当成包名展示会误导。注册者单独一栏原样给出，便于排查为什么查不到。
       [t('panelPkgFull'), (item && item.moduleName) || '—'],
-      [t('panelRegistrant'), panel.registrant || '—'],
       [t('panelEntryId'), copyIdNode(panel.id)],
       [t('panelVersion'), (item && item.version) || '—'],
-      [t('panelLatestVersion'), (() => {
-        const update = updateRowOf(item);
-        return update && update.latest ? 'v' + update.latest : '—';
-      })()],
       [t('panelOrigin'), panelOrigin(item, panel.id)],
       [t('panelSource'), (item && (shortSource(item.source) || item.bundle)) || '—'],
       [t('scopeTitle'), scopeDetail(item)],
