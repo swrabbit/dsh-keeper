@@ -115,8 +115,9 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 /* The scroll surface spans the whole panel so its scrollbar sits on the outer
    edge; the header and the tab content keep the centered 1040px reading column. */
 .ss-main .ss-page-main>.ss-head,
-.ss-main .ss-page-main>.ss-tabs,
-.ss-main .ss-page-main>.ss-banner{box-sizing:border-box;width:100%;max-width:1040px;margin-left:auto;margin-right:auto;padding-left:32px;padding-right:32px}
+.ss-main .ss-page-main>.ss-tabs{box-sizing:border-box;width:100%;max-width:1040px;margin-left:auto;margin-right:auto;padding-left:32px;padding-right:32px}
+/* 提示条用外缩而非内缩，让边框盒与列表内容左右对齐 */
+.ss-main .ss-page-main>.ss-banner{box-sizing:border-box;width:calc(100% - 64px);max-width:976px;margin-left:auto;margin-right:auto;padding-left:14px;padding-right:14px}
 .ss-main .ss-page-main>.ss-head{padding-top:26px}
 .ss-tabinner{box-sizing:border-box;width:100%;max-width:1040px;margin:0 auto;padding:0 32px 32px}
 .ss-panelswrap{box-sizing:border-box;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}

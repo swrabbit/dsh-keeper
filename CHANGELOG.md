@@ -2,6 +2,12 @@
 
 DSH 管家（`dsh-omni-keeper`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.6.1] - 2026-12-19
+
+### 修复
+
+- 修复迁移提示条比列表宽、左右对不齐的问题。
+
 ## [0.6.0] - 2026-12-19
 
 ### 新增

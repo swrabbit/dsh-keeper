@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.0) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.0) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.1) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.1) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.0) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.0) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.1) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.1) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.0) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.0) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.1) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.1) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.0) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.0) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.1) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.1) |
 
 </details>
 
@@ -272,47 +272,10 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 ## 更新日志
 
-### 0.6.0 - 2026-12-19
-**新增**
-
-- 插件更名为 DSH Omni Keeper，包名、面板入口与数据目录统一为 `dsh-omni-keeper`。
-- 从 0.5.3 升级时面板会提示一键迁移，设置、备份、回收站与通知历史一起带过去。
-
-**优化**
-
-- 迁移完成后自动移除旧包与旧配置项，侧栏只留一个入口。
-
-**变更**
-
-- 数据目录改为 `~/.dsh/storages/dsh-omni-keeper`，旧目录保留一版作为回退。
-
-### 0.5.2 - 2026-12-19
-**优化**
-
-- 优化归档与取消归档时整页闪烁的问题。
-- 优化会话自动整理按钮，补上与快速跳转等工具按钮一致的图标。
-- 优化插件更新时重复查询版本的问题。
-- 优化插件更新太久时的提示，会建议试着换镜像源。
-
+### 0.6.1 - 2026-12-19
 **修复**
 
-- 修复快速跳转里插件项显示成变量名、认不出是哪个插件的问题。
-- 修复浅色下卡片边框、分隔线和按钮描边太淡的问题，深色不受影响。
-- 修复浅色下管家顶部图标块只有描边、看着像空心框的问题。
-- 修复浅色下会话管理搜索框与插件管理搜索框底色不一致的问题。
-- 修复会话自动整理与快速跳转两个按钮样式不一致的问题。
-- 修复插件列表的【全部】等筛选标签带底色、与【未声明】不一致的问题。
-- 修复浅色下导出备份勾选框选中后边框消失、恢复备份的虚线框和分隔线看不见的问题。
-- 修复更新提示横幅缺少左右边线、与上下卡片接不上缝的问题。
-- 修复卸载按钮四角有毛刺、禁用态与可用态难区分的问题。
-- 修复插件详情卡在深色下尖角露亮边、浅色下底色发灰且多出一条上边框的问题。
-- 修复归档或取消归档失败时点了没反应、也不给提示的问题。
-- 修复归档后立刻取消归档，列表被旧快照改回「已归档」的问题。
-- 修复插件更新完成后「等待生效」标签被拉满整行的问题。
-
-**变更**
-
-- Node 引擎要求提到 `>=24`，与 CI 和测试脚本使用的版本对齐。
+- 修复迁移提示条比列表宽、左右对不齐的问题。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 
