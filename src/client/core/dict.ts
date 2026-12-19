@@ -666,7 +666,8 @@ export const DICT = {
     migrationLater: '稍后',
     migrationRunning: '正在迁移：{step}',
     migrationDone: '迁移完成，重启 DSH 后使用新版本。',
-    migrationFailed: '迁移失败：{message}',
+    migrationFailed:
+      '迁移失败：{message} 如果新版本刚刚发布，DSH 会拦截 24 小时内发布的新版本，请隔天再试。',
     migrationRetry: '重试',
     migrationStepCopy: '复制数据',
     migrationStepInstall: '安装新版本',
@@ -1410,7 +1411,8 @@ export const DICT = {
     migrationLater: 'Later',
     migrationRunning: 'Migrating: {step}',
     migrationDone: 'Migration finished. Restart DSH to use the new version.',
-    migrationFailed: 'Migration failed: {message}',
+    migrationFailed:
+      'Migration failed: {message} If the new version was just published, DSH blocks releases younger than 24 hours, so retry tomorrow.',
     migrationRetry: 'Retry',
     migrationStepCopy: 'Copying data',
     migrationStepInstall: 'Installing',

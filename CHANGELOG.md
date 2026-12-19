@@ -2,6 +2,16 @@
 
 DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.5.4] - 2026-12-19
+
+### 优化
+
+- 优化迁移失败的提示，说明新版本刚发布时会被 DSH 拦下，可以隔天再试。
+
+### 修复
+
+- 修复迁移提示条比列表宽、左右对不齐的问题。
+
 ## [0.5.3] - 2026-12-19
 
 ### 新增

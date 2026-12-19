@@ -17,10 +17,13 @@ import { NS } from '../shared/constants.js';
 
 /** 迁移完成标记，写在旧数据目录内；存在即视为已迁移。 */
 const MARKER = '.migrated-to-omni';
+
 /** 新包名：不带版本号，由 npm 解析到 latest。 */
 const TARGET_BUNDLE = 'dsh-omni-keeper';
+
 /** 新包的数据目录名。 */
 const TARGET_NS = 'dsh-omni-keeper';
+
 /** 回收站元文件：复制时从旧名改成新名。 */
 const LEGACY_TRASH_META = '.dsh-keeper-trash.json';
 const TARGET_TRASH_META = '.dsh-omni-keeper-trash.json';
@@ -41,8 +44,10 @@ export interface MigrationProgress {
 
 /** 进程内进度表；宿主重启后清空，但标记文件仍在，界面读到 done。 */
 const progress = new Map<string, MigrationProgress>();
+
 /** 最近一次请求的 id：页面刷新后没有 requestId 时用它继续轮询。 */
 let lastRequestId = '';
+
 /** 同一时刻只允许一次迁移。 */
 let running = false;
 
