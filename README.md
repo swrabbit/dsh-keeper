@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.2) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.6.3) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.6.3) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.2) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.6.3) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.6.3) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.2) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.6.3) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.6.3) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.2) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.6.3) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.6.3) |
 
 </details>
 
@@ -244,17 +244,6 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 需要彻底清理插件数据时，删除 `~/.dsh/storages/dsh-omni-keeper/` 目录，并清除本机 `dsh-omni-keeper:` 开头的 `localStorage`；回收站里的会话会一并丢失。
 
-从更早的版本升级时，首次加载会把旧数据目录、回收站元数据和界面偏好迁移过来，旧目录保留一版作为回退。
-
-### 从 `dsh-keeper-plugin` 升级
-
-插件已更名为 **DSH Omni Keeper**，包名、面板入口与数据目录都换成 `dsh-omni-keeper`。老用户按下面两步走，设置、回收站、备份与通知历史都会保留：
-
-1. 在插件页把「DSH 管家」更新到 `0.5.3`，面板顶部会出现迁移提示，点「开始迁移」。
-2. 迁移完成后重启一次 DSH，旧包会被卸掉，只剩 `dsh-omni-keeper` 一个入口。
-
-迁移会把 `storages/dsh-keeper` 整目录复制到 `storages/dsh-omni-keeper`，旧目录原样保留作为回退。插件处于禁用状态时不会触发迁移，需要先启用。
-
 ## 兼容性
 
 - 开发和主要验证环境：**DSH Desktop 0.3.0-rc.3（Windows）**；上一个主要验证版本是 0.2.2-rc 系列。
@@ -269,19 +258,37 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 - **通知历史只保存在本机**：记录存于 `localStorage`（默认保留 30 天、最多 500 条，可在通知管理页调整或关闭），清理站点数据会一并清除。
 - **快捷键可能被宿主占用**：快速跳转默认 `Ctrl+Alt+K`（macOS `⌘+Option+K`）；Web 端该组合被占用时会自动改用 `Ctrl+Alt+J`，也可在设置页的「快捷键」行直接录制新键位。工具栏按钮不受影响。
 - **插件兼容徽标只针对本插件**：插件页的「兼容性」基于 DSH 管家的 `engines.dsh` 判断；其他插件未声明 `engines` 时显示「未声明」或「未知」，仅表示无法判断，不代表不能运行。
+- **插件已更名**：原名 `dsh-keeper-plugin`，现已更名为 `dsh-omni-keeper`（中文名仍为「DSH 管家」），请及时迁移到最新版本，旧版本后续不再维护。
 
 ## 更新日志
 
-### 未发布
+### 0.6.3 - 2026-12-19
+**新增**
+
+- 新增面板顶部的「备份与恢复」入口，查看上次备份、导出和恢复都在这一个弹窗里。
+- 新增恢复前的预览步骤，先看清备份里有什么再决定恢复哪几项。
+
 **优化**
 
-- 优化插件面板详情字段显示，提升使用体验。
+- 优化插件面板详情的字段显示。
+- 优化备份弹窗排版，状态、时间和打开文件夹收进同一行，按钮移到右侧。
+- 优化备份说明里的格式标记，与描述同段显示，左边缘和上方文字对齐。
+- 优化导出备份的路径显示，按目录换行，文件名不再断开。
+- 优化恢复弹窗高度，长内容在窗内滚动，底部按钮始终可见。
+- 优化恢复流程，点「开始恢复」后自动滚到进度卡片。
+- 优化「从备份恢复」两个步骤的标题，彼此区分开。
+- 优化恢复弹窗的关闭按钮，与标题同高。
+- 优化「快速跳转」和「会话自动整理」按钮，图标与文字重新居中。
 
-### 0.6.2 - 2026-12-19
 **修复**
 
-- 修复迁移完成后旧包没被真正卸载、侧栏出现两个「DSH 管家」入口的问题。
-- 修复迁移残留的三个一次性标记文件与旧数据目录长期留在磁盘上的问题。
+- 修复打开面板时闪一下「还没做过备份」的问题。
+- 修复插件管理里「DSH 管家」自己的禁用按钮，现已置灰。
+- 修复小窗口下「从备份恢复」底部按钮被挤出弹窗的问题。
+
+**变更**
+
+- 备份与恢复弹窗改为平铺布局，去掉了里层卡片。
 
 更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 

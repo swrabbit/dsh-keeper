@@ -154,8 +154,9 @@ body[data-ds-dark-theme]{--ss-line:var(--dsw-alias-border-l1);--ss-line-w:1px;--
 .ss-sessionactions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
 .ss-sessionactions .ss-btn{gap:6px}
 .ss-btn.ss-iconbtn{width:32px;padding:0}
-.ss-btn.ss-icontextbtn{display:inline-flex;align-items:center;gap:6px}
-.ss-btn.ss-icontextbtn svg{flex:none}
+.ss-btn.ss-icontextbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* 图标 svg 框内左右各有约 2px 空气，直接居中会让图标看起来偏右，往左吃 2px 做光学对齐。 */
+.ss-btn.ss-icontextbtn svg{flex:none;margin-left:-2px}
 .ss-sessionfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .ss-sessionfilters .ss-scopefilter{margin:0;flex:0 1 auto}
 .ss-sessionfilters .ss-sessionssummary{margin:0 0 0 auto;min-height:0}
@@ -410,6 +411,10 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 .ss-confirmsizesize{margin-left:auto;flex:none;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .ss-modalfoot{display:flex;justify-content:flex-end;gap:8px}
 .ss-modal.ss-exportmodal{width:min(520px,calc(100vw - 48px))}
+.ss-modal.ss-bkwin{width:min(480px,calc(100vw - 48px));max-width:none;padding:0;display:flex;flex-direction:column;height:auto;max-height:min(88vh,760px)}
+.ss-bkwin .ss-bkbody{padding:0 22px 20px;display:block;flex:none;min-height:0}
+/* 弹窗内的卡片：不铺底、不描边（弹窗本身就是容器），内容按「状态 → 分隔线 → 说明 → 按钮」走。 */
+.ss-bkwin .ss-bkcardmeta{margin-left:0}
 .ss-dialoghint{margin:-6px 0 14px;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.55}
 .ss-formatlist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .ss-formatrow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--ss-surface);color:var(--dsw-alias-label-primary);font-family:inherit;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease}
@@ -869,6 +874,7 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-kbdbtn:focus-visible{outline:none;border-color:var(--dsw-alias-state-business-primary);box-shadow:none}
 /* backup & restore */
 .ss-backupcard{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:var(--ss-line-w) solid var(--ss-line);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
+.ss-backupcard.flat{display:block;padding:0;border:0;border-radius:0;background:transparent;flex:none}
 .ss-field:has(+ .ss-backupcard){border-bottom:none}
 .ss-backupcard h4{margin:0;font-size:13px;font-weight:600}
 .ss-bkcardhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -877,6 +883,11 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-bkbar{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.5}
 .ss-bkbar.warn{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 38%,transparent);color:var(--dsw-alias-state-warn-label,var(--dsw-alias-state-warn-primary))}
 .ss-bkbar.ok{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent);color:var(--dsw-alias-label-secondary)}
+.ss-bkbar.pending{min-height:38px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);border:1px solid transparent}
+.ss-bkbar.pending .ss-bkdotline{background:color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent)}
+.ss-bkskel{height:8px;border-radius:4px;flex:none;background:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent)}
+.ss-bkskel.w1{width:min(180px,45%)}
+.ss-bkskel.w2{width:60px;margin-left:auto}
 .ss-bkbar .ss-bkdotline{width:6px;height:6px;border-radius:50%;flex:none;background:var(--dsw-alias-state-warn-primary)}
 .ss-bkbar.ok .ss-bkdotline{background:var(--dsw-alias-state-success-primary)}
 .ss-bkbar .ss-link{margin-left:auto;flex:none;color:inherit}
@@ -884,9 +895,37 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-bkbar.warn .ss-link{color:inherit}
 .ss-bkhint{font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary)}
 .ss-bkactions{display:flex;gap:8px;flex-wrap:wrap}
+.ss-bkactions.right{justify-content:flex-end}
+/* 弹窗内的状态区：标签一行，圆点 + 时间 + 右侧链接同一水平线。 */
+.ss-bkstate-label{font-size:11px;letter-spacing:.2px;color:var(--dsw-alias-label-tertiary)}
+.ss-bkstate-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+.ss-bkstate-main{font-size:13px;line-height:1.5;color:var(--dsw-alias-label-primary);min-width:0}
+.ss-bkstate-row .ss-link{margin-left:auto;flex:none;font-size:12px}
+.ss-bkdot{width:6px;height:6px;border-radius:50%;flex:none}
+.ss-bkdot.ok{background:var(--dsw-alias-state-success-primary)}
+.ss-bkdot.warn{background:var(--dsw-alias-state-warn-primary)}
+.ss-bkdot.pending{background:color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent)}
+.ss-bkrule{height:var(--ss-line-w, 1px);background:var(--ss-line);margin:16px 0;border:0}
+.ss-backupcard.flat .ss-bkhint{margin:0}
+.ss-bkchip.inline{height:17px;margin:0 3px;font-size:10.5px}
+/* 格式说明整块不可拆：要么留在描述末尾，要么整块换行，避免「容。」这类孤字。 */
+/* 换行到新行时，chip 左边缘需与上方描述文字的左边缘对齐，所以不能留左侧外边距。 */
+.ss-bkbmk{display:inline-block;white-space:nowrap;margin-left:0;vertical-align:middle}
+.ss-backupcard.flat .ss-bkbmk .ss-bkchip{margin-left:0}
+.ss-backupcard.flat .ss-bkactions{margin-top:18px}
 .ss-bknote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
-.ss-bkmodal{width:min(680px,calc(100vw - 32px));max-height:88vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.4)}
-.ss-bkhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 10px}
+.ss-bkmodal{width:min(640px,calc(100vw - 32px));max-height:88vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+/* 恢复面板：高度锁定到窗口内，长内容在主体里滚动，底部按钮始终留在可视区。 */
+.ss-bkmodal.ss-bkmodal-scroll{height:min(88vh,760px);overflow:hidden}
+.ss-bkmodal.ss-bkmodal-scroll .ss-bkbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.ss-bkmodal.ss-bkmodal-scroll .ss-bkhead,.ss-bkmodal.ss-bkmodal-scroll .ss-bkfoot{flex:none}
+/* 选文件 / 导出面板：内容不多，弹窗按内容高收紧，不要被正文的 flex:1 撑高。 */
+.ss-bkmodal.ss-bkmodal-fit .ss-bkbody{flex:0 0 auto;overflow:visible}
+.ss-bkmodal.ss-bkmodal-fit .ss-bkhead,.ss-bkmodal.ss-bkmodal-fit .ss-bkfoot{flex:none}
+.ss-bkhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 14px}
+/* 备份弹窗头部有两行（标题 + 副标题），关闭按钮按首行对齐，与标题同一水平线 */
+.ss-bkmodal .ss-bkhead{align-items:flex-start}
+.ss-bkmodal .ss-bkhead .ss-bkclose{margin-top:-2px}
 .ss-bkhead h3{margin:0;font-size:15px;font-weight:600}
 .ss-bkhead p{margin:4px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.7}
 .ss-bkclose{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;font-size:16px;line-height:1;padding:0;border-radius:6px;flex:none}
@@ -996,7 +1035,10 @@ body:not([data-ds-dark-theme]) .ss-detail{--ss-detail-bg:color-mix(in srgb,var(-
 .ss-bkfiletype{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.6;font-family:ui-monospace,Consolas,monospace}
 .ss-bkpathactions{margin-left:auto;display:flex;gap:6px}
 .ss-bkpathactions .ss-btn{height:22px;padding:0 7px;font-size:11px;border-radius:6px}
-.ss-bkpathvalue{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.7;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+/* 路径只在分隔符后换行（由渲染时插入的可断点决定），文件名整段不许断：
+   目录多长都只会往下多占行，`.tar.gz` 不会被劈成两半。 */
+.ss-bkpathvalue{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.7;word-break:normal;overflow-wrap:break-word;font-family:ui-monospace,Consolas,monospace}
+.ss-bkpathfile{white-space:nowrap}
 .ss-link{color:var(--dsw-alias-state-business-primary);cursor:pointer;font-size:11.5px}
 
 /* dark only: keep the hover surfaces the plugin shipped before the light-mode pass */

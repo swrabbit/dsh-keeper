@@ -853,9 +853,16 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
     return { key: 'tagLoading', tone: 'loading', title: t('tagLoadingHint') };
   };
 
-  const isSelfEntry = (item: PluginInventoryItem | null | undefined): boolean => Boolean(
-    item && typeof item.entryId === 'string' && isOwnEntryId(item.entryId),
-  );
+  /**
+   * 自保护判定：Loader 的入口 id 形态不稳定（可能是复合 id），
+   * 所以除了按入口 id 判断，也认清单里的包名——两者任一命中即视为「管家自己」。
+   */
+  const isSelfEntry = (item: PluginInventoryItem | null | undefined): boolean =>
+    Boolean(
+      item &&
+        ((typeof item.entryId === 'string' && isOwnEntryId(item.entryId)) ||
+          (typeof item.bundle === 'string' && SELF_BUNDLES.has(item.bundle))),
+    );
 
   const canTogglePlugin = (item: PluginInventoryItem | null | undefined): boolean =>
     Boolean(item && item.entryId && !item.readOnlyReason && !isSelfEntry(item));

@@ -11,7 +11,7 @@ import { CloseIcon, EraserIcon, ExportFileIcon, EyeIcon, FolderIcon, KeyboardIco
 import { Switch, Toast } from '../ui/primitives.js';
 import { PANEL_ID } from '../../shared/constants.js';
 import { formatShortcutKeys, shortcutBindingFromEvent } from '../core/shortcut.js';
-import { BackupDialog } from './backup.js';
+import { BackupCard } from './backup-card.js';
 import type { Bootstrap } from '../../types/api-types.js';
 import type { TrashEntry } from '../../types/session.js';
 
@@ -58,25 +58,6 @@ export function SettingsPage(props: SettingsPageProps) {
   const [confirm, setConfirm] = React.useState(null);
   const [settingsDraft, setSettingsDraft] = React.useState(null);
   const [trashDraft, setTrashDraft] = React.useState(null);
-  const [backupInfo, setBackupInfo] = React.useState(null);
-  const [backupOpen, setBackupOpen] = React.useState(null);
-  const [backupTick, setBackupTick] = React.useState(0);
-
-  React.useEffect(() => {
-    let alive = true;
-    const timer = setTimeout(async () => {
-      try {
-        const value = await bridge.api('backupPreview', {});
-        if (alive) setBackupInfo(value);
-      } catch {
-        /* 备份预览可选 */
-      }
-    }, 80);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [backupTick]);
 
   React.useEffect(() => {
     let alive = true;
@@ -121,7 +102,7 @@ export function SettingsPage(props: SettingsPageProps) {
   const rowPreviewPref = settings.rowPreview ?? { enabled: true, delay: 400 };
   const hidden = new Set(boot?.state?.hiddenPanels ?? []);
   const paths = boot?.paths ?? {};
-  const version = boot?.version ?? '0.6.2';
+  const version = boot?.version ?? '0.6.3';
   const trash = Array.isArray(trashDraft) ? trashDraft : (Array.isArray(boot?.trash) ? boot.trash : []);
   const trashCount = trash.length;
 
@@ -602,58 +583,18 @@ export function SettingsPage(props: SettingsPageProps) {
                 t('openDataDir'),
               ),
             ),
-            React.createElement(
-              'div',
-              { className: 'ss-backupcard' },
-              React.createElement(
-                'div',
-                { className: 'ss-bkcardhead' },
-                React.createElement('h4', null, t('backupTitle')),
-                React.createElement(
-                  'div',
-                  { className: 'ss-bkcardmeta' },
-                  React.createElement('span', { className: 'ss-bkchip' }, '.tar.gz'),
-                  React.createElement('span', null, t('backupCardMeta')),
-                ),
-              ),
-              React.createElement('div', { className: 'ss-bkhint' }, t('backupHint')),
-              React.createElement(
-                'div',
-                { className: 'ss-bkactions' },
-                React.createElement('button', { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: () => setBackupOpen('export') }, t('backupExportButton')),
-                React.createElement('button', { type: 'button', className: 'ss-btn', disabled: busy, onClick: () => setBackupOpen('restore') }, t('backupRestore')),
-              ),
-              backupInfo?.lastBackup
-                ? React.createElement(
-                    'div',
-                    { className: 'ss-bkbar ok' },
-                    React.createElement('span', { className: 'ss-bkdotline' }),
-                    React.createElement('span', null, t('backupLast').replace('{time}', new Date(backupInfo.lastBackup.mtime).toLocaleString()).replace('{size}', fmtBytes(backupInfo.lastBackup.size))),
-                    React.createElement('span', { className: 'ss-link', onClick: () => {
-                      const dir = backupInfo?.backupDir || (paths.dataDir ? paths.dataDir + '\\backups' : '');
-                      if (!dir) return;
-                      bridge.api('openWorkspacePath', { path: dir }).catch(() => {});
-                    } }, t('backupOpenFolder')),
-                  )
-                : React.createElement(
-                    'div',
-                    { className: 'ss-bkbar warn' },
-                    React.createElement('span', { className: 'ss-bkdotline' }),
-                    React.createElement('span', null, t('backupNever')),
-                    React.createElement('span', { className: 'ss-link', onClick: () => setBackupOpen('export') }, t('backupExportNow')),
-                  ),
-              backupOpen ? React.createElement(BackupDialog, {
-                t, bridge, pickDirectory, mode: backupOpen, preview: backupInfo,
-                fallbackDir: paths.dataDir ? paths.dataDir + '\\backups' : '',
-                onClose: () => setBackupOpen(null),
-                onChanged: () => {
-                  setBackupTick((value: number) => value + 1);
-                  setSettingsDraft(null);
-                  setTrashDraft(null);
-                  bridge.api('bootstrap', {}).then((value: unknown) => setBoot(value)).catch(() => {});
-                },
-              }) : null,
-            ),
+            React.createElement(BackupCard, {
+              t,
+              bridge,
+              pickDirectory,
+              paths,
+              busy,
+              onChanged: () => {
+                setSettingsDraft(null);
+                setTrashDraft(null);
+                bridge.api('bootstrap', {}).then((value: unknown) => setBoot(value)).catch(() => {});
+              },
+            }),
             field(
               iconLabel(React.createElement(TrashIcon), t('tabTrash')),
               trashCount > 0 ? t('trashHint') : t('emptyTrashDisabled'),

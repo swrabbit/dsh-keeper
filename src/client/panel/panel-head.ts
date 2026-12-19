@@ -5,8 +5,9 @@
  */
 import { React } from '../core/react.js';
 import { cx } from '../core/format.js';
-import { GearIcon } from '../ui/icons.js';
+import { BackupIcon, GearIcon } from '../ui/icons.js';
 import { Logo } from '../ui/skeleton.js';
+import { Tip } from '../ui/tip.js';
 
 /** 头部标签：id、文案与角标。 */
 export interface PanelHeadTab {
@@ -20,6 +21,7 @@ export interface PanelHeadProps {
   runningCount: number;
   busy: boolean;
   openSettings: () => void;
+  openBackup: () => void;
   hidden: Set<string>;
   panelId: string;
   saveHidden: (next: Set<string>) => void;
@@ -37,6 +39,7 @@ export function PanelHead(props: PanelHeadProps) {
     runningCount,
     busy,
     openSettings,
+    openBackup,
     hidden,
     panelId,
     saveHidden,
@@ -72,6 +75,20 @@ export function PanelHead(props: PanelHeadProps) {
           { className: 'ss-actions' },
           runningCount > 0 ? React.createElement('span', { className: 'ss-badge running' }, `${t('running')} ${runningCount}`) : null,
           busy ? React.createElement('span', { className: 'ss-badge' }, t('busy')) : null,
+        ),
+        React.createElement(
+          Tip,
+          { text: t('backupTitle'), side: 'bottom' },
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'ss-iconbtn',
+              'aria-label': t('backupTitle'),
+              onClick: openBackup,
+            },
+            React.createElement(BackupIcon, { size: 16 }),
+          ),
         ),
         React.createElement(
           'button',

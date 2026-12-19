@@ -269,3 +269,13 @@ export function loadPluginUpdatePlan() {
   ].join('\n');
   return new Function(`${code}\nreturn { compareVersionStrings, latestCompatibleVersion };`)();
 }
+
+export function loadSelfEntryGuard() {
+  /* 自保护判定：客户端禁用按钮与宿主写接口共用这一个函数，冒号派生漏判会导致能把自己禁用。 */
+  const code = [
+    extractConst(hostSrc, 'SELF_IDS'),
+    extractConst(hostSrc, 'SELF_BUNDLES'),
+    extractFunction(hostSrc, 'isOwnEntryId'),
+  ].join('\n');
+  return new Function(`${code}\nreturn isOwnEntryId;`)();
+}

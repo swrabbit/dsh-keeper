@@ -40,6 +40,8 @@ export interface TipProps {
   followPointer?: boolean;
   bubbleClass?: string;
   bubbleContent?: unknown;
+  /** 强制气泡朝向；顶部的工具条按钮传 `bottom`，避免气泡顶到窗口标题区。 */
+  side?: 'top' | 'bottom';
 }
 
 /** Tip 只读「当前目标」与指针坐标，DOM 的 MouseEvent / FocusEvent 都满足。 */
@@ -49,10 +51,11 @@ interface TipEventLike {
   clientY?: number;
 }
 
-/** 按锚点矩形定位：默认贴上方，顶部放不下翻到下方，左右夹在视口内。 */
+/** 按锚点矩形定位：默认贴上方，顶部放不下翻到下方，左右夹在视口内；`forceSide` 可强制朝向。 */
 export function computeTipLayout(
   anchorRect: TipAnchorRect | null | undefined,
   bubble: TipBubble | null | undefined,
+  forceSide?: 'top' | 'bottom',
 ): TipLayout {
   const width = (bubble && bubble.offsetWidth) || 0;
   const height = (bubble && bubble.offsetHeight) || 0;
@@ -61,11 +64,11 @@ export function computeTipLayout(
   const anchorX = anchorRect ? anchorRect.left + anchorRect.width / 2 : 0;
   let left = anchorX - width / 2;
   left = Math.max(8, Math.min(left, Math.max(8, viewportWidth - width - 8)));
-  let side: 'top' | 'bottom' = 'top';
+  let side: 'top' | 'bottom' = forceSide === 'bottom' ? 'bottom' : 'top';
   let top = anchorRect ? anchorRect.top - height - TIP_GAP : 0;
-  if (top < 8) {
+  if (side === 'bottom' || top < 8) {
     side = 'bottom';
-    top = anchorRect ? anchorRect.bottom + 10 : 0;
+    top = anchorRect ? anchorRect.bottom + TIP_GAP : 0;
   }
   top = Math.max(8, Math.min(top, Math.max(8, viewportHeight - height - 8)));
   return { left: Math.round(left), top: Math.round(top), side };
@@ -170,7 +173,7 @@ export function Tip(props?: TipProps) {
       return undefined;
     }
     if (!anchor || typeof anchor.getBoundingClientRect !== 'function') return undefined;
-    setLayout(computeTipLayout(anchor.getBoundingClientRect(), bubble));
+    setLayout(computeTipLayout(anchor.getBoundingClientRect(), bubble, props && props.side));
     return undefined;
   }, [open, text, props]);
 

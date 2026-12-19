@@ -62,7 +62,8 @@ import type { TrashEntry } from '../../types/session.js';
 import type { UpdateCacheValue } from '../state/prefs.js';
 import type { ActionNoteTone } from '../ui/action-notes.js';
 import { React } from '../core/react.js';
-import { BanIcon } from '../ui/icons.js';
+import { BanIcon, CloseIcon } from '../ui/icons.js';
+import { BackupCard } from '../views/backup-card.js';
 import { scheduleRowPreview, moveRowPreview, hideRowPreview } from '../views/sessions/session-row-preview.js';
 import { PanelGlyph } from './sidebar-launcher.js';
 
@@ -77,11 +78,12 @@ export interface MainPanelProps {
   t: (key: string) => string;
   bridge: any;
   getSessions?: (() => any) | null;
+  pickDirectory?: (() => Promise<unknown>) | null;
 }
 
 /** 管家面板外壳：持全部状态，装配头部、标签调度与各子视图；具体逻辑都在 panel/ 与 views/ 里。 */
 export function MainPanel(props: MainPanelProps) {
-  const { t, bridge, getSessions } = props;
+  const { t, bridge, getSessions, pickDirectory } = props;
   // 面板壳层共享状态收在 keeper-store：首帧先画上次的快照（stale-while-revalidate），
   // 因为 bootstrap 会在宿主首轮调用时解码全部会话日志。
   const {
@@ -1021,6 +1023,35 @@ export function MainPanel(props: MainPanelProps) {
 
   const tabs = buildTabs({ t, sessions, trash, notifyLog, notifyUnreadCount });
 
+  // 顶部「备份与恢复」按钮：弹窗里直接复用设置页那张卡片，不复制一份 UI。
+  const paths = (boot?.paths ?? {}) as { dataDir?: string };
+  const [backupOpen, setBackupOpen] = React.useState(false);
+  // 弹窗关掉后保留上一份备份预览：再次打开直接显示上次结果，不重走空态。
+  const backupPreviewRef = React.useRef(null);
+  // 面板加载完就先取一次预览，让第一次打开弹窗也能直接显示上次备份。
+  const backupPrefetchRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!boot || backupPrefetchRef.current) return;
+    backupPrefetchRef.current = true;
+    bridge
+      .api('backupPreview', {})
+      .then((value: unknown) => {
+        backupPreviewRef.current = value;
+      })
+      .catch(() => {});
+  }, [boot]);
+  React.useEffect(() => {
+    if (!backupOpen) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setBackupOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [backupOpen]);
+
   if (loadError && !boot) {
     return React.createElement(
       'div',
@@ -1045,6 +1076,7 @@ export function MainPanel(props: MainPanelProps) {
         runningCount,
         busy,
         openSettings,
+        openBackup: () => setBackupOpen(true),
         hidden,
         panelId: PANEL_ID,
         saveHidden,
@@ -1179,6 +1211,56 @@ export function MainPanel(props: MainPanelProps) {
                 ),
           ),
     ),
+    backupOpen
+      ? React.createElement(
+          'div',
+          {
+            className: 'ss-overlay',
+            role: 'presentation',
+            onMouseDown: (event: { target: unknown; currentTarget: unknown }) => {
+              if (event.target === event.currentTarget) setBackupOpen(false);
+            },
+          },
+          React.createElement(
+            'div',
+            { className: 'ss-modal ss-bkwin', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('backupTitle') },
+            React.createElement(
+              'div',
+              { className: 'ss-bkhead' },
+              React.createElement('h3', null, t('backupTitle')),
+              React.createElement(
+                'button',
+                { type: 'button', className: 'ss-bkclose', 'aria-label': t('close'), onClick: () => setBackupOpen(false) },
+                React.createElement(CloseIcon, { size: 12 }),
+              ),
+            ),
+            React.createElement(
+              'div',
+              { className: 'ss-bkbody' },
+              React.createElement(BackupCard, {
+                t,
+                bridge,
+                pickDirectory,
+                paths,
+                busy,
+                showTitle: false,
+                flat: true,
+                initialInfo: backupPreviewRef.current,
+                onInfo: (value: unknown) => {
+                  backupPreviewRef.current = value;
+                },
+                onChanged: () => {
+                  setTick((value: number) => value + 1);
+                  bridge
+                    .api('bootstrap', {})
+                    .then((value: unknown) => setBoot(value))
+                    .catch(() => {});
+                },
+              }),
+            ),
+          ),
+        )
+      : null,
     React.createElement(PanelDialogs, {
       t,
       confirm,

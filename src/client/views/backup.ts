@@ -131,6 +131,8 @@ export function BackupDialog(props: BackupDialogProps) {
   const fileInputRef = React.useRef(null);
   const [installCopied, setInstallCopied] = React.useState(false);
   const installCopiedRef = React.useRef(null);
+  const previewBodyRef = React.useRef(null);
+  const progressRef = React.useRef(null);
   const closeDelete = () => { setDeleteTarget(null); setDeleteAnchor(null); setDeletePos(null); };
   const [backupName] = React.useState(() => backupFileNameNow());
   const [pathError, setPathError] = React.useState('');
@@ -414,6 +416,24 @@ export function BackupDialog(props: BackupDialogProps) {
   };
 
   const h = React.createElement;
+
+  /** 路径按分隔符拆开渲染，只在分隔符后留可断点；文件名整段不断，任何目录长度都不会被劈开。 */
+  const pathValueNodes = (dir: string, name: string) => {
+    const nodes: unknown[] = [];
+    const clean = dir.replace(/[\\/]+$/, '');
+    if (clean) {
+      clean.split(/([\\/])/).forEach((part: string, index: number) => {
+        if (!part) return;
+        nodes.push(h(React.Fragment, { key: 'p' + index }, part));
+        if (/^[\\/]$/.test(part)) nodes.push(h('wbr', { key: 'w' + index }));
+      });
+      // 目录末尾的分隔符在去尾时被削掉了，补回来并留一个断点。
+      nodes.push(h(React.Fragment, { key: 'sep' }, '\\'));
+      nodes.push(h('wbr', { key: 'wfile' }));
+    }
+    nodes.push(h('span', { key: 'file', className: 'ss-bkpathfile' }, name));
+    return nodes;
+  };
   const closeBtn = h('button', { type: 'button', className: 'ss-bkclose', 'aria-label': t('backupClose'), onClick: () => { if (!busy) onClose(); } },
     h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' },
       h('path', { d: 'M3 3l6 6M9 3l-6 6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' })));
@@ -441,6 +461,15 @@ export function BackupDialog(props: BackupDialogProps) {
     h('span', { className: 'smeta' }, meta || ''));
 
   const restoreStarted = Boolean(stages);
+  // 点「开始恢复」后进度卡片才挂载，把它滚进视野，省得用户自己往下翻。
+  React.useEffect(() => {
+    if (!restoreStarted) return;
+    const body = previewBodyRef.current;
+    const card = progressRef.current;
+    if (!body || !card) return;
+    const offset = card.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    body.scrollTop = Math.max(0, offset - 16);
+  }, [restoreStarted]);
   const failedPluginCount = Object.values(pluginStates as Record<string, PluginInstallState>).filter((value) => value.status === 'err').length;
   const keepText = (item: BackupPluginRow) => (item.currentVersion ? t('backupKeep').replace('{v}', item.currentVersion) : t('backupKept'));
   const pluginStatusOf = (item: BackupPluginRow) => {
@@ -510,7 +539,7 @@ export function BackupDialog(props: BackupDialogProps) {
           h('span', { className: 'ss-bkpathactions' },
             h('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => setSaveDir(defaultDir) }, t('backupRestoreDefault')),
             h('button', { type: 'button', className: 'ss-btn tiny', disabled: busy, onClick: () => { if (!busy) void chooseDir(); } }, t('backupChange')))),
-        h('div', { className: 'ss-bkpathvalue' }, effectiveDir ? `${effectiveDir.replace(/[\\/]+$/, '')}\\${backupName}` : backupName)),
+        h('div', { className: 'ss-bkpathvalue' }, pathValueNodes(effectiveDir, backupName))),
       pathError ? h('div', { className: 'ss-bkwarn' }, pathError) : null,
       error ? h('div', { className: 'ss-bkwarn' }, error) : null),
     h('div', { className: 'ss-bkfoot' },
@@ -519,7 +548,7 @@ export function BackupDialog(props: BackupDialogProps) {
 
   const listPanel = h(React.Fragment, null,
     h('input', { ref: fileInputRef, type: 'file', accept: '.tar.gz,.tgz,application/gzip', style: { display: 'none' }, onChange: onFilePicked }),
-    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitle')), h('p', null, t('backupRestoreIntro'))), closeBtn),
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitlePick')), h('p', null, t('backupRestoreIntro'))), closeBtn),
     h('div', { className: 'ss-bkbody' },
       h('div', { className: 'ss-bkselectcard' },
         h('div', { className: 'ss-bkgroup' }, t('backupSelect')),
@@ -538,8 +567,8 @@ export function BackupDialog(props: BackupDialogProps) {
       h('button', { type: 'button', className: 'ss-btn primary', disabled: busy || !selected, onClick: () => { if (selected) void pick(selected); } }, t('backupOk'))));
 
   const previewPanel = h(React.Fragment, null,
-    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitle')), h('p', null, t('backupRestoreIntro'))), closeBtn),
-    h('div', { className: 'ss-bkbody' },
+    h('div', { className: 'ss-bkhead' }, h('div', null, h('h3', null, t('backupRestoreTitlePreview')), h('p', null, t('backupRestoreIntro'))), closeBtn),
+    h('div', { className: 'ss-bkbody', ref: previewBodyRef },
       h('dl', { className: 'ss-bkkv' },
         h('dt', null, t('backupFileLabel')), h('dd', { className: 'ss-bkfile' }, h('span', null, info?.name || ''), h('span', { className: 'ss-link', onClick: () => { if (!busy) setPanel('list'); } }, t('backupReselect'))),
         h('dt', null, t('backupInfo')), h('dd', null, fmtBytes(info?.size || 0), ' ', h('span', { className: 'ss-bktag' }, t('backupCheckOk')), ' · ', info?.manifest?.createdAt ? new Date(info.manifest.createdAt).toLocaleString() : ''),
@@ -561,7 +590,7 @@ export function BackupDialog(props: BackupDialogProps) {
           h('span', { className: 'pver' }, item.version || ''),
           h('span', { className: 'pstate' + (item.enabled ? '' : ' off') }, item.enabled ? t('tagEnabled') : t('tagDisabled')),
           h('span', { className: 'pstatus' + pluginStatusClass(item) }, pluginStatusOf(item)))))) : null,
-      restoreStarted ? h('div', { className: 'ss-bkprogress' },
+      restoreStarted ? h('div', { className: 'ss-bkprogress', ref: progressRef },
         h('div', { className: 'ss-bkprogresshead' },
           h('span', null, t('backupProgress')),
           h('span', { className: 'ss-bkprogressmeta' },
@@ -594,5 +623,8 @@ export function BackupDialog(props: BackupDialogProps) {
     h('div', { className: 'ss-bkdeletepopactions' },
       h('button', { ref: deleteCancelRef, type: 'button', className: 'ss-btn', onClick: closeDelete }, t('cancel')),
       h('button', { type: 'button', className: 'ss-btn danger', disabled: deleting, onClick: () => void deleteBackup() }, deleting ? t('loading') : t('backupDelete')))) : null;
-  return h('div', { className: 'ss-overlay', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: 'ss-bkmodal' }, body, deleteBubble));
+  // 仅点「确定」后的详情面板内容超长（备份信息 + 恢复项 + 冲突 + 插件清单），
+  // 需要锁定高度让正文内部滚动、底部按钮留在可视区；选文件与导出面板按内容高自适应。
+  const modalClass = panel === 'export' || panel === 'list' ? 'ss-bkmodal ss-bkmodal-fit' : 'ss-bkmodal ss-bkmodal-scroll';
+  return h('div', { className: 'ss-overlay', onMouseDown: (event: { target: unknown; currentTarget: unknown }) => { if (event.target === event.currentTarget && !busy) onClose(); } }, h('div', { className: modalClass }, body, deleteBubble));
 }

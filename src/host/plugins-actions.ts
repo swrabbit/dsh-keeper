@@ -1,7 +1,7 @@
 /**
  * 宿主侧插件操作：启用/禁用、卸载、补丁节点 override。
  */
-import { inventoryCache, scopeCache } from './plugins-inventory.js';
+import { inventoryCache, readPluginInventory, scopeCache } from './plugins-inventory.js';
 import { enableDisabledPatch, isSelfEntryId, readDisabledPatches } from './patch.js';
 import { asRecord, fail } from './state.js';
 import { SELF_BUNDLES } from '../shared/constants.js';
@@ -44,6 +44,15 @@ export async function setPluginEnabled(ctx: DshHostCtx, payload: unknown): Promi
   const entryId = typeof body.entryId === 'string' ? body.entryId : '';
   if (!entryId) throw fail('BAD_ENTRY_ID', '缺少插件入口 id。');
   if (isSelfEntryId(entryId)) throw fail('PROTECTED', 'DSH 管家自身不能被禁用。');
+  /*
+   * 宿主给的入口 id 可能是复合形态（如 `<bundle>:<entry>` 或带来源前缀），
+   * 只比对字符串会漏判；这里再按清单里该入口所属的包名兜一层。
+   */
+  const inventory = await readPluginInventory(ctx).catch(() => null);
+  const target = (inventory?.items ?? []).find((item) => item.entryId === entryId);
+  if (target && typeof target.bundle === 'string' && SELF_BUNDLES.has(target.bundle)) {
+    throw fail('PROTECTED', 'DSH 管家自身不能被禁用。');
+  }
   const enabled = body.enabled === true;
   const result = asRecord(await manager.setPluginEnabled(entryId, enabled));
   inventoryCache.at = 0;

@@ -16,7 +16,7 @@ export const API_PATH = '/dsh-omni-keeper/api';
 export const API_BASE = `${API_PATH}/`;
 
 /** 插件版本：发版由 `scripts/release.mjs` 按 `package.json` 改写，`test/release.test.js` 断言两者一致。 */
-export const PLUGIN_VERSION = '0.6.2';
+export const PLUGIN_VERSION = '0.6.3';
 
 /** 面板列表里常驻的「更多」入口，以及它下面两行的 id。 */
 export const MORE_PANEL_ID = 'more';
@@ -35,11 +35,16 @@ export const SELF_IDS = ['dsh-omni-keeper', 'dsh-keeper', 'dsh-keeper-plugin'];
 /** 同上，集合形式；`has` 判断精确命中。 */
 export const SELF_BUNDLES = new Set(SELF_IDS);
 
-/** 判断某个条目 id 是否属于本插件：精确包名，或 `<包名>.xxx` / `<包名>/xxx` 这类派生 id。 */
+/**
+ * 判断某个条目 id 是否属于本插件：精确包名，或 `<包名>.xxx` / `<包名>/xxx` / `<包名>:xxx` 这类派生 id。
+ * 冒号分隔是 Loader 给入口生成的形态（`<bundle>:<entry>`），漏掉它会让自保护失效。
+ */
 export function isOwnEntryId(value: unknown): boolean {
   if (typeof value !== 'string') return false;
   if (SELF_BUNDLES.has(value)) return true;
-  return SELF_IDS.some((name) => value.startsWith(`${name}.`) || value.startsWith(`${name}/`));
+  return SELF_IDS.some(
+    (name) => value.startsWith(`${name}.`) || value.startsWith(`${name}/`) || value.startsWith(`${name}:`),
+  );
 }
 /* --------------------------------------------------------------- export */
 

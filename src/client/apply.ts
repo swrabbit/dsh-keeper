@@ -795,7 +795,15 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
           name: 'main',
           key: PANEL_ID,
           locale: NS,
-          inject: () => ({ t, bridge, getSessions: () => ctx.sessions }),
+          inject: () => ({
+            t,
+            bridge,
+            getSessions: () => ctx.sessions,
+            pickDirectory: () =>
+              ctx.uiWorkspace && typeof ctx.uiWorkspace.pickDirectory === 'function'
+                ? ctx.uiWorkspace.pickDirectory()
+                : Promise.reject(new Error('directory picker is unavailable')),
+          }),
         },
         MainPanel,
       ),
