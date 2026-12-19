@@ -25,6 +25,7 @@ import { PanelFooter } from './panel-footer.js';
 import { useNotifyEffects } from './use-notify-effects.js';
 import { usePanelsTick, usePanelWindowEvents, useSettingsPatch, useToastAutoHide } from './use-panel-events.js';
 import { useUiPrefsSync } from './use-ui-prefs.js';
+import { useMigration } from './use-migration.js';
 import { useLiveSync } from './use-live-sync.js';
 import { PanelDialogs } from './panel-overlays.js';
 import { useBackToTop } from './panel-scroll.js';
@@ -246,6 +247,8 @@ export function MainPanel(props: MainPanelProps) {
     searchAbortRef,
     searchSigRef,
   } = useKeeperStore(bridge);
+  // 0.5.3 一次性迁移提示：只有待迁移/进行中/失败时才会出现在头部。
+  const migration = useMigration(bridge);
   const statsBtnRef = React.useRef(null);
   const statsCloseTimerRef = React.useRef(null);
   const drawerTipTimerRef = React.useRef(null);
@@ -1053,6 +1056,7 @@ export function MainPanel(props: MainPanelProps) {
         setTab,
         hideRowPreview,
         resetBackTop,
+        migration,
       }),
       !boot
         ? React.createElement(BootstrapSkeleton)

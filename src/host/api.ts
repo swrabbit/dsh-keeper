@@ -9,6 +9,7 @@ import { debugLine, readNotifications } from './notify-queue.js';
 import { clearNotificationSound, readNotificationSound, saveNotificationSound } from './notify-sound.js';
 import { backupCreate, backupDelete, backupImport, backupInspect, backupPreview, backupRestore, installPluginForRestore, listBackupFiles } from './backup.js';
 import { exportSession } from './export.js';
+import { migrationProgressOf, migrationState, startMigration } from './migrate-to-omni.js';
 import { readProfileOverrides } from './patch.js';
 import { dshHome } from './paths.js';
 import { searchSessions } from './search.js';
@@ -156,6 +157,9 @@ export function createApi(ctx: DshHostCtx) {
     updatePlugin: async (payload: unknown) => updatePlugin(ctx, payload),
     updateProgress: async (payload: unknown) => updateProgressOf(asRecord(payload).requestId),
     pluginRegistry: async (_payload: unknown) => readPluginRegistries(ctx),
+    migrationState: async (_payload: unknown) => migrationState(),
+    startMigration: async (_payload: unknown) => startMigration(ctx),
+    migrationProgress: async (payload: unknown) => migrationProgressOf(asRecord(payload).requestId),
     profileOverrides: async (_payload: unknown) => ({ overrides: readProfileOverrides() }),
     notifications: async (payload: unknown) => readNotifications(ctx, payload),
     debugLog: async (payload: unknown) => {

@@ -169,3 +169,31 @@ export function enableDisabledPatch(patchId: string): boolean {
   }
   return true;
 }
+
+/** 允许写入 patch 的条目 id 形状，挡掉换行与 YAML 特殊字符。 */
+const PATCH_ID_SAFE = /^[A-Za-z0-9._@/-]{1,200}$/;
+
+/**
+ * 追加一条「禁用某个 Loader 入口」的覆盖。
+ * Loader 只在启动时读 patch，所以这条不会立刻停掉当前运行中的插件；
+ * 已有同 id 的禁用记录时直接返回 true，保证重复调用幂等。
+ */
+export function appendDisabledPatch(patchId: string): boolean {
+  if (!PATCH_ID_SAFE.test(patchId)) return false;
+  if (readDisabledPatches().some((row) => row.id === patchId)) return true;
+  let text = '';
+  try {
+    text = fs.readFileSync(profilePatchFile(), 'utf8');
+  } catch {
+    /* 文件不存在时从空内容开始写 */
+  }
+  const head = text.replace(/\s+$/, '');
+  const block = `- id: ${patchId}\n  disabled: true\n`;
+  const next = head ? `${head}\n${block}` : block;
+  try {
+    fs.writeFileSync(profilePatchFile(), next, 'utf8');
+  } catch {
+    return false;
+  }
+  return true;
+}

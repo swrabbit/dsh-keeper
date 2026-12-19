@@ -369,6 +369,7 @@ body[data-ds-dark-theme] .ss-rank-3{color:#ecc94b}
 @media (prefers-reduced-motion: reduce){.ss-skel::after{animation:none}}
 .ss-error{color:var(--dsw-alias-state-error-primary);font-size:12px;padding:12px 0}
 .ss-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--dsw-alias-state-warn-primary);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
+.ss-banner-actions{display:flex;gap:8px;flex-shrink:0}
 /* switch: mirror the host primitive's own colors (border-l3 track, brand track
    when on, label-primary-foreground thumb) so the on/off states stay legible in
    both themes, with a slightly longer, eased slide than the host default */

@@ -14,6 +14,71 @@ export interface PanelHeadTab {
   label?: unknown;
 }
 
+/** 迁移提示的数据与动作：由 `useMigration` 提供。 */
+export interface MigrationNoticeProps {
+  view: { status: string; step: string; error: string } | null;
+  busy: boolean;
+  dismissed: boolean;
+  start: () => void;
+  dismiss: () => void;
+}
+
+/** 迁移步骤到文案键的映射；未知步骤直接显示原始值。 */
+const MIGRATION_STEP_KEY: Record<string, string> = {
+  copy: 'migrationStepCopy',
+  install: 'migrationStepInstall',
+  disable: 'migrationStepDisable',
+  marker: 'migrationStepMarker',
+  restart: 'migrationStepRestart',
+};
+
+/** 顶部迁移提示条：待迁移、迁移中、失败三种状态共用一条。 */
+function MigrationNotice(props: { t: (key: string) => string; migration: MigrationNoticeProps }) {
+  const { t, migration } = props;
+  const { view, busy, dismissed, start, dismiss } = migration;
+  if (!view || dismissed) return null;
+  const stepKey = MIGRATION_STEP_KEY[view.step];
+  const stepLabel = stepKey ? t(stepKey) : view.step;
+  const message =
+    view.status === 'running'
+      ? t('migrationRunning').replace('{step}', stepLabel)
+      : view.status === 'failed'
+        ? t('migrationFailed').replace('{message}', view.error || '')
+        : view.status === 'done'
+          ? ''
+          : t('migrationBody');
+  const actions =
+    view.status === 'running'
+      ? null
+      : view.status === 'done'
+        ? React.createElement(
+            'span',
+            { className: 'ss-banner-actions' },
+            React.createElement('button', { type: 'button', className: 'ss-btn', onClick: dismiss }, t('close')),
+          )
+        : React.createElement(
+            'span',
+            { className: 'ss-banner-actions' },
+            React.createElement(
+              'button',
+              { type: 'button', className: 'ss-btn primary', disabled: busy, onClick: start },
+              view.status === 'failed' ? t('migrationRetry') : t('migrationStart'),
+            ),
+            React.createElement('button', { type: 'button', className: 'ss-btn', onClick: dismiss }, t('migrationLater')),
+          );
+  return React.createElement(
+    'div',
+    { className: 'ss-banner ss-banner-migration' },
+    React.createElement(
+      'span',
+      null,
+      React.createElement('strong', null, view.status === 'done' ? t('migrationDone') : t('migrationTitle')),
+      message ? ` ${message}` : '',
+    ),
+    actions,
+  );
+}
+
 /** 头部入参：标题、状态徽标、设置入口与标签栏数据。 */
 export interface PanelHeadProps {
   t: (key: string) => string;
@@ -28,6 +93,8 @@ export interface PanelHeadProps {
   setTab: (id: string) => void;
   hideRowPreview: () => void;
   resetBackTop: () => void;
+  /** 迁移提示：不传或传 null 时不显示。 */
+  migration?: MigrationNoticeProps | null;
 }
 
 /** 面板头部：标题区、右侧徽标与设置入口、隐藏入口提示条、标签栏。 */
@@ -45,6 +112,7 @@ export function PanelHead(props: PanelHeadProps) {
     setTab,
     hideRowPreview,
     resetBackTop,
+    migration,
   } = props;
 
   return React.createElement(
@@ -85,6 +153,7 @@ export function PanelHead(props: PanelHeadProps) {
         ),
       ),
     ),
+    migration ? React.createElement(MigrationNotice, { t, migration }) : null,
     hidden.has(panelId)
       ? React.createElement(
           'div',
