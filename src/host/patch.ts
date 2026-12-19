@@ -123,6 +123,33 @@ export function readProfileOverrides(): ProfileOverrideRow[] {
   return rows;
 }
 
+/** patch 里允许出现的 id 字符，避免写出解析不了的行。 */
+const PATCH_ID_SAFE = /^[A-Za-z0-9][A-Za-z0-9._@/-]*$/;
+
+/**
+ * 追加一条纯 `- id / disabled: true` 覆盖，让 Loader 下次启动跳过该条目。
+ * 已经存在同样的禁用块时直接返回 true，不重复写。
+ */
+export function appendDisabledPatch(patchId: string): boolean {
+  if (!PATCH_ID_SAFE.test(patchId)) return false;
+  if (readDisabledPatches().some((row) => row.id === patchId)) return true;
+  let text = '';
+  try {
+    text = fs.readFileSync(profilePatchFile(), 'utf8');
+  } catch {
+    /* 文件不存在时从空内容开始写 */
+  }
+  const head = text.replace(/\s+$/, '');
+  const block = `- id: ${patchId}\n  disabled: true`;
+  const next = head ? `${head}\n${block}\n` : `${block}\n`;
+  try {
+    fs.writeFileSync(profilePatchFile(), next, 'utf8');
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 /** 删掉一条纯 `- id / disabled: true` 覆盖，让 Loader 重新挂载它。 */
 export function enableDisabledPatch(patchId: string): boolean {
   let text = '';

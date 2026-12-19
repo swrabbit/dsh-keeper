@@ -2,6 +2,13 @@
 
 DSH 管家（`dsh-omni-keeper`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.6.2] - 2026-12-19
+
+### 修复
+
+- 修复迁移完成后旧包没被真正卸载、侧栏出现两个「DSH 管家」入口的问题。
+- 修复迁移残留的三个一次性标记文件与旧数据目录长期留在磁盘上的问题。
+
 ## [0.6.1] - 2026-12-19
 
 ### 修复
