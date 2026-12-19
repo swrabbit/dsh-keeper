@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/icon.svg" width="72" height="72" alt="DSH Keeper icon">
+  <img src="https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/icon.svg" width="72" height="72" alt="DSH Omni Keeper icon">
 </p>
 
-<h1 align="center">DSH 管家 · DSH Keeper</h1>
+<h1 align="center">DSH 管家 · DSH Omni Keeper</h1>
 
 <p align="center">
   统一管理 DeepSeek Harness 的工作区会话、插件、侧栏入口与任务通知。
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/dsh-keeper-plugin"><img alt="npm" src="https://img.shields.io/npm/v/dsh-keeper-plugin.svg"></a>
-  <a href="https://www.npmjs.com/package/dsh-keeper-plugin"><img alt="npm downloads" src="https://img.shields.io/npm/dt/dsh-keeper-plugin.svg"></a>
-  <a href="https://github.com/swrabbit/dsh-keeper/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <a href="https://www.npmjs.com/package/dsh-omni-keeper"><img alt="npm" src="https://img.shields.io/npm/v/dsh-omni-keeper.svg"></a>
+  <a href="https://www.npmjs.com/package/dsh-omni-keeper"><img alt="npm downloads" src="https://img.shields.io/npm/dt/dsh-omni-keeper.svg"></a>
+  <a href="https://github.com/swrabbit/dsh-omni-keeper/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="DSH" src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.1-6f5cff.svg">
 </p>
 
@@ -26,22 +26,22 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 | 会话管理 | 通知中心 |
 | --- | --- |
-| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/01-sessions.png?v=0.5.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/02-notifications.png?v=0.5.2) |
+| ![会话管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/01-sessions.png?v=0.5.2) | ![通知中心](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/02-notifications.png?v=0.5.2) |
 
 | 插件管理 | 回收站 |
 | --- | --- |
-| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/03-plugins.png?v=0.5.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/04-trash.png?v=0.5.2) |
+| ![插件管理](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/03-plugins.png?v=0.5.2) | ![回收站](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/04-trash.png?v=0.5.2) |
 
 <details>
 <summary>更多界面截图</summary>
 
 | 任务状态通知 | 静音规则 |
 | --- | --- |
-| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.5.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.5.2) |
+| ![任务状态通知](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/05-notify-tasks.png?v=0.5.2) | ![静音规则](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/06-notify-quiet.png?v=0.5.2) |
 
 | 其他已加载插件 | 插件详情 |
 | --- | --- |
-| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/07-plugins-other.png?v=0.5.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.5.2) |
+| ![其他已加载插件](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/07-plugins-other.png?v=0.5.2) | ![插件详情](https://raw.githubusercontent.com/swrabbit/dsh-omni-keeper/main/docs/screenshots/08-plugin-detail.png?v=0.5.2) |
 
 </details>
 
@@ -123,7 +123,7 @@ DSH 管家是一个带左侧栏入口的 DSH 插件。它把散落在 DSH 各处
 
 - 列出已删除会话的原工作区、原路径、大小和删除时间。
 - 恢复到原路径并重新挂回工作区；也可以单项或批量彻底删除、清空回收站。
-- 回收站元数据保存在每个条目的 `~/.dsh/storages/dsh-keeper/trash/<trashId>/.dsh-keeper-trash.json`，不碰 DSH 自己的会话存储格式。
+- 回收站元数据保存在每个条目的 `~/.dsh/storages/dsh-omni-keeper/trash/<trashId>/.dsh-omni-keeper-trash.json`，不碰 DSH 自己的会话存储格式。
 
 ### 备份与恢复
 
@@ -148,7 +148,7 @@ DSH 自带【插件】页（侧边栏【插件】），下面几种方式任选�
 2. 点右上「添加插件」，选择「从 npm 安装」，输入：
 
 ```text
-dsh-keeper-plugin
+dsh-omni-keeper
 ```
 
 3. 安装完成后完全退出并重启 DSH。插件会以 bundle 形式并入当前 profile。
@@ -164,7 +164,7 @@ dsh-keeper-plugin
    - `https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json`
    - `https://awesome-dsh-plugin.com/index.json`（备用）
 
-4. 回到【发现】，搜索 **DSH 管家** 或 `dsh-keeper-plugin`，点击安装。
+4. 回到【发现】，搜索 **DSH 管家** 或 `dsh-omni-keeper`，点击安装。
 5. 装好后在【插件】→ 已安装里点一次「检查更新」，确认是最新版本；这个索引的更新节奏不稳定，偶尔会给出旧版本。
 6. 安装完成后完全退出并重启 DSH。
 
@@ -176,16 +176,16 @@ dsh-keeper-plugin
 dsh plugin --profile desktop add dshmarket
 ```
 
-也可以在【插件】页「添加插件 → 从 npm 安装」里输入 `dshmarket`。安装后重启 DSH，打开【插件市场】，搜索 **DSH 管家** 或 `dsh-keeper-plugin`，点击安装，再完全退出并重启 DSH。
+也可以在【插件】页「添加插件 → 从 npm 安装」里输入 `dshmarket`。安装后重启 DSH，打开【插件市场】，搜索 **DSH 管家** 或 `dsh-omni-keeper`，点击安装，再完全退出并重启 DSH。
 
 ### 使用 dsh CLI 安装（备选）
 
 ```sh
 # 安装
-dsh plugin --profile desktop add dsh-keeper-plugin
+dsh plugin --profile desktop add dsh-omni-keeper
 
 # 或更新到最新版
-dsh plugin --profile desktop update dsh-keeper-plugin@latest
+dsh plugin --profile desktop update dsh-omni-keeper@latest
 ```
 
 `--profile` 后填你在用的 profile 名（DSH Desktop 默认是 `desktop`）。安装完成后重启 DSH Desktop；
@@ -223,14 +223,14 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 | 内容 | 位置 |
 | --- | --- |
-| 插件设置、侧栏隐藏项、通知设置 | `~/.dsh/storages/dsh-keeper/state.json` |
-| 回收站 | `~/.dsh/storages/dsh-keeper/trash/<trashId>/` |
-| 回收站条目元数据 | `~/.dsh/storages/dsh-keeper/trash/<trashId>/.dsh-keeper-trash.json` |
-| 自定义提示音 | `~/.dsh/storages/dsh-keeper/sounds/<normal 或 interrupt>.<mp3 / wav / ogg>`（单个文件最大 2 MB） |
-| 插件描述翻译缓存 | `~/.dsh/storages/dsh-keeper/translations.json`（最多 400 条，保留 90 天） |
-| 运行诊断日志 | `~/.dsh/storages/dsh-keeper/diagnostics.log`（最大 512 KB，超限只留末尾 128 KB） |
-| 备份文件 | `~/.dsh/storages/dsh-keeper/backups/*.tar.gz`（含插件设置、回收站、通知历史与第三方插件清单；不含会话日志和插件安装包） |
-| 通知历史与已读状态 | 本机 `localStorage`（键 `dsh-keeper:notify-log`，默认保留 30 天、最多 500 条，可在通知管理页调整或关闭），以及同前缀的界面偏好、最近使用等记录 |
+| 插件设置、侧栏隐藏项、通知设置 | `~/.dsh/storages/dsh-omni-keeper/state.json` |
+| 回收站 | `~/.dsh/storages/dsh-omni-keeper/trash/<trashId>/` |
+| 回收站条目元数据 | `~/.dsh/storages/dsh-omni-keeper/trash/<trashId>/.dsh-omni-keeper-trash.json` |
+| 自定义提示音 | `~/.dsh/storages/dsh-omni-keeper/sounds/<normal 或 interrupt>.<mp3 / wav / ogg>`（单个文件最大 2 MB） |
+| 插件描述翻译缓存 | `~/.dsh/storages/dsh-omni-keeper/translations.json`（最多 400 条，保留 90 天） |
+| 运行诊断日志 | `~/.dsh/storages/dsh-omni-keeper/diagnostics.log`（最大 512 KB，超限只留末尾 128 KB） |
+| 备份文件 | `~/.dsh/storages/dsh-omni-keeper/backups/*.tar.gz`（含插件设置、回收站、通知历史与第三方插件清单；不含会话日志和插件安装包） |
+| 通知历史与已读状态 | 本机 `localStorage`（键 `dsh-omni-keeper:notify-log`，默认保留 30 天、最多 500 条，可在通知管理页调整或关闭），以及同前缀的界面偏好、最近使用等记录 |
 | 会话日志 | `~/.dsh/sessions/<workspace>/session-<uuid>/session.v4.jsonl.zstd`（由 DSH 管理；插件只读取内容，删除或恢复时移动 / 删除目录） |
 
 读写都通过 DSH 的 Host 服务完成，本机接口只接受同源 POST 并做连接信任校验。点击插件详情里的「译成中文」时，待翻译的插件描述会经 DSH 的模型服务发送一次，译文缓存在本机。检查插件更新，或从备份恢复时安装缺失的第三方插件，会向 npm registry 查询包的最新版本（只发送包名与版本，不上传本地数据）；下载失败不影响已恢复的设置、回收站和通知历史。
@@ -242,9 +242,18 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 - 修改 DSH 安装目录或全局 npm 包；
 - 在后台自动删除任何会话。
 
-需要彻底清理插件数据时，删除 `~/.dsh/storages/dsh-keeper/` 目录，并清除本机 `dsh-keeper:` 开头的 `localStorage`；回收站里的会话会一并丢失。
+需要彻底清理插件数据时，删除 `~/.dsh/storages/dsh-omni-keeper/` 目录，并清除本机 `dsh-omni-keeper:` 开头的 `localStorage`；回收站里的会话会一并丢失。
 
-从旧版本升级时，首次加载会把旧数据目录、回收站元数据和界面偏好迁移到 `dsh-keeper`，旧目录保留一版作为回退。
+从更早的版本升级时，首次加载会把旧数据目录、回收站元数据和界面偏好迁移过来，旧目录保留一版作为回退。
+
+### 从 `dsh-keeper-plugin` 升级
+
+插件已更名为 **DSH Omni Keeper**，包名、面板入口与数据目录都换成 `dsh-omni-keeper`。老用户按下面两步走，设置、回收站、备份与通知历史都会保留：
+
+1. 在插件页把「DSH 管家」更新到 `0.5.3`，面板顶部会出现迁移提示，点「开始迁移」。
+2. 迁移完成后重启一次 DSH，旧包会被卸掉，只剩 `dsh-omni-keeper` 一个入口。
+
+迁移会把 `storages/dsh-keeper` 整目录复制到 `storages/dsh-omni-keeper`，旧目录原样保留作为回退。插件处于禁用状态时不会触发迁移，需要先启用。
 
 ## 兼容性
 
@@ -262,6 +271,21 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 - **插件兼容徽标只针对本插件**：插件页的「兼容性」基于 DSH 管家的 `engines.dsh` 判断；其他插件未声明 `engines` 时显示「未声明」或「未知」，仅表示无法判断，不代表不能运行。
 
 ## 更新日志
+
+### 未发布
+
+**新增**
+
+- 插件更名为 DSH Omni Keeper，包名、面板入口与数据目录统一为 `dsh-omni-keeper`。
+- 从 0.5.3 升级时面板会提示一键迁移，设置、备份、回收站与通知历史一起带过去。
+
+**优化**
+
+- 迁移完成后自动移除旧包与旧配置项，侧栏只留一个入口。
+
+**变更**
+
+- 数据目录改为 `~/.dsh/storages/dsh-omni-keeper`，旧目录保留一版作为回退。
 
 ### 0.5.2 - 2026-12-19
 **优化**
@@ -291,14 +315,14 @@ npm run build     # 生成 dist/index.js（宿主）与 dist/client.js（客户�
 
 - Node 引擎要求提到 `>=24`，与 CI 和测试脚本使用的版本对齐。
 
-更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-keeper/releases)。
+更早版本见 [CHANGELOG.md](https://github.com/swrabbit/dsh-omni-keeper/blob/main/CHANGELOG.md) 与 [GitHub Releases](https://github.com/swrabbit/dsh-omni-keeper/releases)。
 
 ## 反馈
 
-- Issue：<https://github.com/swrabbit/dsh-keeper/issues>
+- Issue：<https://github.com/swrabbit/dsh-omni-keeper/issues>
 - 插件市场：已收录到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 索引，
-  可在 DSH 插件市场搜索「DSH 管家」或 [`dsh-keeper-plugin`](https://github.com/swrabbit/dsh-keeper)；也欢迎在收录仓库点个 Star ⭐。
+  可在 DSH 插件市场搜索「DSH 管家」或 [`dsh-omni-keeper`](https://github.com/swrabbit/dsh-omni-keeper)；也欢迎在收录仓库点个 Star ⭐。
 
 ## License
 
-[MIT](https://github.com/swrabbit/dsh-keeper/blob/main/LICENSE) © 2026 supaleyer
+[MIT](https://github.com/swrabbit/dsh-omni-keeper/blob/main/LICENSE) © 2026 supaleyer

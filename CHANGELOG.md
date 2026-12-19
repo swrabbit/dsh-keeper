@@ -1,6 +1,21 @@
 # 更新日志
 
-DSH 管家（`dsh-keeper-plugin`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
+DSH 管家（`dsh-omni-keeper`）的版本变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
+
+## [未发布]
+
+### 新增
+
+- 插件更名为 DSH Omni Keeper，包名、面板入口与数据目录统一为 `dsh-omni-keeper`。
+- 从 0.5.3 升级时面板会提示一键迁移，设置、备份、回收站与通知历史一起带过去。
+
+### 优化
+
+- 迁移完成后自动移除旧包与旧配置项，侧栏只留一个入口。
+
+### 变更
+
+- 数据目录改为 `~/.dsh/storages/dsh-omni-keeper`，旧目录保留一版作为回退。
 
 ## [0.5.2] - 2026-12-19
 

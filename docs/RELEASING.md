@@ -6,7 +6,7 @@
 
 - 当前在 `main`，工作区干净（`git status` 无改动）
 - `npm run typecheck`、`npm test`、`npm pack --dry-run` 全绿
-- npm 线上版本低于目标版本（`npm view dsh-keeper-plugin version --registry=https://registry.npmjs.org`）
+- npm 线上版本低于目标版本（`npm view dsh-omni-keeper version --registry=https://registry.npmjs.org`）
 
 ## 1. 准备更新日志
 
@@ -69,8 +69,8 @@ $cred=@{}; "protocol=https`nhost=github.com`n`n" | git credential fill |
   ForEach-Object { $kv = $_ -split '=',2; if ($kv.Count -eq 2) { $cred[$kv[0]] = $kv[1] } }
 $payload = @{ tag_name='v0.5.0'; target_commitish='main'; name='v0.5.0'; body=$md; draft=$false; prerelease=$false } |
   ConvertTo-Json -Depth 5
-$h = @{ Authorization="token $($cred['password'])"; 'User-Agent'='dsh-keeper-release' }
-Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/swrabbit/dsh-keeper/releases' `
+$h = @{ Authorization="token $($cred['password'])"; 'User-Agent'='dsh-omni-keeper-release' }
+Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/swrabbit/dsh-omni-keeper/releases' `
   -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($payload)) `
   -ContentType 'application/json; charset=utf-8' -Proxy 'http://127.0.0.1:7897'
 ```
@@ -82,8 +82,8 @@ Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/swrabbit/dsh-k
 直查 registry，确认 `latest` 指向新版本：
 
 ```powershell
-Invoke-RestMethod -Uri 'https://registry.npmjs.org/dsh-keeper-plugin/latest' -TimeoutSec 25
-Invoke-RestMethod -Uri 'https://registry.npmjs.org/dsh-keeper-plugin/0.5.0' -TimeoutSec 25
+Invoke-RestMethod -Uri 'https://registry.npmjs.org/dsh-omni-keeper/latest' -TimeoutSec 25
+Invoke-RestMethod -Uri 'https://registry.npmjs.org/dsh-omni-keeper/0.5.0' -TimeoutSec 25
 ```
 
 校验点：`version` 正确、`_npmUser` 是自己、`dist.integrity` 与本地 `npm pack` 输出一致、`dist.tarball` 可下载且解包 35 个文件。
@@ -102,7 +102,7 @@ Invoke-RestMethod -Uri 'https://registry.npmjs.org/dsh-keeper-plugin/0.5.0' -Tim
 
 版本号不用手工改，索引仓库会自动从 npm 抓取。只有描述需要更新时才动：
 
-- 改本地 `docs/market/swrabbit__dsh-keeper.yml`
+- 改本地 `docs/market/swrabbit__dsh-omni-keeper.yml`
 - 向 `awesome-dsh-plugin/awesome-dsh-plugin` 提 PR：只改自己那条、不手改 README、一个 PR 最多 3 条、description 里含「冒号加空格」必须加引号
 - PR 被打回就在同一分支 push 修正，不重开 PR
 
