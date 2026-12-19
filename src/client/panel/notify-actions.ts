@@ -161,7 +161,7 @@ export function createNotifyActions(deps: NotifyActionsDeps) {
   const sendTestNotification = (event: NotifyActionEventLike | null) => {
     const title = t('notifyTestTitle');
     const body = t('notifyTestBody');
-    const delivered = showDesktopNotification(title, body, 'dsh-keeper-test', () => notifyOpenSession(''));
+    const delivered = showDesktopNotification(title, body, 'dsh-omni-keeper-test', () => notifyOpenSession(''));
     notifyNote(
       event && event.currentTarget,
       delivered ? t('notifyTestSent') : t('notifyTestFailed'),

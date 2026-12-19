@@ -141,7 +141,7 @@ function requestJson(url: string, timeoutMs: number): Promise<{ status: number; 
   return new Promise((resolve, reject) => {
     const request = https.get(
       url,
-      { agent: registryAgent(), headers: { accept: 'application/json', 'user-agent': `dsh-keeper/${PLUGIN_VERSION}` } },
+      { agent: registryAgent(), headers: { accept: 'application/json', 'user-agent': `dsh-omni-keeper/${PLUGIN_VERSION}` } },
       (response) => {
         let body = '';
         response.setEncoding('utf8');

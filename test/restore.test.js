@@ -48,14 +48,14 @@ const ctx = {
 mod.apply(ctx);
 assert.equal(typeof handler, 'function');
 
-const trashRoot = path.join(home, 'storages', 'dsh-keeper', 'trash');
+const trashRoot = path.join(home, 'storages', 'dsh-omni-keeper', 'trash');
 
 async function api(method, payload) {
   let status = 0;
   let body = '';
   const req = {
     method: 'POST',
-    url: `/dsh-keeper/api/${method}`,
+    url: `/dsh-omni-keeper/api/${method}`,
     async *[Symbol.asyncIterator]() {
       yield Buffer.from(JSON.stringify(payload));
     },
@@ -86,7 +86,7 @@ function fixture(id, { attachThrows = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), 'x');
   fs.writeFileSync(
-    path.join(dir, '.dsh-keeper-trash.json'),
+    path.join(dir, '.dsh-omni-keeper-trash.json'),
     JSON.stringify({
       sessionId: id,
       trashId,
@@ -134,7 +134,7 @@ test('attach failure rolls the directory back into the trash', async () => {
   assert.match(result.body.value.errors[0].message, /已放回回收站/);
   assert.equal(fs.existsSync(originalDir), false);
   assert.equal(fs.existsSync(dir), true);
-  assert.equal(fs.existsSync(path.join(dir, '.dsh-keeper-trash.json')), true);
+  assert.equal(fs.existsSync(path.join(dir, '.dsh-omni-keeper-trash.json')), true);
 });
 
 test('missing trash entry is reported, not silently ignored', async () => {

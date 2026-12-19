@@ -1,7 +1,7 @@
 {
-  "name": "dsh-keeper-plugin",
+  "name": "dsh-omni-keeper",
   "version": "0.5.2",
-  "description": "DSH Keeper — manage DSH workspace sessions, plugins, sidebar entries, and notifications in one place. DSH 管家：集中管理 DSH 的会话、插件、侧栏入口与通知。",
+  "description": "DSH Omni Keeper — manage DSH workspace sessions, plugins, sidebar entries, and notifications in one place. DSH 管家：集中管理 DSH 的会话、插件、侧栏入口与通知。",
   "icon": "icon.svg",
   "type": "module",
   "main": "dist/index.js",
@@ -19,11 +19,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/swrabbit/dsh-keeper.git"
+    "url": "git+https://github.com/swrabbit/dsh-omni-keeper.git"
   },
-  "homepage": "https://github.com/swrabbit/dsh-keeper#readme",
+  "homepage": "https://github.com/swrabbit/dsh-omni-keeper#readme",
   "bugs": {
-    "url": "https://github.com/swrabbit/dsh-keeper/issues"
+    "url": "https://github.com/swrabbit/dsh-omni-keeper/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -33,6 +33,7 @@
     "dsh-plugin",
     "deepseek-harness",
     "keeper",
+    "omni",
     "sessions",
     "plugins",
     "notifications",

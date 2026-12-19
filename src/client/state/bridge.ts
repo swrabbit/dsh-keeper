@@ -14,7 +14,7 @@ export interface KeeperBridge {
 export function publishSettingsPatch(patch: unknown): void {
   try {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-      window.dispatchEvent(new CustomEvent('dsh-keeper:settings', { detail: patch }));
+      window.dispatchEvent(new CustomEvent('dsh-omni-keeper:settings', { detail: patch }));
     }
   } catch (error) {
     /* 跨实例同步只作尽力处理 */

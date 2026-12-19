@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Release preparation for dsh-keeper-plugin.
+// Release preparation for dsh-omni-keeper-plugin.
 // Usage: node scripts/release.mjs <x.y.z> [--date YYYY-MM-DD] [--dry-run] [--skip-checks] [--root DIR]
 // It bumps versions (package.json + src/shared/constants.ts + the client fallback in
 // src/client/views/settings.ts), promotes README/CHANGELOG "未发布" sections, updates
@@ -22,7 +22,7 @@ Options:
   --date YYYY-MM-DD   release date (default: today, local time)
   --dry-run           validate and show what would change, write nothing
   --skip-checks       skip node --check / npm test / npm pack
-  --root DIR          repo root (default: dsh-keeper directory)
+  --root DIR          repo root (default: dsh-omni-keeper directory)
   --help              show this help`);
 }
 

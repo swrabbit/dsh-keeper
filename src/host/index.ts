@@ -1,5 +1,5 @@
 /**
- * DSH Keeper 宿主入口：导出插件元信息与 apply，其余逻辑按模块拆在 src/host 下。
+ * DSH Omni Keeper 宿主入口：导出插件元信息与 apply，其余逻辑按模块拆在 src/host 下。
  */
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -7,12 +7,13 @@ import { createApi, readBody, writeError, writeOk, type KeeperApi } from './api.
 import { pendingUpdateProgress } from './plugins-update.js';
 import { installNotificationWatchers } from './notify-watchers.js';
 import { migrateLegacyData, trashRoot } from './paths.js';
+import { finishRename } from './finish-rename.js';
 import { sessionDetails, sessionInfo } from './sessions-read.js';
 import { asRecord, errorCode, errorMessage } from './state.js';
 import { API_PATH, NS, PANEL_ID, PLUGIN_VERSION } from '../shared/constants.js';
 
 /** 插件名：宿主的注册标识，改名会让已有配置与自更新判定一起失效。 */
-export const name = 'dsh-keeper';
+export const name = 'dsh-omni-keeper';
 
 /** 本插件组合使用的宿主服务。 */
 export const inject = [
@@ -77,16 +78,18 @@ export function apply(ctx: DshHostCtx): void {
           }
         },
       }),
-    'dsh-keeper: data API',
+    'dsh-omni-keeper: data API',
   );
 
   ctx.effect(() => {
     migrateLegacyData();
     fs.mkdirSync(trashRoot(), { recursive: true });
+    // 0.6.0 首启收尾：旧包与旧覆盖由这里清掉，失败不影响启动。
+    finishRename(ctx);
     return () => {};
-  }, 'dsh-keeper: storage directories');
+  }, 'dsh-omni-keeper: storage directories');
 
-  ctx.effect(() => installNotificationWatchers(ctx), 'dsh-keeper: notification watchers');
+  ctx.effect(() => installNotificationWatchers(ctx), 'dsh-omni-keeper: notification watchers');
 
   ctx.effect(() => {
     // DSH 0.3+ 在根上下文强制 `inject`；进度订阅按尽力处理，
@@ -112,7 +115,7 @@ export function apply(ctx: DshHostCtx): void {
     return () => {
       if (typeof dispose === 'function') dispose();
     };
-  }, 'dsh-keeper: plugin update progress');
+  }, 'dsh-omni-keeper: plugin update progress');
 }
 
 /** 导出给测试和宿主包元数据使用。 */

@@ -8,7 +8,7 @@
 import { markNotifyLogRead } from '../notify/notify-policy.js';
 import type { BootstrapWorkspace } from '../../../types/api-types.js';
 
-const MRU_KEY = 'dsh-keeper:qj-mru';
+const MRU_KEY = 'dsh-omni-keeper:qj-mru';
 
 /** 翻译函数：只查 key，参数替换由调用点自己做。 */
 export type QuickJumpTranslate = (key: string) => string;

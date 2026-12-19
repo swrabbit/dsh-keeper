@@ -117,14 +117,15 @@ export function backupStamp(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
-/** 标准备份文件名：`dsh-keeper-backup-<时间戳>.tar.gz`。 */
+/** 标准备份文件名：`dsh-omni-keeper-backup-<时间戳>.tar.gz`；旧前缀仍被兼容接受。 */
 export function backupFileName(date: Date = new Date()): string {
-  return `dsh-keeper-backup-${backupStamp(date)}.tar.gz`;
+  return `dsh-omni-keeper-backup-${backupStamp(date)}.tar.gz`;
 }
 
 /** 把备份文件名拼成备份目录下的绝对路径；名字不合规则报错，顺带挡掉路径穿越。 */
 export function backupPathOf(name: unknown): string {
-  if (typeof name !== 'string' || !/^dsh-keeper-backup-[A-Za-z0-9_-]+\.tar\.gz$/.test(name)) {
+  // 名字里不允许点号，避免 `..` 造成路径穿越；旧前缀 `dsh-keeper-backup-` 一并接受。
+  if (typeof name !== 'string' || !/^(?:dsh-omni-keeper|dsh-keeper)-backup-[A-Za-z0-9_-]+\.tar\.gz$/.test(name)) {
     throw fail('BAD_BACKUP_NAME', 'Invalid backup file name');
   }
   return path.join(backupDir(), name);
@@ -181,7 +182,7 @@ export async function backupImport(ctx: DshHostCtx, payload: unknown): Promise<{
   if (buffer.length < 2 || buffer[0] !== 0x1f || buffer[1] !== 0x8b) throw fail('BAD_BACKUP_DATA', 'Not a gzip backup');
   if (buffer.length > 64 * 1024 * 1024) throw fail('BACKUP_TOO_LARGE', 'Backup file is too large');
   let name = rawName;
-  if (!/^dsh-keeper-backup-[A-Za-z0-9_.-]+\.tar\.gz$/.test(name)) name = `dsh-keeper-backup-import-${backupStamp()}.tar.gz`;
+  if (!/^(?:dsh-omni-keeper|dsh-keeper)-backup-[A-Za-z0-9_.-]+\.tar\.gz$/.test(name)) name = `dsh-omni-keeper-backup-import-${backupStamp()}.tar.gz`;
   fs.mkdirSync(backupDir(), { recursive: true });
   let file = path.join(backupDir(), name);
   let suffix = 1;
@@ -432,7 +433,7 @@ export async function backupCreate(ctx: DshHostCtx, payload: unknown): Promise<B
   if (includePlugins) entries.push({ name: 'plugins.json', data: Buffer.from(JSON.stringify(plugins), 'utf8'), mtime: now });
   fs.mkdirSync(backupDir(), { recursive: true });
   const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
-  const name = /^dsh-keeper-backup-[A-Za-z0-9_.-]+\.tar\.gz$/.test(requestedName) ? requestedName : backupFileName(new Date(now));
+  const name = /^(?:dsh-omni-keeper|dsh-keeper)-backup-[A-Za-z0-9_.-]+\.tar\.gz$/.test(String(requestedName)) ? String(requestedName) : backupFileName(new Date(now));
   const dir = typeof body.dir === 'string' && body.dir.trim() ? path.resolve(body.dir.trim()) : backupDir();
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, name);

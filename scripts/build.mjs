@@ -91,8 +91,8 @@ if (!clientOut.includes('__ModuleLoader__')) {
   console.error('[build] dist/client.js 缺少 __ModuleLoader__ 注册块');
   process.exit(1);
 }
-if (!clientOut.includes('dsh-keeper-plugin')) {
-  console.error('[build] dist/client.js 缺少模块 id dsh-keeper-plugin');
+if (!clientOut.includes('dsh-omni-keeper')) {
+  console.error('[build] dist/client.js 缺少模块 id dsh-omni-keeper');
   process.exit(1);
 }
 

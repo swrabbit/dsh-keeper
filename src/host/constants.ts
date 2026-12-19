@@ -3,7 +3,10 @@
  */
 
 /** 回收站目录内的删除记录文件名，每个被删会话目录里放一份。 */
-export const META_NAME = '.dsh-keeper-trash.json';
+export const META_NAME = '.dsh-omni-keeper-trash.json';
+
+/** 改名前的删除记录文件名，供旧回收站目录读取一次。 */
+export const LEGACY_META_NAME = '.dsh-keeper-trash.json';
 
 /** zstd 帧魔数 `28 b5 2f fd`，用来判断日志是否压缩存储。 */
 export const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);

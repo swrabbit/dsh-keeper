@@ -1,5 +1,5 @@
 /**
- * DSH Keeper — 客户端入口。
+ * DSH Omni Keeper — 客户端入口。
  *
  * 向宿主 Web UI 的模块加载器注册插件模块：侧栏入口、主管理面板、
  * 设置分区与「更多」菜单行都由 applyPlugin 装配。这里只做注册，
@@ -17,11 +17,11 @@ function apply(ctx: DshCtx) {
 }
 
 window.__ModuleLoader__.load({
-  id: 'dsh-keeper-plugin',
+  id: 'dsh-omni-keeper',
   factory(require: (name: string) => any) {
     setReact(require('react'));
     return {
-      name: 'dsh-keeper',
+      name: 'dsh-omni-keeper',
       inject: ['slots', 'locale', 'theme', 'layout', 'sessions', 'uiWorkspace'],
       apply,
     };

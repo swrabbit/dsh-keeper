@@ -68,11 +68,11 @@ export function useNotifyEffects(deps: NotifyEffectsDeps) {
         setNotifyCollapsed(readUiPrefs().notifyCollapsed === true);
       }
     };
-    window.addEventListener('dsh-keeper:notify-log', onLog);
+    window.addEventListener('dsh-omni-keeper:notify-log', onLog);
     window.addEventListener('storage', onStorage);
     setNotifyLog(readNotifyLog());
     return () => {
-      window.removeEventListener('dsh-keeper:notify-log', onLog);
+      window.removeEventListener('dsh-omni-keeper:notify-log', onLog);
       window.removeEventListener('storage', onStorage);
     };
   }, []);

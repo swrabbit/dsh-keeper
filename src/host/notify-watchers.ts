@@ -280,7 +280,7 @@ export function installNotificationWatchers(ctx: DshHostCtx): () => void {
           pushNotification(ctx, { kind, sessionId: live?.id, detail, session });
         } catch (error) {
           try {
-            ctx.logger?.warn?.('[dsh-keeper] notification watcher failed', error);
+            ctx.logger?.warn?.('[dsh-omni-keeper] notification watcher failed', error);
           } catch {
             /* 忽略写日志失败 */
           }

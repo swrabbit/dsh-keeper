@@ -60,6 +60,8 @@ export interface PluginCompatInfo {
 /** 目录工厂入参：面板 id、首屏数据、语言、插件清单与三个筛选值。 */
 export interface PluginCatalogDeps {
   PANEL_ID: string;
+  /** 本插件可能以哪些 bundle 名出现（含改名前的旧名）。 */
+  SELF_BUNDLES: Set<string>;
   boot: unknown;
   bridge: { getLocaleId(): unknown };
   inventory: PluginInventory | null | undefined;
@@ -75,6 +77,7 @@ export interface PluginCatalogDeps {
 export function createPluginCatalog(deps: PluginCatalogDeps) {
   const {
     PANEL_ID,
+    SELF_BUNDLES,
     boot,
     bridge,
     inventory,
@@ -128,7 +131,7 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
    * 侧栏面板反查清单行。三级，都要求可判定：
    * 1. `module` 全等：它就是提供面板的包名，最可靠。
    * 2. `registrant` 全等。
-   * 3. `registrant` 唯一前缀，例如 `dsh-keeper` → `dsh-keeper-plugin`；
+   * 3. `registrant` 唯一前缀，例如 `dsh-omni` → `dsh-omni-keeper`；
    *    出现多个候选就放弃，不挑一个。
    *
    * 历史上的双向 `includes` 会让任意短名字命中无关包（`Nv` 能匹配
@@ -278,7 +281,7 @@ export function createPluginCatalog(deps: PluginCatalogDeps) {
     panelId: string | null | undefined,
     item: PluginInventoryItem | null | undefined,
   ): PluginCompatInfo => {
-    const own = panelId === PANEL_ID || (item && item.bundle === 'dsh-keeper-plugin');
+    const own = panelId === PANEL_ID || Boolean(item && item.bundle && SELF_BUNDLES.has(item.bundle));
     if (own) {
       const state = compatibilityState(boot);
       const tone: CompatTone =

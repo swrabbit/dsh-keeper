@@ -30,7 +30,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
   const { MainPanel, SidebarLauncher } = components;
   migrateLegacyStorage();
   const t = ctx.locale.bind(NS);
-  ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-keeper: dictionaries');
+  ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-omni-keeper: dictionaries');
   ctx.effect(() => {
     if (typeof window === 'undefined') return undefined;
     const write = (kind: string, value: unknown) => {
@@ -59,27 +59,27 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       window.removeEventListener('unhandledrejection', onRejection);
       console.error = origError;
     };
-  }, 'dsh-keeper: client error log');
+  }, 'dsh-omni-keeper: client error log');
 
   ctx.effect(
     () => {
       const style = document.createElement('style');
-      style.id = 'dsh-keeper-style';
+      style.id = 'dsh-omni-keeper-style';
       style.textContent = CSS;
       document.head.appendChild(style);
       return () => style.remove();
     },
-    'dsh-keeper: styles',
+    'dsh-omni-keeper: styles',
   );
 
   const hideStyle = document.createElement('style');
-  hideStyle.id = 'dsh-keeper-hide';
+  hideStyle.id = 'dsh-omni-keeper-hide';
   document.head.appendChild(hideStyle);
   ctx.effect(
     () => () => {
       hideStyle.remove();
     },
-    'dsh-keeper: hide styles',
+    'dsh-omni-keeper: hide styles',
   );
 
   // 设置页导航图标现在走 slot：`settings.section.icon` 是设置外壳按小节 id
@@ -149,7 +149,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       document.querySelectorAll(`[${MORE_ROW_MARKER}]`).forEach((el) => el.removeAttribute(MORE_ROW_MARKER));
     };
   };
-  ctx.effect(() => registerMoreMenuRowMarkers(), 'dsh-keeper: more menu row markers');
+  ctx.effect(() => registerMoreMenuRowMarkers(), 'dsh-omni-keeper: more menu row markers');
 
   // 有些控件仍带原生 `title`（标签、开关、禁用按钮）。用同一套气泡替换浏览器
   // 自带的提示，延时（TIP_DELAY）和位置算法都与 React Tip 组件一致。
@@ -250,7 +250,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       bubble.remove();
     };
   };
-  ctx.effect(() => registerNativeTitleTips(), 'dsh-keeper: native title tooltips');
+  ctx.effect(() => registerNativeTitleTips(), 'dsh-omni-keeper: native title tooltips');
 
   const getLocaleId = () => {
     try {
@@ -424,7 +424,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         return true;
       }
     } catch (error) {
-      console.warn('[dsh-keeper] openSession failed:', error);
+      console.warn('[dsh-omni-keeper] openSession failed:', error);
     }
     /* 绝不退化为选中会话面板：那样会显示一个新的空白会话，
     而不是用户要的那个。 */
@@ -477,7 +477,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         return true;
       }
     } catch (error) {
-      console.warn('[dsh-keeper] settings store route unavailable:', error);
+      console.warn('[dsh-omni-keeper] settings store route unavailable:', error);
     }
 
     try {
@@ -514,7 +514,7 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focusSection);
       return true;
     } catch (error) {
-      console.warn('[dsh-keeper] settings trigger fallback unavailable:', error);
+      console.warn('[dsh-omni-keeper] settings trigger fallback unavailable:', error);
       return false;
     }
   };
@@ -538,14 +538,14 @@ export function applyPlugin(ctx: DshCtx, components: ApplyComponents) {
         return true;
       }
     } catch (error) {
-      console.warn('[dsh-keeper] settings section route unavailable:', error);
+      console.warn('[dsh-omni-keeper] settings section route unavailable:', error);
     }
     return false;
   };
 
   // 记住哪些插件拥有侧栏面板：插件在运行时被禁用后，刷新页面也还能保留
   // 该行和「启用」按钮。
-  const PANEL_MEMORY_KEY = 'dsh-keeper:panel-memory';
+  const PANEL_MEMORY_KEY = 'dsh-omni-keeper:panel-memory';
   const readPanelMemory = () => {
     try {
       const raw = window.localStorage.getItem(PANEL_MEMORY_KEY);
@@ -733,7 +733,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
           } catch (error) {
             const reason = asRecord(error).message;
             quickJumpShortcutError = String(reason ?? error);
-            console.warn('[dsh-keeper] quick jump shortcut registration failed:', error);
+            console.warn('[dsh-omni-keeper] quick jump shortcut registration failed:', error);
           }
           const offCatalog = shortcuts.catalog && typeof shortcuts.catalog.subscribe === 'function'
             ? shortcuts.catalog.subscribe(() => publishQuickJumpKeys())
@@ -752,11 +752,11 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
             }
             quickJumpShortcuts = null;
           };
-        }, 'dsh-keeper: quick jump shortcut');
+        }, 'dsh-omni-keeper: quick jump shortcut');
       });
     }
   } catch (error) {
-    console.warn('[dsh-keeper] quick jump shortcut unavailable:', error);
+    console.warn('[dsh-omni-keeper] quick jump shortcut unavailable:', error);
   }
 
   /** 注册时若宿主缺少某个 slot，也不让整个插件挂掉。 */
@@ -764,7 +764,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
     try {
       return ctx.slots.register(options, component);
     } catch (error) {
-      console.warn('[dsh-keeper] slot registration failed:', options?.name, error);
+      console.warn('[dsh-omni-keeper] slot registration failed:', options?.name, error);
       return () => {};
     }
   };
@@ -785,7 +785,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
           t,
         }),
       ),
-    'dsh-keeper: panel launcher',
+    'dsh-omni-keeper: panel launcher',
   );
 
   ctx.effect(
@@ -799,7 +799,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
         },
         MainPanel,
       ),
-    'dsh-keeper: main panel',
+    'dsh-omni-keeper: main panel',
   );
 
   ctx.effect(
@@ -807,7 +807,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
       safeRegister(
         {
           name: 'settings.section',
-          id: 'dsh-keeper',
+          id: 'dsh-omni-keeper',
           order: 60,
           label: () => t('settingsNav'),
           locale: NS,
@@ -822,7 +822,7 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
         },
         SettingsPage,
       ),
-    'dsh-keeper: settings page',
+    'dsh-omni-keeper: settings page',
   );
 
   // DSH >= 0.2.2：设置外壳通过 `settings.section.icon` 取行图标，并按对应的
@@ -832,12 +832,12 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
       safeRegister(
         {
           name: 'settings.section.icon',
-          id: 'dsh-keeper',
+          id: 'dsh-omni-keeper',
           locale: NS,
         },
         (owner?: { size?: number; active?: unknown } | null) => React.createElement(PanelIcon, { size: owner?.size ?? 16, active: Boolean(owner?.active) }),
       ),
-    'dsh-keeper: settings section icon',
+    'dsh-omni-keeper: settings section icon',
   );
 
   ctx.effect(() => {
@@ -854,8 +854,8 @@ let pendingTabSwitch: Record<string, unknown> | null = null;
         /* 读不到状态时面板列表保持可见 */
       });
     return off;
-  }, 'dsh-keeper: hidden panel state');
+  }, 'dsh-omni-keeper: hidden panel state');
 
   // 整个应用会话期间都运行，不只在插件页挂载时。
-  ctx.effect(() => startNotifier(bridge, t, ctx), 'dsh-keeper: notification notifier');
+  ctx.effect(() => startNotifier(bridge, t, ctx), 'dsh-omni-keeper: notification notifier');
 }

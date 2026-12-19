@@ -21,10 +21,10 @@ export function SidebarLauncher(props: SidebarLauncherProps) {
   React.useEffect(() => {
     const sync = () => setMarker(notifyMarker(readNotifyLog()));
     sync();
-    window.addEventListener('dsh-keeper:notify-log', sync);
+    window.addEventListener('dsh-omni-keeper:notify-log', sync);
     window.addEventListener('storage', sync);
     return () => {
-      window.removeEventListener('dsh-keeper:notify-log', sync);
+      window.removeEventListener('dsh-omni-keeper:notify-log', sync);
       window.removeEventListener('storage', sync);
     };
   }, []);

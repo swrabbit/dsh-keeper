@@ -60,11 +60,11 @@ export function usePanelWindowEvents({ bridge, setQjKeys, setTab, setQuery, setP
       if (typeof bridge?.takePendingTab === 'function') bridge.takePendingTab();
     };
     const onRefresh = () => setReloadKey((key) => key + 1);
-    window.addEventListener('dsh-keeper:switch-tab', onSwitchTab);
-    window.addEventListener('dsh-keeper:refresh', onRefresh);
+    window.addEventListener('dsh-omni-keeper:switch-tab', onSwitchTab);
+    window.addEventListener('dsh-omni-keeper:refresh', onRefresh);
     return () => {
-      window.removeEventListener('dsh-keeper:switch-tab', onSwitchTab);
-      window.removeEventListener('dsh-keeper:refresh', onRefresh);
+      window.removeEventListener('dsh-omni-keeper:switch-tab', onSwitchTab);
+      window.removeEventListener('dsh-omni-keeper:refresh', onRefresh);
     };
   }, []);
   React.useEffect(() => {
@@ -99,9 +99,9 @@ export function useSettingsPatch({ setBoot }: SettingsPatchDeps) {
         return { ...previous, state: { ...state, settings: next } as unknown as KeeperState };
       });
     };
-    window.addEventListener('dsh-keeper:settings', onSettings);
+    window.addEventListener('dsh-omni-keeper:settings', onSettings);
     return () => {
-      window.removeEventListener('dsh-keeper:settings', onSettings);
+      window.removeEventListener('dsh-omni-keeper:settings', onSettings);
     };
   }, []);
 }

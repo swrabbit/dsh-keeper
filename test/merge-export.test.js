@@ -31,8 +31,8 @@ test('merge export ignores empty bodies and defaults to markdown', () => {
 test('merge export adds a table of contents and anchors when labels are provided', () => {
   const out = mergeExportBodies(['# A\n\ntext a', '# B\n\ntext b'], 'md', ['A', 'B']);
   assert.match(out, /^# 合并导出（2 个会话）/);
-  assert.match(out, /- \[A\]\(#dsh-keeper-session-1\)/);
-  assert.match(out, /- \[B\]\(#dsh-keeper-session-2\)/);
-  assert.match(out, /<h1 id="dsh-keeper-session-1">A<\/h1>/);
-  assert.match(out, /<h1 id="dsh-keeper-session-2">B<\/h1>/);
+  assert.match(out, /- \[A\]\(#dsh-omni-keeper-session-1\)/);
+  assert.match(out, /- \[B\]\(#dsh-omni-keeper-session-2\)/);
+  assert.match(out, /<h1 id="dsh-omni-keeper-session-1">A<\/h1>/);
+  assert.match(out, /<h1 id="dsh-omni-keeper-session-2">B<\/h1>/);
 });

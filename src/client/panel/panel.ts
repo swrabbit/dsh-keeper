@@ -4,7 +4,7 @@
  * 外壳例外：必须持有全部 state 与 props 装配，因此行数上限放宽到 1200。
  * 具体视图、动作、副作用都已在 panel/ 与 views/ 下的独立模块里，这里只负责拼装。
  */
-import { LEGACY_BUNDLE, MORE_PANEL_ID, MORE_ROW_BROWSE, MORE_ROW_CREATE, PANEL_ID, PLUGINS_PANEL_ID, SELF_BUNDLES } from '../../shared/constants.js';
+import { MORE_PANEL_ID, MORE_ROW_BROWSE, MORE_ROW_CREATE, PANEL_ID, PLUGINS_PANEL_ID, SELF_BUNDLES } from '../../shared/constants.js';
 
 import { normalizeNotifySettings, notifyUnreadCount } from '../views/notify/notify-policy.js';
 
@@ -755,6 +755,7 @@ export function MainPanel(props: MainPanelProps) {
 
   const { normalizeName, localeId, localizeText, inventoryItems, inventoryByKey, findInventory, scopesOf, isSessionOnly, scopeTag, scopeMatches, statusMatches, isInternalNode, originKeyOf, originMatches, scopeDetail, presetsDetail, shortSource, ORIGIN_LABELS, panelOrigin, isHostBundle, compatInfo, panelCompatChip, compatDetailNode, updatePhaseLabelKey, updateTagKeyOf } = createPluginCatalog({
     PANEL_ID,
+    SELF_BUNDLES,
     boot,
     bridge,
     inventory,
@@ -796,7 +797,6 @@ export function MainPanel(props: MainPanelProps) {
   const rowView = createPluginRowViews({
     BanIcon,
     DETAIL_ANIM_MS,
-    LEGACY_BUNDLE,
     SELF_BUNDLES,
     bridge,
     busy,

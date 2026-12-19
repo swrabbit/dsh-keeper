@@ -1,7 +1,7 @@
 /**
  * 通知轮询与桌面通知（原先在 client.js 顶部的 notification loop 段）。
  *
- * 提醒循环必须活在主面板之外：主面板只在 DSH Keeper 页面打开时挂载，
+ * 提醒循环必须活在主面板之外：主面板只在 DSH Omni Keeper 页面打开时挂载，
  * 但用户在其他对话里聊天时提醒也要照常到达，所以整个页面生命周期只跑一个循环。
  */
 import { asRecord } from '../../core/format.js';

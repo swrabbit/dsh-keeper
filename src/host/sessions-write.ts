@@ -5,10 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dirSize, listSessionDirs, sessionInfo, type SessionDirEntry } from './sessions-read.js';
 import { attachSession, detachSession, runningSet, workspaceContaining } from './workspace.js';
-import { META_NAME } from './constants.js';
+import { LEGACY_META_NAME, META_NAME } from './constants.js';
 import { sessionsRoot, trashRoot } from './paths.js';
 import { asRecord, assertSessionId, errorCode, errorMessage, fail, readJson, readRegistryState, writeJson } from './state.js';
-import { LEGACY_META_NAME } from '../shared/constants.js';
 import type { TrashEntry } from '../types/session.js';
 
 /** 移入回收站时写进 `meta.json` 的最小快照。 */

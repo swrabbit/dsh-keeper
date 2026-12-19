@@ -10,7 +10,7 @@ import type {
 } from '../../../types/state.js';
 
 /** 通知游标键：记住上次读到的位置，避免重放。 */
-export const NOTIFY_CURSOR_KEY = 'dsh-keeper:notify-cursor';
+export const NOTIFY_CURSOR_KEY = 'dsh-omni-keeper:notify-cursor';
 
 /** 压掉空白后按长度截断，超长用省略号收尾。 */
 export function truncateNotifyText(value: unknown, max: number): string {
@@ -110,7 +110,7 @@ export function notifySettingsAreDefault(value: unknown): boolean {
 }
 
 /** 通知历史的存储键。 */
-export const NOTIFY_LOG_KEY = 'dsh-keeper:notify-log';
+export const NOTIFY_LOG_KEY = 'dsh-omni-keeper:notify-log';
 
 /** 历史条数上限。 */
 export const NOTIFY_LOG_LIMIT = 500;
@@ -135,7 +135,7 @@ export function publishNotifyLog(list: unknown): void {
   try {
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(NOTIFY_LOG_KEY, JSON.stringify(list));
-    window.dispatchEvent(new CustomEvent('dsh-keeper:notify-log', { detail: list }));
+    window.dispatchEvent(new CustomEvent('dsh-omni-keeper:notify-log', { detail: list }));
   } catch (error) {
     /* 尽力而为 */
   }
@@ -313,7 +313,7 @@ export function writeNotifyCursor(value: unknown): void {
 }
 
 /** 通知纪元键：换纪元会让旧游标失效。 */
-export const NOTIFY_EPOCH_KEY = 'dsh-keeper:notify-epoch';
+export const NOTIFY_EPOCH_KEY = 'dsh-omni-keeper:notify-epoch';
 
 /** 读通知纪元，读不到返回空串。 */
 export function readNotifyEpoch(): string {

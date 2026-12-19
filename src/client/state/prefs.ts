@@ -4,16 +4,28 @@
 import { asRecord } from '../core/format.js';
 
 /** 现用 localStorage 键前缀。 */
-export const STORAGE_PREFIX = 'dsh-keeper:';
+export const STORAGE_PREFIX = 'dsh-omni-keeper:';
 
-/** 旧版 `dsh-sidebar-studio:` 键前缀，只用于迁移。 */
-export const LEGACY_STORAGE_PREFIX = 'dsh-sidebar-studio:';
+/** 改名前的 `dsh-keeper:` 键前缀，只用于迁移。 */
+export const LEGACY_STORAGE_PREFIX = 'dsh-keeper:';
 
-/** 把旧前缀下的四个键搬到新前缀；新键已存在或 storage 不可用时跳过。 */
+/** 需要跟着前缀一起搬的全部键后缀：界面偏好、更新检查、面板记忆、快捷键、通知。 */
+const PREF_SUFFIXES = [
+  'ui-prefs',
+  'last-update-check',
+  'update-cache',
+  'panel-memory',
+  'qj-mru',
+  'notify-cursor',
+  'notify-epoch',
+  'notify-log',
+];
+
+/** 把旧前缀下的键搬到新前缀；新键已存在或 storage 不可用时跳过。 */
 export function migrateLegacyStorage(): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
-    for (const suffix of ['ui-prefs', 'notify-cursor', 'notify-epoch', 'panel-memory']) {
+    for (const suffix of PREF_SUFFIXES) {
       const newKey = STORAGE_PREFIX + suffix;
       if (window.localStorage.getItem(newKey) !== null) continue;
       const oldValue = window.localStorage.getItem(LEGACY_STORAGE_PREFIX + suffix);
@@ -25,16 +37,16 @@ export function migrateLegacyStorage(): void {
 }
 
 /** 界面偏好：全部字段存成一个 JSON。 */
-export const UI_PREFS_KEY = 'dsh-keeper:ui-prefs';
+export const UI_PREFS_KEY = 'dsh-omni-keeper:ui-prefs';
 
 /** 上次检查更新的时刻。 */
-export const UPDATE_CHECK_KEY = 'dsh-keeper:last-update-check';
+export const UPDATE_CHECK_KEY = 'dsh-omni-keeper:last-update-check';
 
 /** 两次检查更新的最小间隔：60 秒。 */
 export const UPDATE_CHECK_INTERVAL = 60 * 1000;
 
 /** 检查更新结果的缓存键。 */
-export const UPDATE_CACHE_KEY = 'dsh-keeper:update-cache';
+export const UPDATE_CACHE_KEY = 'dsh-omni-keeper:update-cache';
 
 /** 读上次检查更新的时刻，读不到按 0。 */
 export function readLastUpdateCheck(): number {

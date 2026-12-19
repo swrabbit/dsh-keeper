@@ -13,6 +13,7 @@ import type { ActionNoteTone } from '../../ui/action-notes.js';
 import { writeLastUpdateCheck, writeUpdateCache } from '../../state/prefs.js';
 import { AlertIcon, CheckCircleIcon, CopyIcon, MenuCheckIcon, PackageMinusIcon, SpinnerIcon, TrashIcon } from '../../ui/icons.js';
 import { Tip } from '../../ui/tip.js';
+import { isOwnEntryId } from '../../../shared/constants.js';
 import type {
   PluginInventory,
   PluginInventoryItem,
@@ -111,7 +112,6 @@ export interface PluginRowViewBridge {
 export interface PluginRowViewDeps {
   BanIcon: unknown;
   DETAIL_ANIM_MS: number;
-  LEGACY_BUNDLE: string;
   SELF_BUNDLES: PluginMembershipSet;
   bridge: PluginRowViewBridge;
   busy: boolean;
@@ -182,7 +182,6 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
   const {
     BanIcon,
     DETAIL_ANIM_MS,
-    LEGACY_BUNDLE,
     SELF_BUNDLES,
     bridge,
     busy,
@@ -860,9 +859,7 @@ export function createPluginRowViews(deps: PluginRowViewDeps) {
   };
 
   const isSelfEntry = (item: PluginInventoryItem | null | undefined): boolean => Boolean(
-    item
-    && typeof item.entryId === 'string'
-    && (item.entryId.indexOf('dsh-keeper') !== -1 || item.entryId.indexOf(LEGACY_BUNDLE) !== -1),
+    item && typeof item.entryId === 'string' && isOwnEntryId(item.entryId),
   );
 
   const canTogglePlugin = (item: PluginInventoryItem | null | undefined): boolean =>

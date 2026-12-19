@@ -35,12 +35,12 @@ for (const name of files) {
 
 const client = readFileSync(path.join(dist, 'client.js'), 'utf8');
 if (!client.includes('__ModuleLoader__')) fail('dist/client.js 缺少 __ModuleLoader__ 注册块');
-if (!client.includes('dsh-keeper-plugin')) fail('dist/client.js 缺少模块 id dsh-keeper-plugin');
+if (!client.includes('dsh-omni-keeper')) fail('dist/client.js 缺少模块 id dsh-omni-keeper');
 
 const host = await import(pathToFileURL(path.join(dist, 'index.js')).href);
-if (host.name !== 'dsh-keeper') fail(`dist/index.js 导出的 name 应为 dsh-keeper，实际 ${String(host.name)}`);
+if (host.name !== 'dsh-omni-keeper') fail(`dist/index.js 导出的 name 应为 dsh-omni-keeper，实际 ${String(host.name)}`);
 if (typeof host.apply !== 'function') fail('dist/index.js 未导出 apply 函数');
-if (!host.plugin || host.plugin.name !== 'dsh-keeper') fail('dist/index.js 未导出 plugin 元数据');
+if (!host.plugin || host.plugin.name !== 'dsh-omni-keeper') fail('dist/index.js 未导出 plugin 元数据');
 if (typeof host.plugin.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(host.plugin.version)) {
   fail(`plugin.version 不是合法 semver：${String(host.plugin && host.plugin.version)}`);
 }

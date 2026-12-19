@@ -86,7 +86,7 @@ export function debugLine(ctx: DshHostCtx, tag: string, data?: unknown): void {
     }
   } catch (error) {
     try {
-      ctx?.logger?.warn?.('[dsh-keeper] debug log failed', error);
+      ctx?.logger?.warn?.('[dsh-omni-keeper] debug log failed', error);
     } catch {
       /* ignore */
     }

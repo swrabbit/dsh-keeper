@@ -203,7 +203,7 @@ export function createExportActions(deps: ExportActionsDeps) {
     const pad = (value: number) => String(value).padStart(2, '0');
     const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const count = exportMerge ? exportMerge.length : 0;
-    return `${day}_dsh-keeper_merge_${count}.${exportExtension(format)}`;
+    return `${day}_dsh-omni-keeper_merge_${count}.${exportExtension(format)}`;
   };
 
   const openMergeExport = (event: { currentTarget?: unknown } | null) => {
@@ -295,7 +295,7 @@ export function createExportActions(deps: ExportActionsDeps) {
       ];
       const csv = rows.map((row) => row.map(cell).join(',')).join('\r\n');
       bridge.download(
-        `dsh-keeper-stats-${new Date().toISOString().slice(0, 10)}.csv`,
+        `dsh-omni-keeper-stats-${new Date().toISOString().slice(0, 10)}.csv`,
         `\uFEFF${csv}`,
         'text/csv;charset=utf-8',
       );

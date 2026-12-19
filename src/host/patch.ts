@@ -2,7 +2,7 @@
  * 宿主侧 cordis.patch 读写：识别被禁用的插件条目并在需要时重新启用。
  */
 import fs from 'node:fs';
-import { LEGACY_BUNDLE } from '../shared/constants.js';
+import { isOwnEntryId } from '../shared/constants.js';
 import { profilePatchFile } from './paths.js';
 
 /** profile patch 里一条「纯 id + disabled: true」的禁用记录；`name` 缺省时为 null。 */
@@ -22,7 +22,7 @@ export interface ProfileOverrideRow {
 
 /** 判断某个条目 id 是否属于本插件（含改名前的旧 bundle 名），自保护判断统一走这里。 */
 export function isSelfEntryId(value: unknown): boolean {
-  return typeof value === 'string' && (value.indexOf('dsh-keeper') !== -1 || value.indexOf(LEGACY_BUNDLE) !== -1);
+  return isOwnEntryId(value);
 }
 
 /** 一条 patch 记录的起始行（`- ` 开头，或单独一行 `-`）。 */

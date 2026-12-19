@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="DSH Keeper">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="DSH Omni Keeper">
   <defs>
-    <linearGradient id="dsh-keeper-bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="dsh-omni-keeper-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#4E6BFF"/>
       <stop offset="1" stop-color="#8A5CFF"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#dsh-keeper-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#dsh-omni-keeper-bg)"/>
   <rect x="8" y="8" width="48" height="48" rx="12" fill="#0F1320" opacity="0.16"/>
   <rect x="10" y="10" width="44" height="44" rx="12" fill="none" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.2"/>
   <g fill="none" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.2">

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { LEGACY_NS, NS } from '../shared/constants.js';
+import { NS } from '../shared/constants.js';
 import { TRANSLATIONS_FILE } from './constants.js';
 
 /**
@@ -81,9 +81,9 @@ export function dataDir(): string {
   return path.join(storagesDir(), NS);
 }
 
-/** 改名前旧命名空间的数据目录，仅供迁移读取。 */
+/** 改名前旧命名空间的数据目录（`dsh-keeper`），仅供迁移读取。 */
 export function legacyDataDir(): string {
-  return path.join(storagesDir(), LEGACY_NS);
+  return path.join(storagesDir(), 'dsh-keeper');
 }
 
 /** 递归复制目录树，只补目标里缺的文件，已存在的一律不覆盖。 */
@@ -98,10 +98,10 @@ export function copyMissingTree(from: string, to: string): void {
 }
 
 /**
-* 把旧的 `storages/sidebar-studio` 目录搬进新数据目录，不覆盖用户已经在新
+* 把旧的 `storages/dsh-keeper` 目录搬进新数据目录，不覆盖用户已经在新
 * 名字下创建的任何内容。旧目录原地保留，留作一次版本回退。
 */
-export const MIGRATION_MARKER = '.dsh-keeper-migrated';
+export const MIGRATION_MARKER = '.dsh-omni-keeper-migrated';
 
 /**
  * 把旧命名空间的数据搬进新目录，只补缺失文件；成功后写标记，避免重复搬运。
@@ -122,7 +122,7 @@ export function migrateLegacyData(): boolean {
     return true;
   } catch (error) {
     const detail = error instanceof Error ? error.message : error;
-    console.warn('[dsh-keeper] legacy data migration failed:', detail);
+    console.warn('[dsh-omni-keeper] legacy data migration failed:', detail);
     return false;
   }
 }

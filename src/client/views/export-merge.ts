@@ -21,11 +21,11 @@ export function mergeExportBodies(bodies: unknown, format: unknown, labels: unkn
     const toc = [`# 合并导出（${names.length} 个会话）`, '', '## 目录', ''];
     for (let index = 0; index < names.length; index += 1) {
       const label = String(names[index] == null ? '' : names[index]).replace(/[\[\]]/g, '').trim() || `会话 ${index + 1}`;
-      toc.push(`- [${label}](#dsh-keeper-session-${index + 1})`);
+      toc.push(`- [${label}](#dsh-omni-keeper-session-${index + 1})`);
     }
     toc.push('', '---', '');
     const anchored = values.map((item, index) => {
-      const id = `dsh-keeper-session-${index + 1}`;
+      const id = `dsh-omni-keeper-session-${index + 1}`;
       const html = item.replace(/^#\s+(.+)$/m, (match, title) => `<h1 id="${id}">${title}</h1>`);
       return html === item ? `<a id="${id}"></a>\n\n${item}` : html;
     });

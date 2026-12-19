@@ -29,7 +29,7 @@ import type {
 } from './quick-jump-model.js';
 
 /** 快速跳转面板的注册 id，宿主按这个 id 唤起。 */
-export const QUICK_JUMP_ID = 'dsh-keeper.quickJump';
+export const QUICK_JUMP_ID = 'dsh-omni-keeper.quickJump';
 
 /** 快速跳转用到的宿主桥：api 返回体随 method 变化，逐处断言交给调用点。 */
 export interface QuickJumpBridge extends Omit<KeeperBridge, 'api'> {
@@ -193,7 +193,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
     try {
       bridge.openPanel(PANEL_ID);
       window.dispatchEvent(
-        new CustomEvent('dsh-keeper:switch-tab', { detail: payload }),
+        new CustomEvent('dsh-omni-keeper:switch-tab', { detail: payload }),
       );
     } catch {
       /* 尽力而为 */
@@ -300,7 +300,7 @@ export function createQuickJump(bridge: QuickJumpBridge, t: QuickJumpTranslate) 
       const failure = Array.isArray(result?.errors) ? result.errors[0] : null;
       if (failure) throw new Error(failure.message || failure.code || 'restore failed');
       try {
-        window.dispatchEvent(new CustomEvent('dsh-keeper:refresh'));
+        window.dispatchEvent(new CustomEvent('dsh-omni-keeper:refresh'));
       } catch {
         /* 尽力而为 */
       }
